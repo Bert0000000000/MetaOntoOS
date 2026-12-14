@@ -1,6 +1,7 @@
 const messages:Record<string,string>={
  REVISION_CONFLICT:'本体修订已变化。输入已保留，请明确放弃后读取当前版本，再合并修改。',
  MODEL_IMMUTABLE:'已发布版本不可修改，请复制新版本。',MODEL_NOT_FOUND:'本体版本不存在，请刷新目录。',
+ TYPE_MODEL_HAS_EXTRA_OBJECT_TYPES:'该版本同时包含多个对象类型，不符合“一个本体=一个对象类型”。请从该类型的历史已发布版本复制新版本，或联系管理员修复旧混合版本后再编辑。',
  FORBIDDEN:'当前账号没有此操作的权限，请联系管理员。',AUTHORIZATION_CHANGED:'权限已变化，请重新读取后再操作。',
  SEMANTIC_REVISION_CHANGED:'本体版本目录已变化，请刷新目录。',MODEL_DIRECTORY_UNAVAILABLE:'本体版本目录暂不可用，请重试。',
  SEMANTIC_UNCONFIGURED:'语义内核尚未配置，请配置 Neo4j 后重新读取。',SEMANTIC_UNAVAILABLE:'本体服务暂不可用，请重新读取。',

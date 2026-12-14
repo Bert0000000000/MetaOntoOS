@@ -257,3 +257,11 @@ ADR 0024 取消整库发布批次：**本体 = 对象类型**，版本属于对�
 - 目录不再发出 `workspaceActive`；每个模型只暴露自己的 `active`（= 该类型最新正式版本）。
 - 消费方默认读各类型最新已发布版本；需要可复现时按类型 pin `typeVersion`。**不承诺跨类型同一时点快照**，跨类型一致性由消费方固定各类型版本负责。
 - 过渡期结束后移除工作区级 `models/active` 与 `workspaceActive` 术语；旧参数在数据中心与 AI 工具迁移完成后下线。
+
+### 类型模型形状与采纳补强（2026-12-15）
+
+- **一个类型版本只含一个对象类型**：`modelId = T` 且 `T` 出现在 `objectTypes` 中时，`objectTypes` 必须恰为 `[T]`。`saveModel`/`publishModel` 对违反者返回稳定领域码 `TYPE_MODEL_HAS_EXTRA_OBJECT_TYPES`；`checkModel` 将其作为 issue 返回。`modelId` 不属于自身对象类型的历史 library 容器仍可读取迁移，但不能经 `typeId` 通道冒充类型版本。
+- **识别采纳新建对象**：文件识别中的新建对象候选不得追加到已有类型。`adoptRecognitionCandidates` 的新建路径为 `payload.modelId = candidate.definition.id`、`expectedModelRevision = 0`、`command.expectedRevision = 0`，且只能包含一个 `decision=adopt, mode=create` 的对象候选；其余候选须显式 `skip`。内核写出的 `auto-kf-*` 草稿只含该对象类型，发布后首个用户版本为 `1.0`。
+- **已有类型采纳**：`link-existing` 对象候选与关系/语义候选仍以已发布类型的 `modelId` 和审核到的修订为准；向已有 canonical 类型追加 `create` 对象候选返回 `NEW_OBJECT_REQUIRES_OWN_TYPE`；新建路径多选/非对象/link-existing 返回 `NEW_TYPE_REQUIRES_SINGLE_OBJECT`。
+- **内部草稿消耗**：采纳草稿提升为用户版本后，通过普通 `saveModel` 在草稿 `sections.internalDraft` 写入 `{status:'promoted',promotedVersion,promotedAt}`；后续采纳/登记 head 解析忽略该草稿，继续以当前 active 已发布版本为基线。草稿本身保留在不可变内核历史中。
+- **平台记录**：前端按 semantic catalog 全部 `active=true` 条目展开全部对象类型供选择；`/api/data/records/:typeId/...` 的请求/响应形状不变。

@@ -38,7 +38,7 @@ const kernel=async({command}={})=>{const digest=await canonicalModelDigest(defin
 };return service;};
 const mount=async(taskValue,api,expected=1)=>{const service=recognition(taskValue);const view=driver.mount(driver.RecognitionToolPanel,{service,kernel:api,taskId:'task-one',onClose(){}});
  await view.waitFor(tree=>all(tree,element=>element.type==='input'&&element.props.type==='checkbox').length===expected,{label:'candidate choices ready'});
- select(view,'目标对象类型').props.onChange({target:{value:'供应模型'}});
+ select(view,'采纳去向').props.onChange({target:{value:'供应模型'}});
  view.render();
  await view.flush();
  return {service,view};};

@@ -190,6 +190,20 @@ test('prefers the unique internal draft head over the active published pointer',
   assert.equal(head.digest,draft.digest);
 });
 
+test('a promoted internal draft stays in history but no longer shadows the published head',async()=>{
+  const memory=memoryStore(),writer=new InternalModelWriter(memory,allow);
+  const activeDefinition=model('1.1'),active=record(activeDefinition,22,'published');
+  const raw=model('auto-1');
+  const promoted={...raw,sections:{...raw.sections,internalDraft:{status:'promoted',promotedVersion:'1.1'}}};
+  memory.seed('w',active,{modelId:'w',version:'1.1',digest:active.digest});
+  memory.seed('w',record(promoted,2,'draft'));
+  const head=await writer.head({workspaceId:'w',modelId:'w'});
+  assert.equal(head.source,'active-published');
+  assert.equal(head.version,'1.1');
+  assert.equal(head.revision,22);
+  assert.equal(memory.revisions('w','w','auto-1').length,1,'the consumed draft is retained for audit');
+});
+
 test('refuses to guess between multiple internal drafts',async()=>{
   const memory=memoryStore(),writer=new InternalModelWriter(memory,allow);
   memory.seed('w',record(model('auto-1'),1,'draft'));

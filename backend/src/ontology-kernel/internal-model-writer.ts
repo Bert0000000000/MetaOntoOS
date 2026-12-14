@@ -1,5 +1,5 @@
 import type {RuntimeConfig} from '../config.ts';
-import {INTERNAL_DRAFT_PREFIX,INTERNAL_DRAFT_SCAN_LIMIT,INTERNAL_DRAFT_SCAN_PAGE_SIZE} from '../ontology/write-model-channel.ts';
+import {INTERNAL_DRAFT_PREFIX,INTERNAL_DRAFT_SCAN_LIMIT,INTERNAL_DRAFT_SCAN_PAGE_SIZE,isPromotedInternalDraft} from '../ontology/write-model-channel.ts';
 import {KernelError,type Actor,type Authorizer,type KernelStore,type KernelTransaction,type ModelDefinition,type ModelRecord,type Receipt} from './contracts.ts';
 import {Neo4jKernelStore} from './neo4j/store.ts';
 import {OntologyKernelService} from './service.ts';
@@ -194,15 +194,21 @@ export class InternalModelWriter{
     // definition and made the first type registration take more than the host timeout.
     const exact=typeof tx.listInternalDrafts==='function'?await tx.listInternalDrafts(modelId):null;
     if(exact!==null){
-      if(exact.length>1)throw new KernelError('INTERNAL_DRAFT_AMBIGUOUS','More than one internal draft exists; audit the kernel directory before writing');
-      if(exact.length===1){
-        const version=exact[0]!,record=await tx.getModel({modelId,version});
+      const live:{version:string;record:ModelRecord}[]=[];
+      for(const version of exact){
+        const record=await tx.getModel({modelId,version});
         if(!record||record.status!=='draft'||record.definition?.modelId!==modelId||!version.startsWith(INTERNAL_DRAFT_PREFIX))throw new KernelError('MODEL_HEAD_UNAVAILABLE','Internal draft is missing or not writable');
+        if(isPromotedInternalDraft(record.definition))continue;
+        live.push({version,record});
+      }
+      if(live.length>1)throw new KernelError('INTERNAL_DRAFT_AMBIGUOUS','More than one internal draft exists; audit the kernel directory before writing');
+      if(live.length===1){
+        const {version,record}=live[0]!;
         return {source:'internal-draft',modelId,version,revision:record.revision,digest:record.digest,definition:structuredClone(record.definition)};
       }
     }else{
       const directory=await this.directory(tx);
-      const drafts=directory.filter(record=>record.status==='draft'&&record.definition?.modelId===modelId&&record.definition.version?.startsWith(INTERNAL_DRAFT_PREFIX));
+      const drafts=directory.filter(record=>record.status==='draft'&&record.definition?.modelId===modelId&&record.definition.version?.startsWith(INTERNAL_DRAFT_PREFIX)&&!isPromotedInternalDraft(record.definition));
       if(drafts.length>1)throw new KernelError('INTERNAL_DRAFT_AMBIGUOUS','More than one internal draft exists; audit the kernel directory before writing');
       if(drafts.length===1){
         const record=drafts[0]!;

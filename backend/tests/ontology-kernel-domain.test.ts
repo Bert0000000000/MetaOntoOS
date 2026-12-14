@@ -30,6 +30,14 @@ test('a type-model may reference object types from the rest of the library at pu
   const emptyRole=structuredClone(typeModel);emptyRole.relationTypes[0].roles[1].objectTypeIds=[];
   assert.throws(()=>validateModel(emptyRole,true),{code:'UNKNOWN_OBJECT_TYPE'});
 });
+test('a model named after an object type cannot smuggle in extra object types',()=>{
+  const mixed:ModelDefinition={modelId:'product',version:'1.1',objectTypes:[{id:'product',properties:[]},{id:'equipment',properties:[]}],relationTypes:[]};
+  assert.throws(()=>validateModel(mixed,false),{code:'TYPE_MODEL_HAS_EXTRA_OBJECT_TYPES'});
+  assert.throws(()=>validateModel({...mixed,version:'1.0'},true),{code:'TYPE_MODEL_HAS_EXTRA_OBJECT_TYPES'});
+  // A legacy library model (id is not one of its object types) stays readable for migration.
+  const library:ModelDefinition={modelId:'legacy-library',version:'1.0',objectTypes:[{id:'product',properties:[]},{id:'equipment',properties:[]}],relationTypes:[]};
+  assert.doesNotThrow(()=>validateModel(library,true));
+});
 test('rules carried in the lossless snapshot must reference real types, properties and semantics',()=>{
   const withRules=(rules:any[],identityRules:any[]=[],valueRules:any[]=[])=>({...structuredClone(model),sections:{source:{working:{rules,identityRules,valueRules},sources:[{id:'src'}],semantics:{items:[{id:'unit',draft:{name:'单位'},versions:[]}]}}}} as ModelDefinition);
   assert.doesNotThrow(()=>validateModel(withRules([{id:'r1',objectId:'product',propertyIds:['name']}]),false));

@@ -142,6 +142,9 @@ test('the internal change channel reuses one reserved draft and retargeting keep
  assert.deepEqual(selected,{version:'auto-9',record:record('auto-9',7,'draft')});
  assert.equal(selectInternalDraft([record('1',9,'published')],'m'),null);
  assert.equal(selectInternalDraft([record('auto-1',3,'draft')],'other'),null,'other models are never a target');
+ const promoted={...record('auto-9',8,'draft'),definition:{...definition('auto-9'),sections:{internalDraft:{status:'promoted',promotedVersion:'1.0'}}}};
+ assert.equal(selectInternalDraft([record('1',9,'published'),promoted],'m'),null,'a promoted internal draft is no longer a write head');
+ assert.deepEqual(selectInternalDraft([record('1',9,'published'),promoted,record('auto-2',4,'draft')],'m')?.version,'auto-2');
  assert.equal(internalDraftVersionName(23),'auto-23');
  assert.throws(()=>internalDraftVersionName(-1));
  assert.throws(()=>internalDraftVersionName(1.5));

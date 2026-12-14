@@ -1,11 +1,11 @@
 import {createHash} from 'node:crypto';
 import type {RuntimeConfig} from '../config.ts';
-import {DomainError,type OntologyModel} from '../ontology/domain.ts';
+import {DomainError,emptyModel,type OntologyModel} from '../ontology/domain.ts';
 import {KernelError,StoreOutcomeUnknown,type AdoptRecognitionCandidatesPayload,type Authorizer,type ModelDefinition,type Receipt,type RecognitionAdoptionExecutor} from '../ontology-kernel/contracts.ts';
 import {createInternalModelWriter,type InternalModelHead} from '../ontology-kernel/internal-model-writer.ts';
 import {PostgresModelChangeLock,type ModelChangeLock} from '../ontology-kernel/model-change-lock.ts';
 import {projectOntologyModel} from '../ontology-kernel/model-projection.ts';
-import {identifier} from '../ontology-kernel/validation.ts';
+import {canonicalDigest,identifier} from '../ontology-kernel/validation.ts';
 import {OntologyRepository} from '../ontology/repository.ts';
 import {fingerprint} from './domain.ts';
 import {RecognitionRepository} from './repository.ts';
@@ -84,6 +84,19 @@ export function projectAdoptionDefinition(input:{model:OntologyModel;modelId:str
   const projected=projectOntologyModel(input.model,{modelId:input.modelId,version:input.version},{revision:input.workspaceRevision,updatedAt:input.adoptedAt});
   const extra=Object.fromEntries(Object.entries(input.base.sections??{}).filter(([key])=>key!=='source'&&key!=='snapshot'));
   return Object.keys(extra).length?{...projected,sections:{...extra,...projected.sections}}:projected;
+}
+
+/**
+ * Planning-only empty base for adopting a new object candidate as its own type model.
+ *
+ * ADR 0024 has no workspace library model: a new object type does not exist in the kernel until
+ * the reviewed candidate is adopted. The base is never persisted; only the projected definition
+ * from the adoption plan is written. A conventional model id is deliberately absent, so callers
+ * cannot use this path to append a second object type to an existing type model.
+ */
+export function syntheticNewTypeHead(modelId:string):InternalModelHead{
+  const definition:ModelDefinition={modelId,version:'0.0',objectTypes:[],relationTypes:[],sections:{source:emptyModel()}};
+  return {source:'active-published',modelId,version:'0.0',revision:0,digest:canonicalDigest(definition),definition};
 }
 
 /** Stable command-level codes from the legacy executor: they become kernel `rejected` results. */
@@ -171,21 +184,51 @@ export class KernelFirstRecognitionAdoption implements RecognitionAdoptionExecut
           if(waited.payloadHash!==payloadHash)throw new KernelError('OPERATION_CONFLICT','Operation id was used for different candidates');
           return {receipt:waited.receipt};
         }
-        // Legacy parity: the reviewed active revision must not have moved while the user was reviewing.
-        const active=await writer.active({workspaceId:input.workspaceId,modelId:payload.modelId});
-        if(!active)throw new KernelError('MODEL_NOT_ACTIVE','Workspace has no active model');
-        if(active.modelId!==payload.modelId)throw new KernelError('MODEL_NOT_ACTIVE','Workspace has no active model');
-        if(active.revision!==payload.expectedModelRevision)throw new KernelError('REVISION_CONFLICT','Active model revision changed',active.revision);
-        const head=await writer.head({workspaceId:input.workspaceId,modelId:payload.modelId});
-        if(head.modelId!==payload.modelId)throw new KernelError('MODEL_NOT_ACTIVE','Workspace has no active model');
+        const scope={workspaceId:input.workspaceId,modelId:payload.modelId};
+        // A reviewed active revision must not have moved. ADR 0024 also allows one explicit path
+        // for a brand-new object type: there is no active model yet, the command pins revision 0,
+        // and only one object candidate may be adopted under its own id. Other "create" targets
+        // must never append a second object type to an existing type version.
+        const active=await writer.active(scope);
+        let creatingNewType=false;
+        let head:InternalModelHead;
+        if(active){
+          if(active.modelId!==payload.modelId)throw new KernelError('MODEL_NOT_ACTIVE','Workspace has no active model');
+          if(active.revision!==payload.expectedModelRevision)throw new KernelError('REVISION_CONFLICT','Active model revision changed',active.revision);
+          head=await writer.head(scope);
+          if(head.modelId!==payload.modelId)throw new KernelError('MODEL_NOT_ACTIVE','Workspace has no active model');
+        }else{
+          if(payload.expectedModelRevision!==0)throw new KernelError('MODEL_NOT_ACTIVE','Workspace has no active model');
+          let existing:InternalModelHead|null=null;
+          try{existing=await writer.head(scope);}catch(error){if(!(error instanceof KernelError&&error.code==='MODEL_HEAD_UNAVAILABLE'))throw error;}
+          if(existing)throw new KernelError('MODEL_NOT_ACTIVE',existing.source==='internal-draft'?'A pending draft already exists for the new object type':'Workspace has no active model');
+          head=syntheticNewTypeHead(payload.modelId);
+          creatingNewType=true;
+        }
         // Read-only plan: task/candidates/sources plus the pure adoption/link validators. Nothing is written.
         const plan=await this.reader.plan({operationId:input.operationId,payload,base:head});
-        // A concurrent internal write or publish invalidates the baseline the plan was computed from.
-        const verified=await writer.head({workspaceId:input.workspaceId,modelId:payload.modelId});
-        if(verified.source!==head.source||verified.version!==head.version||verified.revision!==head.revision||verified.digest!==head.digest)throw new KernelError('REVISION_CONFLICT','Model head changed while planning the adoption',verified.revision);
-        const version=head.source==='internal-draft'?head.version:kernelAdoptionDraftVersion(input.operationId);
-        const expectedRevision=head.source==='internal-draft'?head.revision:0;
+        if(creatingNewType){
+          const adopted=payload.candidates.filter(decision=>decision.decision==='adopt');
+          if(adopted.length!==1||adopted[0]?.mode==='link-existing'||plan.adopted.length!==1||plan.adopted[0]?.kind!=='object'||plan.adopted[0]?.id!==payload.modelId)
+            throw new KernelError('NEW_TYPE_REQUIRES_SINGLE_OBJECT','A new object type must be adopted as the single create-mode object candidate under its own id');
+          // A concurrent writer could have created a draft or published the type while planning.
+          const appearedActive=await writer.active(scope);
+          if(appearedActive)throw new KernelError('REVISION_CONFLICT','A model appeared while planning the new object type',appearedActive.revision);
+          let appearedDraft:InternalModelHead|null=null;
+          try{appearedDraft=await writer.head(scope);}catch(error){if(!(error instanceof KernelError&&error.code==='MODEL_HEAD_UNAVAILABLE'))throw error;}
+          if(appearedDraft)throw new KernelError('REVISION_CONFLICT','A draft appeared while planning the new object type',appearedDraft.revision);
+        }else{
+          // A concurrent internal write or publish invalidates the baseline the plan was computed from.
+          const verified=await writer.head(scope);
+          if(verified.source!==head.source||verified.version!==head.version||verified.revision!==head.revision||verified.digest!==head.digest)throw new KernelError('REVISION_CONFLICT','Model head changed while planning the adoption',verified.revision);
+        }
+        const version=!creatingNewType&&head.source==='internal-draft'?head.version:kernelAdoptionDraftVersion(input.operationId);
+        const expectedRevision=!creatingNewType&&head.source==='internal-draft'?head.revision:0;
         const definition=projectAdoptionDefinition({model:plan.model,modelId:payload.modelId,version,base:head.definition,workspaceRevision:plan.workspaceRevision,adoptedAt:plan.adoptedAt});
+        const canonical=definition.objectTypes.length===1&&definition.objectTypes[0]?.id===payload.modelId;
+        if(creatingNewType&&!canonical)throw new KernelError('NEW_TYPE_REQUIRES_SINGLE_OBJECT','The new object type draft must contain exactly the adopted candidate type');
+        if(!creatingNewType&&head.definition.objectTypes.some(type=>type.id===payload.modelId)&&!canonical)
+          throw new KernelError('NEW_OBJECT_REQUIRES_OWN_TYPE','An object candidate cannot be added to an existing object type version; adopt it as its own new object type or link it to an existing object');
         const result=await writer.saveInternalDraft({workspaceId:input.workspaceId,modelId:payload.modelId,operationId:input.operationId,expectedRevision,definition});
         if(result.state==='conflict')throw new KernelError(result.code,'Kernel model revision changed',result.actualRevision);
         if(result.state==='rejected')throw new KernelError(result.code,'Kernel rejected the internal draft');

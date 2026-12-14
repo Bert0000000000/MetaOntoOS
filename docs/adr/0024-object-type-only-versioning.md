@@ -78,3 +78,9 @@
 - [ADR 0023](0023-object-ontology-and-publication-batch.md)（被本 ADR 取代发布批次层）
 - [本体中心目标架构](../architecture/ontology-center-target-architecture.md)
 - [本体平台合并讨论](../discussions/2026-12-10-ontology-platform-merge.md)
+
+## 2026-12-15 补强：类型模型形状与内部草稿
+
+1. **不变量落地到写边界**：`modelId` 等于某一对象类型 id 的模型必须恰含一个 `objectTypes` 元素且就是该类型。混合容器在 `saveModel`/`publishModel` 被拒绝（`TYPE_MODEL_HAS_EXTRA_OBJECT_TYPES`）；识别采纳不再把新建对象候选追加到已有类型，而是以候选自身 `definition.id` 作为新类型 id 创建独立草稿（`expectedModelRevision=0`，只允许一个 create 对象候选）。存量混合容器通过一次性修复工具拆分：发布只含自身类型的新版本并移动 active，候选成为各自 `1.0` 类型；已发布历史不改写。
+2. **内部草稿生命周期**：`auto-*` 草稿是内部工作副本，不是与正式版本并行的第二权威。用户版本发布后，旧草稿以 `sections.internalDraft.status='promoted'` 标记已消耗并保留为历史；内部写入器与登记上下文忽略已消耗草稿，后续变更基于当前 active 已发布版本。未提升的活跃草稿仍按原优先级作为 head。
+3. **边界不变**：本轮只解决类型独立版本化的形状与草稿遮蔽；跨类型关系实例、类型内对象键命名空间、退役/审批/回滚 UI、按版本 pin 的字段投影等见 [2026-12-15 交付记录](../development/2026-12-15-ontology-lifecycle-review-remediation.md) §5，仍为后续 ADR/迭代。

@@ -311,6 +311,11 @@ function validateSections(model:ModelDefinition):void {
 export function validateModel(model:ModelDefinition,publish:boolean):void {
   canonicalDigest(model);shape(model,['modelId','version','objectTypes','relationTypes','sections']);identifier(model?.modelId);identifier(model?.version);
   entries(model.objectTypes);entries(model.relationTypes);if(!model.objectTypes.length)fail('EMPTY_MODEL');
+  // ADR 0024: a model named after an object type is that single type's version. Accepting extra
+  // object types here produced "type" records that the workbench refused to edit and the type
+  // active adapter refused to read. Legacy library models (whose id is not an object type id)
+  // remain readable for migration compatibility.
+  if(model.objectTypes.length>1&&model.objectTypes.some(type=>type.id===model.modelId))fail('TYPE_MODEL_HAS_EXTRA_OBJECT_TYPES');
   unique(model.objectTypes);unique(model.relationTypes);
   for(const type of model.objectTypes){shape(type,['id','properties','name','key','parentId','description']);entries(type.properties);unique(type.properties);for(const p of type.properties)propertyDefinition(p,'INVALID_PROPERTY');}
   // ADR 0024: once the versioned unit is the object type, a type-model owns its relation types

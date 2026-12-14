@@ -7,14 +7,15 @@ import {objectDraftSnapshot} from '../../../services/object-publication.ts';
 import {modelError} from './model-messages.ts';
 import {DEFAULT_TYPE_VERSION,INVALID_TYPE_IDENTIFIER,TYPE_MODEL_MULTIPLE_OBJECTS,TYPE_NAME_REQUIRED,TYPE_NAME_TOO_LONG,adoptObjectTypeIdentity,emptyTypeModel,typeIdentifier,typeKey} from './type-model.ts';
 
-type Navigation={kind:'open';key:ModelKey;revision?:number}|{kind:'create';model:OntologyModel;key:ModelKey};
+type Navigation={kind:'open';key:ModelKey;revision?:number}|{kind:'create';model:OntologyModel;key:ModelKey;newType?:boolean};
 export type CreateTypeInput={modelId:string;name:string;key?:string};
 /**
  * The workbench edits one `OntologyModel`; the kernel-shaped definition is projected from it.
  * `definition` is kept as a value (not a getter) so redraws and tests can read it without
  * re-projecting, and so an unsupported local form stays visible instead of throwing mid-render.
  */
-export type ModelEditorState={model:OntologyModel;key:ModelKey;saved?:ModelRecord;historical:boolean;definition:ModelDefinition};
+/** `newTypeDraft` distinguishes a brand-new ontology from a version copied for an existing one. */
+export type ModelEditorState={model:OntologyModel;key:ModelKey;saved?:ModelRecord;historical:boolean;definition:ModelDefinition;newTypeDraft?:boolean};
 export type PendingModelCommand={command:ModelCommand;phase:'sending'|'unknown'|'committed';receipt?:ModelReceipt};
 export type ModelWorkspaceState={directory?:ModelDirectory;directoryBusy:boolean;directoryError?:string;editor?:ModelEditorState;check?:ModelCheck;pending?:PendingModelCommand;busy?:'read'|'check'|'reconcile'|'readback';navigation?:Navigation;error?:string;notice?:string};
 const clone=<T>(v:T):T=>structuredClone(v);
@@ -73,7 +74,7 @@ function payloadFor(editor:ModelEditorState):ModelDefinition{
  if(!Object.keys(extra).length)return projected;
  return {...projected,sections:{...extra,...projected.sections}};
 }
-const editorState=(model:OntologyModel,key:ModelKey,saved?:ModelRecord,historical=false):ModelEditorState=>({model,key,...(saved?{saved}:{}),historical,definition:deriveDefinition(model,key,saved)});
+const editorState=(model:OntologyModel,key:ModelKey,saved?:ModelRecord,historical=false,newTypeDraft=false):ModelEditorState=>({model,key,...(saved?{saved}:{}),historical,definition:deriveDefinition(model,key,saved),...(newTypeDraft?{newTypeDraft:true}:{})});
 /**
  * ADR 0024 save guard for a draft that has never been saved: it must become one object type whose
  * id is the model id. A historical `object-*` placeholder is rewritten once (with its references);
@@ -87,7 +88,7 @@ function newTypeIdentity(editor:ModelEditorState):{editor?:ModelEditorState;erro
  if(objects.length!==1)return {};
  const modelId=typeIdentifier(editor.key.modelId);
  if(!modelId||objects[0].id===modelId)return {};
- return {editor:editorState(adoptObjectTypeIdentity(editor.model,modelId),editor.key)};
+ return {editor:editorState(adoptObjectTypeIdentity(editor.model,modelId),editor.key,undefined,false,editor.newTypeDraft===true)};
 }
 
 /** An account-generation scoped, memory-only session. All late results are selection guarded. */
@@ -165,7 +166,7 @@ export class ModelWorkspaceSession {
   if(name.length>120){this.set({error:TYPE_NAME_TOO_LONG});return false;}
   const key=typeKey(typeof input.key==='string'?input.key:undefined,name,modelId);
   this.cancelRead();
-  void this.navigate({kind:'create',model:emptyTypeModel(modelId,name,key),key:{modelId,version:DEFAULT_TYPE_VERSION}});
+  void this.navigate({kind:'create',model:emptyTypeModel(modelId,name,key),key:{modelId,version:DEFAULT_TYPE_VERSION},newType:true});
   return true;
  }
  /**
@@ -190,7 +191,7 @@ export class ModelWorkspaceSession {
   const e=this.snapshot.editor;if(!e||this.readonly)return;
   const key={modelId:patch.modelId??e.key.modelId,version:patch.version??e.key.version};
   if(e.saved&&(key.modelId!==e.key.modelId||key.version!==e.key.version)){this.set({error:'已保存本体版本的标识和版本不能更换，请使用复制到新版本。'});return;}
-  this.cancelRead();this.set({editor:editorState(e.model,key,e.saved,e.historical),check:undefined,busy:undefined,error:undefined,notice:undefined});
+  this.cancelRead();this.set({editor:editorState(e.model,key,e.saved,e.historical,e.newTypeDraft===true),check:undefined,busy:undefined,error:undefined,notice:undefined});
  }
  /** A new version copies the whole workbench model (all partitions and extra sections). */
  copyVersion(version:string){const e=this.snapshot.editor;if(!e||this.snapshot.pending)return;if(!identifier(e.key.modelId)){this.set({error:'请先保存本体标识，再创建新版本。'});return;}if(!identifier(version)||version===e.key.version){this.set({error:'请输入不同的有效新版本标识。'});return;}void this.navigate({kind:'create',model:clone(e.model),key:{modelId:e.key.modelId,version}});}
@@ -199,7 +200,7 @@ export class ModelWorkspaceSession {
  }
  private async performNavigation(intent:Navigation){
   this.cancelRead();this.set({editor:undefined,check:undefined,error:undefined,notice:undefined,busy:undefined,navigation:undefined});
-  if(intent.kind==='create'){this.set({editor:editorState(clone(intent.model),clone(intent.key))});return;}
+  if(intent.kind==='create'){this.set({editor:editorState(clone(intent.model),clone(intent.key),undefined,false,intent.newType===true)});return;}
   const abort=new AbortController();this.readAbort=abort;const token=this.task;this.set({busy:'read'});
   try{const result=await this.service.model(intent.key.modelId,intent.key.version,intent.revision,abort.signal);
    if(this.disposed||token!==this.task||abort.signal.aborted)return;
@@ -229,7 +230,7 @@ export class ModelWorkspaceSession {
    model=normalizeOntologyModel(synthesizeWorkbenchModel(value2));
   }
   this.cancelRead();
-  this.set({editor:editorState(model,key,e?.saved,e?.historical??false),check:undefined,busy:undefined,error:undefined,notice:undefined});
+  this.set({editor:editorState(model,key,e?.saved,e?.historical??false,e?.newTypeDraft===true),check:undefined,busy:undefined,error:undefined,notice:undefined});
  }
  /** Convenience for the editor's object/property/collection mutations. */
  editModel(mutate:(model:OntologyModel)=>OntologyModel){

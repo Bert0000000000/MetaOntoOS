@@ -55,11 +55,11 @@ test('no command is sent before a target type and a candidate are selected and t
   const plan=buttonContaining(view.tree,'核对采纳变更');
   assert.ok(plan,'adoption plan control exists');
   assert.equal(plan.props.disabled,true,'no target type means no plan');
-  assert.match(dataText(view.tree),/请选择目标对象类型/);
+  assert.match(dataText(view.tree),/请选择采纳去向/);
   chooseTarget(view);await view.flush();
   assert.equal(buttonContaining(view.tree,'核对采纳变更（0）').props.disabled,true,'no candidates means no plan');
   assert.equal(kernel.calls.length,0,'nothing is written before selection');
-  toggle(view,0);
+  toggle(view,2);
   await view.flush();
   assert.equal(buttonContaining(view.tree,'核对采纳变更（1）').props.disabled,false);
   assert.equal(kernel.calls.length,0,'selecting a candidate does not write');
@@ -67,7 +67,7 @@ test('no command is sent before a target type and a candidate are selected and t
   await view.flush();
   assert.match(dataText(view.tree),/确认采纳 1 个识别候选/);
   assert.match(dataText(view.tree),/目标对象类型 供应模型（供应模型）· 版本 22 · 已发布生效修订 23/);
-  assert.match(dataText(view.tree),/设备 · 业务对象 · decision adopt/);
+  assert.match(dataText(view.tree),/设备状态口径 · 语义口径 · decision adopt/);
   assert.match(dataText(view.tree),/auto-\* draft/);
   assert.equal(kernel.calls.length,0,'opening the confirmation does not write');
  }finally{view.unmount();}
@@ -90,9 +90,9 @@ test('the directory is read through every contract page and duplicated active ve
   const select=targetSelect(view.tree);
   assert.equal(select.props.value,'','the selector starts without an implicit target');
   const labels=allElements(select,element=>element.type==='option').map(option=>dataText(option));
-  assert.deepEqual(labels,['请选择目标对象类型','设备','ot-b'],'only published active types are listed once, name falls back to the type id');
+  assert.deepEqual(labels,['请选择采纳去向','新建为独立本体（来自单个对象候选）','已有类型：设备','已有类型：ot-b'],'only published active types are listed once, name falls back to the type id');
   chooseTarget(view,'ot-b');await view.flush();
-  toggle(view,0);await view.flush();
+  toggle(view,2);await view.flush();
   assert.equal(buttonContaining(view.tree,'核对采纳变更（1）').props.disabled,false);
   buttonContaining(view.tree,'核对采纳变更（1）').props.onClick();await view.flush();
   dataButton(view.tree,'确认采纳并写入内核').props.onClick();
@@ -112,7 +112,7 @@ test('the adoption target follows the explicit type selection instead of directo
  try{
   await waitTask(view);
   chooseTarget(view,'供应模型');await view.flush();
-  toggle(view,0);await view.flush();
+  toggle(view,2);await view.flush();
   buttonContaining(view.tree,'核对采纳变更（1）').props.onClick();await view.flush();
   assert.match(dataText(view.tree),/目标对象类型 供应模型（供应模型）· 版本 22 · 已发布生效修订 23/);
   assert.doesNotMatch(dataText(view.tree),/目标对象类型 其他类型/);
@@ -128,9 +128,9 @@ test('adoption stays disabled with a readable reason until a target object type 
  try{
   await waitTask(view);
   assert.equal(buttonContaining(view.tree,'核对采纳变更（0）').props.disabled,true);
-  assert.match(dataText(view.tree),/请选择目标对象类型/);
+  assert.match(dataText(view.tree),/请选择采纳去向/);
   chooseTarget(view);await view.flush();
-  toggle(view,0);await view.flush();
+  toggle(view,2);await view.flush();
   assert.equal(buttonContaining(view.tree,'核对采纳变更（1）').props.disabled,false,'a selected target unlocks the reviewed plan');
   assert.match(dataText(view.tree),/目标对象类型：供应模型（供应模型）· 版本 22 · 已发布生效修订 23/);
   assert.doesNotMatch(dataText(view.tree),/未选择目标对象类型前/);
@@ -143,7 +143,7 @@ test('confirming sends one adoptRecognitionCandidates kernel command with the se
  try{
   await waitTask(view);
   chooseTarget(view);await view.flush();
-  toggle(view,0);toggle(view,2);await view.flush();
+  toggle(view,1);toggle(view,2);await view.flush();
   buttonContaining(view.tree,'核对采纳变更（2）').props.onClick();await view.flush();
   dataButton(view.tree,'确认采纳并写入内核').props.onClick();
   await view.waitFor(tree=>/已写入内核 draft/.test(dataText(tree)),{label:'adoption success notice'});
@@ -152,12 +152,14 @@ test('confirming sends one adoptRecognitionCandidates kernel command with the se
   assert.equal(command.kind,'adoptRecognitionCandidates');
   assert.equal(command.expectedRevision,23);
   assert.deepEqual(command.payload,{modelId:'供应模型',taskId:'task-one',expectedModelRevision:23,candidates:[
-   {candidateId:'candidate-object',decision:'adopt'},
-   {candidateId:'candidate-relation',decision:'skip'},
+   {candidateId:'candidate-object',decision:'skip'},
+   {candidateId:'candidate-relation',decision:'adopt'},
    {candidateId:'candidate-semantic',decision:'adopt'},
   ]});
   assert.match(dataText(view.tree),/内部修订 5/);
-  assert.match(dataText(view.tree),/需在本体目录保存\/发布路径确认/);
+  assert.match(dataText(view.tree),/尚未发布/);
+  assert.doesNotMatch(dataText(view.tree),/需在本体目录保存\/发布/,'the old off-panel publish instruction must not linger');
+  assert.ok(dataButton(view.tree,'发布采纳结果为新版本'),'the existing-type publish action stays in this panel');
   assert.equal(recognition.legacyAdopt,0,'legacy RecognitionService.adopt is never called');
   assert.equal(buttonContaining(view.tree,'核对采纳变更（0）').props.disabled,true,'selection is cleared after success');
  }finally{view.unmount();}
@@ -178,10 +180,10 @@ test('cancelling the confirmation keeps the selection and sends nothing',async()
 test('an unknown adoption result freezes the command and reconciling the same operation resolves it',async()=>{
  let frozen;
  const recognition=recognitionFor(),kernel=kernelFor({command:async c=>{frozen=c;return {state:'unknown',operationId:c.operationId,reconciliationRequired:true};}});
- kernel.operation=async id=>{kernel.operations.push(id);return {operationId:id,principalId:'account',digest:'a'.repeat(64),result:{state:'committed',operationId:id,receipt:{kind:'adoptRecognitionCandidates',entityId:'task-one',revision:6}}};};
- const view=mountPanel(recognition,kernel);
- try{
-  await waitTask(view);chooseTarget(view);await view.flush();toggle(view,0);await view.flush();
+  kernel.operation=async id=>{kernel.operations.push(id);return {operationId:id,principalId:'account',digest:'a'.repeat(64),result:{state:'committed',operationId:id,receipt:{kind:'adoptRecognitionCandidates',entityId:'task-one',revision:6}}};};
+  const view=mountPanel(recognition,kernel);
+  try{
+   await waitTask(view);chooseTarget(view);await view.flush();toggle(view,1);await view.flush();
   buttonContaining(view.tree,'核对采纳变更（1）').props.onClick();await view.flush();
   dataButton(view.tree,'确认采纳并写入内核').props.onClick();
   await view.waitFor(tree=>!!dataButton(tree,'核对原操作'),{label:'unknown command reconciliation control'});
@@ -196,10 +198,10 @@ test('an unknown adoption result freezes the command and reconciling the same op
 
 test('an unresolved unknown result keeps the pending operation without a second write',async()=>{
  const recognition=recognitionFor(),kernel=kernelFor({command:async c=>({state:'unknown',operationId:c.operationId,reconciliationRequired:true}),operation:async()=>null});
- kernel.operation=async()=>null;
- const view=mountPanel(recognition,kernel);
- try{
-  await waitTask(view);chooseTarget(view);await view.flush();toggle(view,0);await view.flush();
+  kernel.operation=async()=>null;
+  const view=mountPanel(recognition,kernel);
+  try{
+   await waitTask(view);chooseTarget(view);await view.flush();toggle(view,1);await view.flush();
   buttonContaining(view.tree,'核对采纳变更（1）').props.onClick();await view.flush();
   dataButton(view.tree,'确认采纳并写入内核').props.onClick();
   await view.waitFor(tree=>!!dataButton(tree,'核对原操作'),{label:'unknown command reconciliation control'});
@@ -211,10 +213,10 @@ test('an unresolved unknown result keeps the pending operation without a second 
 });
 
 test('a rejected adoption keeps the selection and a forbidden response disables further writes with a readable reason',async()=>{
- const recognition=recognitionFor(),kernel=kernelFor({command:async c=>({state:'rejected',operationId:c.operationId,code:'FORBIDDEN'})});
- const view=mountPanel(recognition,kernel);
- try{
-  await waitTask(view);chooseTarget(view);await view.flush();toggle(view,0);await view.flush();
+  const recognition=recognitionFor(),kernel=kernelFor({command:async c=>({state:'rejected',operationId:c.operationId,code:'FORBIDDEN'})});
+  const view=mountPanel(recognition,kernel);
+  try{
+   await waitTask(view);chooseTarget(view);await view.flush();toggle(view,1);await view.flush();
   buttonContaining(view.tree,'核对采纳变更（1）').props.onClick();await view.flush();
   dataButton(view.tree,'确认采纳并写入内核').props.onClick();
   await view.waitFor(tree=>/没有本体写入权限/.test(dataText(tree)),{label:'forbidden reason rendered'});
@@ -225,10 +227,10 @@ test('a rejected adoption keeps the selection and a forbidden response disables 
 });
 
 test('a revision conflict explains that the selected type moved and offers a type re-read instead of resubmitting',async()=>{
- const recognition=recognitionFor(),kernel=kernelFor({command:async c=>({state:'conflict',operationId:c.operationId,code:'REVISION_CONFLICT',actualRevision:24})});
- const view=mountPanel(recognition,kernel);
- try{
-  await waitTask(view);chooseTarget(view);await view.flush();toggle(view,0);await view.flush();
+  const recognition=recognitionFor(),kernel=kernelFor({command:async c=>({state:'conflict',operationId:c.operationId,code:'REVISION_CONFLICT',actualRevision:24})});
+  const view=mountPanel(recognition,kernel);
+  try{
+   await waitTask(view);chooseTarget(view);await view.flush();toggle(view,1);await view.flush();
   buttonContaining(view.tree,'核对采纳变更（1）').props.onClick();await view.flush();
   dataButton(view.tree,'确认采纳并写入内核').props.onClick();
   await view.waitFor(tree=>/已发布生效版本已变化/.test(dataText(tree)),{label:'conflict message rendered'});
@@ -243,7 +245,7 @@ test('a revision conflict explains that the selected type moved and offers a typ
  }finally{view.unmount();}
 });
 
-test('without a kernel service or with no published active type adoption is disabled with an explicit reason',async()=>{
+test('without a kernel service adoption is disabled; an empty type directory still allows the new-independent-type destination',async()=>{
  const recognition=recognitionFor();
  const readOnly=driver.mount(driver.RecognitionToolPanel,{service:recognition,taskId:'task-one',onClose(){}});
  try{
@@ -255,10 +257,12 @@ test('without a kernel service or with no published active type adoption is disa
  }finally{readOnly.unmount();}
  const noActive=kernelFor({types:[]}),view=mountPanel(recognition,noActive);
  try{
-  await view.waitFor(tree=>/内核目录中没有已发布且生效的对象类型/.test(dataText(tree)),{label:'missing active type reason'});
-  assert.equal(buttonContaining(view.tree,'核对采纳变更').props.disabled,true);
-  assert.equal(checkboxes(view.tree).length,0);
-  assert.equal(targetSelect(view.tree).props.disabled,true);
-  assert.ok(dataButton(view.tree,'重试读取目标类型'),'an empty type directory stays retryable');
+  await waitTask(view);
+  assert.equal(targetSelect(view.tree).props.disabled,false,'the new-type destination works without any published type');
+  assert.deepEqual(allElements(targetSelect(view.tree),element=>element.type==='option').map(option=>dataText(option)),['请选择采纳去向','新建为独立本体（来自单个对象候选）']);
+  assert.match(dataText(view.tree),/内核目录中还没有已发布且生效的对象类型/);
+  assert.match(dataText(view.tree),/新建为独立本体/);
+  assert.equal(checkboxes(view.tree).length,3,'candidates can be reviewed for a new type');
+  assert.equal(buttonContaining(view.tree,'核对采纳变更（0）').props.disabled,true,'no destination selected yet');
  }finally{view.unmount();}
 });

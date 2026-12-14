@@ -12,6 +12,7 @@ import {PostgresModelChangeLock,type ModelChangeLock} from '../src/ontology-kern
 import type {RecognitionAdoptionReadStore,RecognitionAdoptionWriteStore} from '../src/recognition/kernel-adoption-contracts.ts';
 import {OntologyKernelService} from '../src/ontology-kernel/service.ts';
 import type {Command,CommandResult} from '../src/ontology-kernel/contracts.ts';
+import {InternalModelWriter} from '../src/ontology-kernel/internal-model-writer.ts';
 import {projectOntologyModel} from '../src/ontology-kernel/model-projection.ts';
 import {canonicalDigest,validateModel} from '../src/ontology-kernel/validation.ts';
 import {Neo4jKernelStore} from '../src/ontology-kernel/neo4j/store.ts';
@@ -49,6 +50,8 @@ const NS=process.env.METAONTOOS_NEO4J_NAMESPACE??'p5-kf-adoption';
 
 const object=(id:string,name:string):OntologyObject=>({id:`object-${id}`,name,key:`object_${id}`,parentId:'',description:'',identifier:'统一对象标识',lifecycle:['有效'],semanticRefs:[],properties:[{id:`property-${id}-name`,name:'名称',key:'name',type:'string',origin:'source',required:true,description:''}]});
 const modelWith=(...ids:string[]):OntologyModel=>{const model=emptyModel();for(const id of ids)model.working.objects.push(object(id,`对象${id.toUpperCase()}`));return model;};
+/** An object candidate whose id is a real object-type id, not the helper's generic object-* form. */
+const typeObject=(id:string,name:string):OntologyObject=>{const safe=id.replace(/[^A-Za-z0-9_]/g,'_');return {...object(safe,name),id,key:`object_${safe}`};};
 const hex=()=>randomBytes(5).toString('hex');
 
 type Rig={
@@ -112,6 +115,18 @@ async function seedPublished(rig:Rig,version:string,revision:number,active:boole
   return {definition,digest};
 }
 
+async function seedCanonicalType(rig:Rig,typeId:string,version='1.0',revision=1){
+  const model=emptyModel();model.working.objects.push(typeObject(typeId,`对象${typeId}`));
+  const definition=projectOntologyModel(model,{modelId:typeId,version},{revision,updatedAt:new Date().toISOString()});
+  validateModel(definition,false);
+  const digest=canonicalDigest(definition);
+  await rig.store.transaction(rig.workspace,true,async tx=>{
+    await tx.saveModel({definition,revision,status:'published',digest});
+    await tx.setActiveModel({modelId:typeId,version,digest});
+  });
+  return {definition,digest};
+}
+
 async function insertReadyTask(rig:Rig,taskId:string,objectSuffix:string,expectedModelRevision:number){
   const now=new Date().toISOString();
   const task={id:taskId,revision:0,entry:'upload',files:[],selections:[],runs:[],candidates:[{id:'candidate-1',kind:'object',confidence:0.9,definition:object(objectSuffix,`对象${objectSuffix.toUpperCase()}`),evidence:[]}],questions:[],createdAt:now,updatedAt:now,status:'ready',targetModelRevision:expectedModelRevision};
@@ -119,8 +134,19 @@ async function insertReadyTask(rig:Rig,taskId:string,objectSuffix:string,expecte
   return task;
 }
 
+async function insertReadyTaskForObject(rig:Rig,taskId:string,objectId:string,expectedModelRevision:number){
+  const now=new Date().toISOString();
+  const task={id:taskId,revision:0,entry:'upload',files:[],selections:[],runs:[],candidates:[{id:'candidate-1',kind:'object',confidence:0.9,definition:typeObject(objectId,`对象${objectId}`),evidence:[]}],questions:[],createdAt:now,updatedAt:now,status:'ready',targetModelRevision:expectedModelRevision};
+  await rig.admin`insert into metaontoos_ontology.recognition_tasks(workspace_id,id,revision,payload) values(${rig.workspace},${taskId},0,${rig.admin.json(task as never)})`;
+  return task;
+}
+
 function adoptCommand(workspaceId:string,operationId:string,taskId:string,expectedModelRevision:number):Command{
   return {workspaceId,operationId,expectedRevision:expectedModelRevision,kind:'adoptRecognitionCandidates',payload:{modelId:workspaceId,taskId,expectedModelRevision,candidates:[{candidateId:'candidate-1',decision:'adopt',mode:'create'}]}};
+}
+
+function adoptTypeCommand(workspaceId:string,modelId:string,operationId:string,taskId:string,expectedModelRevision:number):Command{
+  return {workspaceId,operationId,expectedRevision:expectedModelRevision,kind:'adoptRecognitionCandidates',payload:{modelId,taskId,expectedModelRevision,candidates:[{candidateId:'candidate-1',decision:'adopt',mode:'create'}]}};
 }
 
 /** Shell of an adoption executor wired to the real PostgreSQL repository ports and the real kernel. */
@@ -149,6 +175,10 @@ function buildExecutor(rig:Rig,hooks:Hooks={}){
 async function kernelModels(rig:Rig){
   const page=await rig.store.transaction(rig.workspace,false,tx=>tx.listModels!({offset:0,limit:50}));
   return page.items.filter(record=>record.definition.modelId===rig.workspace);
+}
+async function allKernelModels(rig:Rig){
+  const page=await rig.store.transaction(rig.workspace,false,tx=>tx.listModels!({offset:0,limit:50}));
+  return page.items;
 }
 async function autoRecords(rig:Rig){return (await kernelModels(rig)).filter(record=>record.definition.version.startsWith('auto-'));}
 function activeRef(rig:Rig){return rig.store.transaction(rig.workspace,false,tx=>tx.getActiveModel(rig.workspace));}
@@ -428,5 +458,89 @@ test('a PostgreSQL applied failure leaves one kernel revision and the same opera
     const [taskRow]=await rig.admin`select payload from metaontoos_ontology.recognition_tasks where workspace_id=${rig.workspace} and id=${taskId}`;
     assert.equal(taskRow.payload.workflow.step,4);
     assert.equal(taskRow.payload.targetModelRevision,1);
+  }finally{await destroy(rig);}
+});
+
+test('a new object candidate is adopted as its own canonical type draft, and a marked promoted draft stops shadowing the published head',{skip,timeout:180_000},async()=>{
+  const rig=await createRig('new-type');
+  const typeId=`ot-new-${hex()}`,operationId=`op-${hex()}`,taskId=`task-${hex()}`;
+  try{
+    await rig.ontology.load();
+    await insertReadyTaskForObject(rig,taskId,typeId,0);
+    const {service}=buildExecutor(rig);
+    const result=await service.execute({principalId:'alice'},adoptTypeCommand(rig.workspace,typeId,operationId,taskId,0));
+    assert.equal(result.state,'committed');
+    const committed=result as Extract<CommandResult,{state:'committed'}>;
+    assert.equal(committed.receipt.entityId,taskId);
+    assert.equal(committed.receipt.revision,1);
+
+    const records=(await allKernelModels(rig)).filter(record=>record.definition.modelId===typeId);
+    assert.equal(records.length,1,'only the new type draft exists in this workspace');
+    const draft=records[0]!;
+    assert.equal(draft.status,'draft');
+    assert.equal(draft.revision,1);
+    assert.equal(draft.definition.version,kernelAdoptionDraftVersion(operationId));
+    assert.match(draft.definition.version,/^auto-kf-[a-f0-9]{24}$/);
+    assert.deepEqual(draft.definition.objectTypes.map(type=>type.id),[typeId],'the draft owns exactly its own candidate type');
+    const sections=(draft.definition.sections??{}) as Record<string,any>;
+    assert.deepEqual(sections.source?.working?.objects?.map((item:{id:string})=>item.id),[typeId]);
+    assert.equal(await rig.store.transaction(rig.workspace,false,tx=>tx.getActiveModel(typeId)),null,'no active pointer is created by adoption');
+    assert.equal(await rig.store.transaction(rig.workspace,false,tx=>tx.getActiveModel(rig.workspace)),null,'no workspace library model is created');
+    const marker=await operation(rig,operationId);
+    assert.equal(marker!.result.receipt.kind,'saveModel');
+    assert.equal(marker!.result.receipt.revision,1);
+    const [adoption]=await rig.admin`select result from metaontoos_ontology.recognition_adoptions where workspace_id=${rig.workspace} and request_id=${operationId}`;
+    assert.equal(adoption.result.kernel.version,draft.definition.version);
+    assert.equal(adoption.result.kernel.revision,1);
+    assert.equal(adoption.result.kernel.digest,draft.digest);
+
+    // Promote the internal draft through the ordinary type-version path, then mark that retained
+    // auto-* draft promoted (the repair path writes this marker through saveModel). With the marker
+    // the head resolver must ignore the historical draft and resolve the published active version.
+    const saved=await service.execute({principalId:'alice'},{workspaceId:rig.workspace,operationId:`save-${hex()}`,expectedRevision:0,kind:'saveModel',payload:{...draft.definition,version:'1.0'}});
+    assert.equal(saved.state,'committed');
+    const savedRevision=(saved as Extract<CommandResult,{state:'committed'}>).receipt.revision;
+    const published=await service.execute({principalId:'alice'},{workspaceId:rig.workspace,operationId:`publish-${hex()}`,expectedRevision:savedRevision,kind:'publishModel',payload:{modelId:typeId,version:'1.0'}});
+    assert.equal(published.state,'committed');
+    assert.equal((await rig.store.transaction(rig.workspace,false,tx=>tx.getActiveModel(typeId)))!.version,'1.0');
+    const marked=await service.execute({principalId:'alice'},{workspaceId:rig.workspace,operationId:`promote-${hex()}`,expectedRevision:1,kind:'saveModel',payload:{...draft.definition,sections:{...sections,internalDraft:{status:'promoted',promotedVersion:'1.0'}}}});
+    assert.equal(marked.state,'committed');
+    assert.equal((marked as Extract<CommandResult,{state:'committed'}>).receipt.revision,2);
+    const markedDraft=await rig.store.transaction(rig.workspace,false,tx=>tx.getModel({modelId:typeId,version:draft.definition.version}));
+    assert.equal(markedDraft!.status,'draft');
+    assert.equal((markedDraft!.definition.sections as Record<string,any>)?.internalDraft?.status,'promoted');
+    const writer=new InternalModelWriter(rig.store,async()=>({revision:'7'}));
+    const head=await writer.head({workspaceId:rig.workspace,modelId:typeId});
+    assert.equal(head.source,'active-published','the promoted draft no longer shadows the active published head');
+    assert.equal(head.version,'1.0');
+    assert.equal(head.revision,savedRevision+1);
+    assert.equal(head.digest,(await rig.store.transaction(rig.workspace,false,tx=>tx.getActiveModel(typeId)))!.digest);
+  }finally{await destroy(rig);}
+});
+
+test('an existing canonical type refuses a second create-mode object candidate and leaves active unchanged',{skip,timeout:180_000},async()=>{
+  const rig=await createRig('canonical-reject');
+  const typeId=`ot-type-${hex()}`,operationId=`op-${hex()}`,taskId=`task-${hex()}`,candidateId=`object-second-${hex()}`;
+  try{
+    const seeded=await seedCanonicalType(rig,typeId,'1.0',1);
+    await rig.ontology.load();
+    const [beforeSnapshot]=await rig.admin`select snapshot,revision from metaontoos_ontology.workspaces where id=${rig.workspace}`;
+    await insertReadyTaskForObject(rig,taskId,candidateId,1);
+    const {service}=buildExecutor(rig);
+    const result=await service.execute({principalId:'alice'},adoptTypeCommand(rig.workspace,typeId,operationId,taskId,1));
+    assert.equal(result.state,'rejected');
+    assert.equal((result as Extract<CommandResult,{state:'rejected'}>).code,'NEW_OBJECT_REQUIRES_OWN_TYPE');
+    const records=(await allKernelModels(rig)).filter(record=>record.definition.modelId===typeId);
+    assert.equal(records.length,1,'the rejected adoption writes no new model revision or draft');
+    assert.equal(records[0]!.status,'published');
+    assert.equal(records[0]!.revision,1);
+    assert.deepEqual(await rig.store.transaction(rig.workspace,false,tx=>tx.getActiveModel(typeId)),{modelId:typeId,version:'1.0',digest:seeded.digest});
+    assert.equal(await operation(rig,operationId),null,'no kernel operation marker is written');
+    const [adoptions]=await rig.admin`select count(*)::int as n from metaontoos_ontology.recognition_adoptions where workspace_id=${rig.workspace} and request_id=${operationId}`;
+    assert.equal(adoptions.n,0,'no applied adoption receipt is written');
+    const [taskRow]=await rig.admin`select payload from metaontoos_ontology.recognition_tasks where workspace_id=${rig.workspace} and id=${taskId}`;
+    assert.equal(taskRow.payload.workflow,undefined,'the task is not advanced');
+    const [afterSnapshot]=await rig.admin`select snapshot,revision from metaontoos_ontology.workspaces where id=${rig.workspace}`;
+    assert.deepEqual(afterSnapshot,beforeSnapshot,'PostgreSQL snapshot/revision are untouched');
   }finally{await destroy(rig);}
 });

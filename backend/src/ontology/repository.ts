@@ -31,7 +31,7 @@ import {createObjectStore,type ObjectStoreLike} from '../storage/object-store.ts
 import {canonicalDigest,validateModel as validateKernelModel} from '../ontology-kernel/validation.ts';
 import {Neo4jKernelStore} from '../ontology-kernel/neo4j/store.ts';
 import type {ModelDefinition,ModelRecord} from '../ontology-kernel/contracts.ts';
-import {INTERNAL_DRAFT_SCAN_LIMIT,INTERNAL_DRAFT_SCAN_PAGE_SIZE,internalDraftVersionName,retargetInternalDefinition,selectInternalDraft} from './write-model-channel.ts';
+import {INTERNAL_DRAFT_SCAN_LIMIT,INTERNAL_DRAFT_SCAN_PAGE_SIZE,internalDraftVersionName,isPromotedInternalDraft,retargetInternalDefinition,selectInternalDraft} from './write-model-channel.ts';
 type Database=PostgresJsDatabase<typeof schema>;
 type Tx=Parameters<Parameters<Database['transaction']>[0]>[0];
 /** Explicit mirror state: the frozen PostgreSQL workbench snapshot holds no model content to project. */
@@ -184,7 +184,7 @@ export class OntologyRepository {
     const key=`${this.channelKey}/${modelId}`,cached=internalDrafts.get(key);
     if(cached!==undefined){
       const record=await this.store().transaction(this.config.workspaceId,false,tx=>tx.getModel({modelId,version:cached}));
-      if(record&&record.status==='draft')return {version:cached,record};
+      if(record&&record.status==='draft'&&!isPromotedInternalDraft(record.definition))return {version:cached,record};
       internalDrafts.delete(key);
     }
     // Exact draft lookup first: catalog-wide directory reads carry every definition and make a
@@ -192,10 +192,13 @@ export class OntologyRepository {
     const store=this.store();
     const drafts=await store.transaction(this.config.workspaceId,false,tx=>typeof tx.listInternalDrafts==='function'?tx.listInternalDrafts(modelId):Promise.resolve(null));
     if(drafts!==null){
-      if(drafts.length>1)throw new DomainError(`模型 ${modelId} 存在多个内部草稿，无法确定内部变更通道版本，请先审计。`,503,'KERNEL_NOT_READY');
-      if(!drafts.length)return null;
-      const version=drafts[0]!,record=await store.transaction(this.config.workspaceId,false,tx=>tx.getModel({modelId,version}));
-      if(record&&record.status==='draft'){internalDrafts.set(key,version);return {version,record};}
+      const live:{version:string;record:ModelRecord}[]=[];
+      for(const version of drafts){
+        const record=await store.transaction(this.config.workspaceId,false,tx=>tx.getModel({modelId,version}));
+        if(record&&record.status==='draft'&&!isPromotedInternalDraft(record.definition))live.push({version,record});
+      }
+      if(live.length>1)throw new DomainError(`模型 ${modelId} 存在多个内部草稿，无法确定内部变更通道版本，请先审计。`,503,'KERNEL_NOT_READY');
+      if(live.length===1){internalDrafts.set(key,live[0]!.version);return live[0]!;}
       return null;
     }
     const directory=await this.kernelDirectory();

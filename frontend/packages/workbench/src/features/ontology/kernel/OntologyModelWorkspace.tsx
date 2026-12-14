@@ -4,6 +4,7 @@ import type {RecognitionService} from '../../../contracts/recognition.ts';
 import {ModelWorkspaceSession,bindModelWorkspaceReloadProtection} from './workspace-state.ts';
 import {ObjectTypeDirectory} from './ObjectTypeDirectory.tsx';
 import {modelError} from './model-messages.ts';
+import {typeDirectoryRows} from './model-directory.ts';
 import {OntologyWorkbenchEditor} from './workbench/OntologyWorkbenchEditor.tsx';
 import {RecognitionToolPanel} from './workbench/RecognitionToolPanel.tsx';
 import {ontologyDisplayName,objectTypeDisplayName} from './ontology-display.ts';
@@ -147,12 +148,9 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
   const closeRecognition=()=>{setRecognitionOpen(false);setRecognitionTaskId(undefined);clearRecognitionHash();};
   // ADR 0024 fallback: without a workspace-wide model, the landing lists object types (one active
   // version per type) straight from the bounded kernel directory.
-  const directory=session.snapshot.directory,typeRows:Array<{modelId:string;version:string;revision:number}>=[];
-  if(directory){
-   const byModel=new Map<string,(typeof directory.items)[number]>();
-   for(const item of directory.items){const current=byModel.get(item.modelId);if(!current||(!current.active&&item.active))byModel.set(item.modelId,item);}
-   for(const item of [...byModel.values()].sort((left,right)=>left.modelId.localeCompare(right.modelId,'zh-CN')))typeRows.push({modelId:item.modelId,version:item.version,revision:item.revision});
-  }
+  const directory=session.snapshot.directory;
+  const directoryTypes=directory?typeDirectoryRows(directory.items):undefined;
+  const typeRows=directoryTypes?.rows??[],hiddenInternal=directoryTypes?.hiddenInternal??0;
   const editor=session.snapshot.editor;
  const content=editor
   ?<OntologyWorkbenchEditor session={session} identityKey={identityKey} initialPage={initialPage} initialTab={initialTab} initialObjectId={pendingObjectId??initialObjectId} onOpenArchive={onOpenArchive} onOpenDataCenter={onOpenDataCenter} onOpenRecognition={openRecognition} dataPreview={dataPreview} dataCenterImpact={dataCenterImpact} canWrite={canWrite}/>
@@ -173,8 +171,14 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
       {session.snapshot.directoryError&&<p role="alert" className="model-error">{session.snapshot.directoryError}<button type="button" onClick={()=>void session.loadDirectory(1,true)}>重新读取</button></p>}
       {directory
        ?<>
-        <p className="moo-object-muted" role="status">共 {directory.pagination.total} 个版本 · 本页 {typeRows.length} 个对象类型</p>
-        {typeRows.length?<ul className="model-type-items">{typeRows.map(row=><li key={row.modelId}><button type="button" disabled={!!session.snapshot.pending} onClick={()=>void session.open({modelId:row.modelId,version:row.version})}><strong>{objectTypeDisplayName(row.modelId)}</strong><span>版本 {row.version} · 内核修订 {row.revision}</span><small>{row.modelId}</small></button></li>)}</ul>:<p role="status">本页没有对象类型。</p>}
+        <p className="moo-object-muted" role="status">本页 {typeRows.length} 个对象类型{hiddenInternal>0?` · 已隐藏 ${hiddenInternal} 个内部工作副本`:''}</p>
+        {typeRows.length?<ul className="model-object-list" aria-label="可管理的对象类型">{typeRows.map(row=>{
+         const displayName=row.objectTypeName||objectTypeDisplayName(row.modelId),stateLabel=row.status==='published'?(row.active?'当前生效':'已发布'):'草稿';
+         return <li key={row.modelId}><button type="button" className="model-object-row" title={`${displayName}（${row.modelId}）`} disabled={!!session.snapshot.pending} onClick={()=>void session.open({modelId:row.modelId,version:row.version})}>
+          <span className="model-object-name">{displayName}</span>
+          <span className="model-object-meta"><span>{stateLabel}</span><span>版本 {row.version} · 内核修订 {row.revision}</span>{displayName!==row.modelId&&<code title="对象类型标识">{row.modelId}</code>}</span>
+         </button></li>;
+        })}</ul>:<p role="status">{hiddenInternal>0?'本页只有内部工作副本，已隐藏；请刷新或查看其他页。':'本页没有对象类型。'}</p>}
         {directory.pagination.totalPages>1&&<div className="model-type-pager"><button type="button" disabled={(directory.pagination.page??1)<=1} onClick={()=>void session.loadDirectory((directory.pagination.page??1)-1)}>上一页</button><span>第 {directory.pagination.page} / {directory.pagination.totalPages} 页</span><button type="button" disabled={(directory.pagination.page??1)>=directory.pagination.totalPages} onClick={()=>void session.loadDirectory((directory.pagination.page??1)+1)}>下一页</button></div>}
        </>
        :<p role="status">正在读取对象类型…</p>}

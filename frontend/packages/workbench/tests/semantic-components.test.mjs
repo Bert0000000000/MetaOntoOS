@@ -139,8 +139,11 @@ const publishedDefinition={modelId:'supply',version:'1',objectTypes:[{id:'device
 test('property lineage reads the selected kernel published model and keeps the read-only attribution',async()=>{
  const reads=[],kernel={async model(modelId,version,revision,signal){reads.push({modelId,version,revision});return{definition:publishedDefinition,revision:7,status:'published',digest:'a'.repeat(64)};},async operation(){return null;},async models(){throw Error('unused');}};
  const view=driver.mount(driver.SemanticDataExplorer,{service:service(),kernel});await view.flush();
- dataButton(view.tree,'device').props.onClick();await view.flush();
- assert.deepEqual(reads,[{modelId:'supply',version:'1',revision:undefined}]);
+ assert.match(dataText(view.tree),/设备/,'the published kernel definition supplies the readable type name');
+ assert.equal(dataText(view.tree).includes('device'),false,'raw object-type ids are not mangled into invented words');
+ dataButton(view.tree,'设备').props.onClick();await view.flush();
+ assert.deepEqual(reads.at(-1),{modelId:'supply',version:'1',revision:undefined});
+ assert.equal(reads.length,2,'one read resolves readable type names and one resolves the selected property lineage');
  const text=dataText(view.tree);assert.match(text,/属性来源映射/);assert.match(text,/只读 · 内核已发布本体版本 1/);assert.match(text,/CRM/);assert.match(text,/rows · code/);assert.match(text,/金额合计\(sum\)/);
  view.unmount();
 });
@@ -191,5 +194,46 @@ test('catalog failures keep a timeout explanation and ordinary failures keep the
  const result=build({stdin:{contents:"export {catalogFailureText} from './features/data/SemanticDataExplorer.tsx';",resolveDir:fileURLToPath(new URL('../src',import.meta.url)),loader:'tsx'},bundle:true,platform:'node',format:'cjs',write:false,external:['react']});
  const module={exports:{}};compileFunction(result.outputFiles[0].text,['require','module','exports'])(require,module,module.exports);
  assert.match(module.exports.catalogFailureText(Object.assign(Error('超时'),{name:'TimeoutError'})),/读取已发布本体版本超时/);
- assert.match(module.exports.catalogFailureText(Object.assign(Error('服务不可用'),{status:503,code:'SEMANTIC_API_UNAVAILABLE'})),/服务不可用 · 503 · SEMANTIC_API_UNAVAILABLE/);
+  assert.match(module.exports.catalogFailureText(Object.assign(Error('服务不可用'),{status:503,code:'SEMANTIC_API_UNAVAILABLE'})),/服务不可用 · 503 · SEMANTIC_API_UNAVAILABLE/);
+});
+
+test('a single-type explorer shows the published business type name and an empty state that names its scope and offers other types',async()=>{
+ const accModel={modelId:'ot-acc-retest1212',version:'1.0',digest:'a'.repeat(64)},demoModel={modelId:'ot-demo-0001',version:'1.2',digest:'b'.repeat(64)};
+ const twoTypes={...catalog,models:[
+  {model:accModel,active:true,activeInModel:true,workspaceActive:false,objectTypes:[{id:'ot-acc-retest1212',propertyCount:1}],relationTypes:[]},
+  {model:demoModel,active:true,activeInModel:true,workspaceActive:true,objectTypes:[{id:'ot-demo-0001',propertyCount:1}],relationTypes:[]},
+ ]};
+ const calls=[],names={'ot-acc-retest1212':'验收设备台账 1212','ot-demo-0001':'演示设备台账'};
+ const kernel={async model(modelId,version){return{definition:{modelId,version,objectTypes:[{id:modelId,name:names[modelId],properties:[]}],relationTypes:[]},revision:1,status:'published',digest:'a'.repeat(64)};}};
+ const demoItem={...item,objectId:'DEV-001',typeId:'ot-demo-0001',model:demoModel,values:{name:'空压机'}};
+ const view=driver.mount(driver.SemanticDataExplorer,{service:service({catalog:async()=>twoTypes,objects:async query=>{calls.push(query);if(query.modelId==='ot-demo-0001')return{items:[demoItem],model:demoModel,dataRevision:'2',authorizationRevision:'auth',pagination:{page:1,pageSize:20,total:1,totalPages:1}};return{items:[],model:accModel,dataRevision:'2',authorizationRevision:'auth',pagination:{page:1,pageSize:20,total:0,totalPages:0}};}}),kernel});
+ try{
+  await view.flush();await view.flush();
+  assert.equal(calls[0].modelId,'ot-acc-retest1212');
+  let text=dataText(view.tree);
+  assert.match(text,/验收设备台账 1212/,'the selected type uses its published business name');
+  assert.equal(text.includes('ot acc retest1212'),false,'technical ids are not turned into invented words');
+  const empty=findDataElement(view.tree,e=>e.props['data-testid']==='semantic-object-empty');assert.ok(empty);
+  assert.match(dataText(empty),/「验收设备台账 1212」当前没有可读取的对象/);
+  assert.match(dataText(empty),/这不代表其他已发布类型的数据丢失/);
+  dataButton(view.tree,'查看其他已发布类型').props.onClick();await view.flush();await view.flush();
+  assert.equal(calls.at(-1).modelId,'ot-demo-0001','the empty-state action switches to another published type');
+  text=dataText(view.tree);
+  assert.match(text,/演示设备台账/);
+  assert.match(text,/空压机/);
+  assert.equal(text.includes('ot demo 0001'),false);
+  assert.equal(findDataElement(view.tree,e=>e.props['data-testid']==='semantic-object-empty'),null);
+ }finally{view.unmount();}
+});
+
+test('unknown technical type ids stay intact instead of being rewritten into misleading words',async()=>{
+ const m={modelId:'ot-demo-0001',version:'1.0',digest:'a'.repeat(64)};
+ const view=driver.mount(driver.SemanticDataExplorer,{service:service({catalog:async()=>({...catalog,models:[{model:m,active:true,objectTypes:[{id:'ot-demo-0001',propertyCount:0}],relationTypes:[]}]}),objects:async()=>({items:[],model:m,dataRevision:'2',authorizationRevision:'auth',pagination:{page:1,pageSize:20,total:0,totalPages:0}})})});
+ try{
+  await view.flush();
+  const text=dataText(view.tree);
+  assert.match(text,/ot-demo-0001/);
+  assert.equal(text.includes('ot demo 0001'),false);
+  assert.match(text,/「ot-demo-0001」当前没有可读取的对象/);
+ }finally{view.unmount();}
 });

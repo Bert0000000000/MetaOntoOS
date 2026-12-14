@@ -20,6 +20,8 @@ const businessTypeNames:Record<string,string>={'material':'物料','inventory':'
 export function friendlyTypeName(id:string):string{
  const generated=objectTypeDisplayName(id);
  if(generated!==id)return generated;
+ // Keep technical type ids intact instead of inventing words from their hyphens.
+ if(id.startsWith('ot-'))return id;
  const key=id.replace(/^object-(?:poc-)?/,'').replace(/^poc-/,'');
  return businessTypeNames[key]??key.replace(/-/g,' ');
 }
@@ -95,6 +97,10 @@ export function SemanticDataExplorer({service,records,kernel,identityKey,onOpenD
  const preferredIndex=typeEntries.findIndex(entry=>entry.active);
  const selectedIndex=q.modelIndex>=0&&q.modelIndex<typeEntries.length?q.modelIndex:preferredIndex;
  const selectedModel=selectedIndex>=0?typeEntries[selectedIndex]:undefined;
+ const [typeNames,setTypeNames]=useState<{owner:typeof owner;modelKey:string;values:Record<string,string>}|null>(null);
+ const selectedModelKey=selectedModel?`${selectedModel.model.modelId}@${selectedModel.model.version}`:'';
+ const currentTypeNames=typeNames?.owner===owner&&typeNames.modelKey===selectedModelKey?typeNames.values:{};
+ const displayTypeName=(id:string)=>currentTypeNames[id]||friendlyTypeName(id);
  const queryKey=JSON.stringify([epoch,selectedModel?.model,q.kind,q.typeId,q.page,q.pageSize,q.search]);
  const [result,setResult]=useState<{owner:typeof owner;key:string;page?:SemanticPage<Entry>;error?:string}|null>(null);
  const visible=result?.owner===owner&&result.key===queryKey?result:null;
@@ -216,20 +222,21 @@ export function SemanticDataExplorer({service,records,kernel,identityKey,onOpenD
  },[owner,service,selectedModel,pathRequest,catalog?.dataRevision]);
 
   useEffect(()=>{
-   if(!kernel||!q.typeId||!selectedModel)return;
+   if(!kernel||!selectedModel)return;
    const abort=new AbortController();let active=true;
-   setLineage({owner,objectId:q.typeId});
+   if(q.typeId)setLineage({owner,objectId:q.typeId});
    void (async()=>{
     try{
      const record=await kernel.model(selectedModel.model.modelId,selectedModel.model.version,undefined,abort.signal);
      if(!active||identity.current!==owner)return;
      if(!record)throw Object.assign(Error('所选已发布本体版本不可读取，请重新读取目录。'),{code:'MODEL_NOT_FOUND'});
      const published=workbenchModelFromDefinition(record.definition);
-     setLineage({owner,objectId:q.typeId,value:publishedObjectLineage(published,selectedModel.model.version,record.revision,q.typeId)});
-    }catch(error){if(active&&identity.current===owner&&!aborted(error))setLineage({owner,objectId:q.typeId,error:errorText(error)});}
+     setTypeNames({owner,modelKey:`${selectedModel.model.modelId}@${selectedModel.model.version}`,values:Object.fromEntries(published.working.objects.map(object=>[object.id,typeof object.name==='string'&&object.name.trim()?object.name.trim():object.id]))});
+     if(q.typeId)setLineage({owner,objectId:q.typeId,value:publishedObjectLineage(published,selectedModel.model.version,record.revision,q.typeId)});
+    }catch(error){if(active&&identity.current===owner&&!aborted(error)&&q.typeId)setLineage({owner,objectId:q.typeId,error:errorText(error)});}
    })();
    return()=>{active=false;abort.abort();};
-  },[owner,kernel,q.modelIndex,q.typeId,epoch]);
+  },[owner,kernel,selectedModel,q.modelIndex,q.typeId,epoch]);
 
  const queryPaths=(event:React.FormEvent)=>{
   event.preventDefault();
@@ -243,13 +250,17 @@ export function SemanticDataExplorer({service,records,kernel,identityKey,onOpenD
 
  const state=current?.status?.state,types=selectedModel?(q.kind==='objects'?selectedModel.objectTypes:selectedModel.relationTypes):[];
  const currentLabel=(item:SemanticCatalog['models'][number])=>item.active?' · 当前版本':'';
- const modelSelect=<label>对象类型<select name="semantic-model" value={selectedIndex>=0?selectedIndex:''} onChange={event=>updateQuery({modelIndex:Number(event.target.value),typeId:''})}>{selectedIndex<0&&<option value="" disabled>请选择对象类型</option>}{typeEntries.map((m,index)=><option key={m.model.modelId+'@'+m.model.version} value={index}>{friendlyTypeName(m.model.modelId)} · {m.model.version}{currentLabel(m)}</option>)}</select></label>;
+  const modelSelect=<label>对象类型<select name="semantic-model" value={selectedIndex>=0?selectedIndex:''} onChange={event=>updateQuery({modelIndex:Number(event.target.value),typeId:''})}>{selectedIndex<0&&<option value="" disabled>请选择对象类型</option>}{typeEntries.map((m,index)=><option key={m.model.modelId+'@'+m.model.version} value={index}>{displayTypeName(m.model.modelId)} · {m.model.version}{currentLabel(m)}</option>)}</select></label>;
  const page=visible?.page,record=visibleDetail?.value;
  const items=page?.items??[];
  const pathOptions=items.flatMap(item=>'objectId' in item?[{id:entryId(item),typeId:item.typeId,name:recordTitle(item.values as Record<string,string|number|boolean>,entryId(item))}]:[]);
  const fieldKeys=q.kind==='objects'?[...new Set((page?.items??[]).flatMap(item=>'objectId' in item?Object.keys(item.values as Record<string,unknown>):[]))].slice(0,3):[];
  const propertyNames=currentLineage?.value?Object.fromEntries(currentLineage.value.properties.map(property=>[property.propertyId,property.name])):{};
- const headerLabel=(key:string)=>propertyNames[key]??fieldLabel(key);
+  const headerLabel=(key:string)=>propertyNames[key]??fieldLabel(key);
+  const kindName=q.kind==='objects'?'对象':'关系';
+  const selectedScopeId=selectedModel?(q.typeId||(selectedModel.objectTypes.length===1?selectedModel.objectTypes[0].id:selectedModel.model.modelId)):'';
+  const selectedTypeLabel=displayTypeName(selectedScopeId);
+  const alternateTypeIndex=typeEntries.findIndex((entry,index)=>index!==selectedIndex&&entry.active);
  return <section className="moo-semantic moo-data-workspace" data-testid="semantic-data-explorer" data-metaontoos-scroll>
   <header className="moo-dc-page-head"><div><p className="moo-dc-eyebrow">数据中心 / 业务对象</p><h1>业务对象</h1><p className="moo-dc-description">按对象类型查看业务对象与关系，追溯每项记录来自哪份数据；字段与历史数据均遵守当前权限。</p></div><Button size="sm" variant="outline" onClick={refresh}>重新读取</Button></header>
   <p className="moo-semantic-storage" role="status">本体权威存储 · {state==='ready'?'已就绪':state==='unconfigured'?'未配置':state==='unavailable'?'暂不可用':current?.error?'读取失败':'正在检查'}</p>
@@ -271,14 +282,20 @@ export function SemanticDataExplorer({service,records,kernel,identityKey,onOpenD
     <div role="group" aria-label="本体记录类别"><Button size="sm" variant={q.kind==='objects'?'primary':'ghost'} aria-pressed={q.kind==='objects'} onClick={()=>updateQuery({kind:'objects',typeId:''})}>对象</Button><Button size="sm" variant={q.kind==='relations'?'primary':'ghost'} aria-pressed={q.kind==='relations'} onClick={()=>updateQuery({kind:'relations',typeId:''})}>关系</Button></div>
     <label>每页<select name="semantic-page-size" value={q.pageSize} onChange={event=>updateQuery({pageSize:Number(event.target.value)})}>{[10,20,50].map(size=><option key={size} value={size}>{size}</option>)}</select></label>
    </div>
-   <div className="moo-dc-type-tabs" role="group" aria-label="对象类型"><Button size="sm" variant={q.typeId===''?'primary':'ghost'} aria-pressed={q.typeId===''} onClick={()=>updateQuery({typeId:''})}>全部类型</Button>{types.map(t=><Button key={t.id} size="sm" variant={q.typeId===t.id?'primary':'ghost'} aria-pressed={q.typeId===t.id} onClick={()=>updateQuery({typeId:t.id})}>{friendlyTypeName(t.id)}</Button>)}</div>
+   <div className="moo-dc-type-tabs" role="group" aria-label="对象类型"><Button size="sm" variant={q.typeId===''?'primary':'ghost'} aria-pressed={q.typeId===''} onClick={()=>updateQuery({typeId:''})}>全部类型</Button>{types.map(t=><Button key={t.id} size="sm" variant={q.typeId===t.id?'primary':'ghost'} aria-pressed={q.typeId===t.id} title={t.id} onClick={()=>updateQuery({typeId:t.id})}>{displayTypeName(t.id)}</Button>)}</div>
    {kernel&&q.typeId&&selectedModel&&<section className="moo-lineage moo-dc-panel" aria-label="属性来源映射"><h3>属性来源映射 · 列级血缘 <small>只读 · 内核已发布本体版本 {selectedModel.model.version}</small></h3>{currentLineage?.error&&<p role="alert" className="moo-semantic-error">{currentLineage.error}</p>}{!currentLineage&&<p role="status">正在读取已发布本体的来源映射…</p>}{currentLineage?.value&&<dl className="moo-mapping-facts">{currentLineage.value.properties.map(p=><React.Fragment key={p.propertyId}><dt title={p.propertyId}>{p.name}<small> · {p.type}</small></dt><dd>{p.sources.length?p.sources.map(s=>`${s.sourceName} · ${s.sourceEntity} · ${s.sourceField}`).join('；'):'无来源映射'}{p.measures.length?` · 度量：${p.measures.map(m=>`${m.name}(${m.aggregation})`).join('、')}`:''}</dd></React.Fragment>)}</dl>}</section>}
    <form className="moo-dc-object-search" aria-label="搜索业务对象" onSubmit={event=>{event.preventDefault();updateQuery({search:terms.trim(),page:1});}}><span>搜索全部已发布记录</span><div className="moo-dc-object-search-row"><Input name="semantic-search" aria-label="搜索业务对象" placeholder="按编号、名称或字段值" maxLength={100} value={terms} onChange={event=>setTerms(event.target.value)}/><Button size="sm" variant="outline" type="submit">搜索</Button>{q.search&&<Button size="sm" variant="ghost" type="button" onClick={()=>{setTerms('');updateQuery({search:'',page:1});}}>清除</Button>}</div>{q.search&&<small>当前按「{q.search}」过滤全部记录</small>}</form>
    <p className="moo-semantic-revision">数据修订 {page?.dataRevision??catalog.dataRevision} · 授权修订 {page?.authorizationRevision??catalog.authorizationRevision}</p>
    {visible?.error&&<p role="alert" className="moo-semantic-error">{visible.error}。请重新读取以核对当前权限与数据修订。</p>}
    {!visible&&<p role="status">正在查询{q.kind==='objects'?'对象':'关系'}…</p>}
    {page&&<div className="moo-semantic-layout" data-detail-open={Boolean(selection)}><div className="moo-dc-panel">
-    {page.items.length===0?<p role="status">{q.search?`没有匹配「${q.search}」的${q.kind==='objects'?'对象':'关系'}。`:`当前条件下没有可读取的${q.kind==='objects'?'对象':'关系'}。`}</p>:<div className="moo-data-table-scroll" tabIndex={0} aria-label="本体记录，可横向滚动"><table className="moo-data-table moo-dc-object-table"><thead><tr><th>对象</th>{fieldKeys.map(key=><th key={key} title={key}>{headerLabel(key)}</th>)}<th>类型与修订</th></tr></thead><tbody>{items.map(item=>{const values='objectId' in item?item.values as Record<string,unknown>:undefined;return <tr key={entryId(item)}><td><Button size="sm" variant="ghost" className="moo-dc-object-name" title={entryId(item)} aria-pressed={selection?.value.id===entryId(item)} onClick={()=>open({kind:q.kind,id:entryId(item),revision:item.revision,model:item.model})}><strong>{recordTitle(values??{},entryId(item))}</strong><small>业务记录 · 修订 {item.revision}</small></Button></td>{fieldKeys.map(key=><td key={key}>{values&&values[key]!==undefined?String(values[key]):'—'}</td>)}<td>{friendlyTypeName(item.typeId)} · 修订 {item.revision}{'participants' in item?` · ${item.participants.length} 个参与者`:''}</td></tr>;})}</tbody></table></div>}
+    {page.items.length===0?<div className="moo-dc-empty" role="status" data-testid="semantic-object-empty">
+     {q.search?<><h3>没有匹配「{q.search}」的{kindName}</h3><p>搜索范围是全部已发布记录；请更换关键词，或清除搜索后查看当前类型。</p><div className="moo-dc-empty-action"><Button size="sm" variant="outline" type="button" onClick={()=>{setTerms('');updateQuery({search:'',page:1});}}>清除搜索</Button></div></>:<>
+      <h3>「{selectedTypeLabel}」当前没有可读取的{kindName}</h3>
+      <p>当前只查看「{selectedTypeLabel}」（版本 {selectedModel.model.version}）。该类型可能尚未新增或物化{kindName}，或当前身份没有可见记录；这不代表其他已发布类型的数据丢失。</p>
+      {alternateTypeIndex>=0&&<div className="moo-dc-empty-action"><Button size="sm" variant="outline" type="button" onClick={()=>updateQuery({modelIndex:alternateTypeIndex,typeId:''})}>查看其他已发布类型</Button></div>}
+     </>}
+    </div>:<div className="moo-data-table-scroll" tabIndex={0} aria-label="本体记录，可横向滚动"><table className="moo-data-table moo-dc-object-table"><thead><tr><th>对象</th>{fieldKeys.map(key=><th key={key} title={key}>{headerLabel(key)}</th>)}<th>类型与修订</th></tr></thead><tbody>{items.map(item=>{const values='objectId' in item?item.values as Record<string,unknown>:undefined;return <tr key={entryId(item)}><td><Button size="sm" variant="ghost" className="moo-dc-object-name" title={entryId(item)} aria-pressed={selection?.value.id===entryId(item)} onClick={()=>open({kind:q.kind,id:entryId(item),revision:item.revision,model:item.model})}><strong>{recordTitle(values??{},entryId(item))}</strong><small>业务记录 · 修订 {item.revision}</small></Button></td>{fieldKeys.map(key=><td key={key}>{values&&values[key]!==undefined?String(values[key]):'—'}</td>)}<td>{displayTypeName(item.typeId)} · 修订 {item.revision}{'participants' in item?` · ${item.participants.length} 个参与者`:''}</td></tr>;})}</tbody></table></div>}
     <nav className="moo-semantic-pagination" aria-label="本体数据分页"><Button size="sm" variant="outline" disabled={page.pagination.page<=1} onClick={()=>updateQuery({page:q.page-1})}>上一页</Button><span>第 {page.pagination.page} / {page.pagination.totalPages} 页 · 共 {page.pagination.total} 项</span><Button size="sm" variant="outline" disabled={page.pagination.page>=page.pagination.totalPages||page.pagination.page>=1000000} onClick={()=>updateQuery({page:q.page+1})}>下一页</Button></nav>
    </div>
    {selection&&<aside className="moo-semantic-detail" aria-label="本体记录详情"><header><h2>{record&&'objectId' in record?recordTitle(record.values,selection.value.id):selection.value.id}</h2><Button size="sm" variant="ghost" onClick={()=>setSelected(null)}>关闭详情</Button></header>
@@ -297,7 +314,7 @@ export function SemanticDataExplorer({service,records,kernel,identityKey,onOpenD
      <label>最多路径<select name="path-limit" value={pathLimit} onChange={event=>setPathLimit(Number(event.target.value))}>{[5,10,20].map(limit=><option key={limit} value={limit}>{limit} 条</option>)}</select></label>
      <Button size="sm" variant="outline" type="submit">查询路径</Button>
     </form>
-    <datalist id="semantic-path-objects">{pathOptions.map(option=><option key={option.id} value={option.id}>{option.name} · {option.typeId}</option>)}</datalist>
+    <datalist id="semantic-path-objects">{pathOptions.map(option=><option key={option.id} value={option.id}>{option.name} · {displayTypeName(option.typeId)}</option>)}</datalist>
     {pathNotice&&<p role="alert" className="moo-semantic-error">{pathNotice}</p>}
     {currentPath?.loading&&<p role="status">正在查询路径…</p>}
     {currentPath?.error&&<p role="alert" className="moo-semantic-error">{currentPath.error}</p>}

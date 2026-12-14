@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import {modelComponentDriver,dataButton,dataText,findDataElement} from './model-workspace-component-driver.mjs';
 import {createHttpOntologyKernelService} from '../src/services/http-ontology-kernel-service.ts';
+import {NEW_TYPE_DESTINATION} from '../src/features/ontology/recognition/adoption-target.ts';
 
 const driver=modelComponentDriver();
 const allElements=(tree,predicate)=>{
@@ -22,7 +23,10 @@ const chooseTarget=(view,modelId)=>{const select=targetSelect(view.tree);assert.
 const evidence={fileId:'file-one',sha256:'a'.repeat(64),kind:'direct',quote:'设备编号',explanation:'识别理由',location:{kind:'table',sheet:'设备',rowStart:2,rowEnd:5,columnStart:1,columnEnd:3}};
 const task={id:'task-one',revision:3,entry:'upload',createdAt:'2026-11-05T10:00:00Z',updatedAt:'2026-11-05T10:05:00Z',status:'ready',targetModelRevision:2,
  files:[],selections:[],runs:[],questions:[],
- candidates:[{id:'candidate-object',kind:'object',definition:{id:'equipment',name:'设备',key:'equipment'},evidence:[evidence],rationale:'台账每行是一台设备',questions:[]}],
+ candidates:[
+  {id:'candidate-object',kind:'object',definition:{id:'equipment',name:'设备',key:'equipment'},evidence:[evidence],rationale:'台账每行是一台设备',questions:[]},
+  {id:'candidate-relation',kind:'relation',definition:{id:'equipment-product',name:'设备产出产品',key:'equipment_product',from:'equipment',to:'product',cardinality:'1:n'},evidence:[evidence],rationale:'台账包含产出产品列',questions:[]},
+ ],
 };
 const recognition=()=>{const service={calls:[],list:async()=>[task],get:async id=>{service.calls.push(['get',id]);return {...task,id};},adopt:async()=>{throw Error('legacy adopt must not be called');}};return service;};
 const page=(items,{page:pageNumber=1,totalPages=1}={})=>({engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',items,pagination:{page:pageNumber,pageSize:50,total:items.length,totalPages}});
@@ -43,13 +47,13 @@ test('the target selector lists only published active object types from every di
   assert.deepEqual(queries,[{page:1,pageSize:50},{page:2,pageSize:50}],'the directory is walked to its last page with the contract page size');
   const select=targetSelect(view.tree);
   assert.equal(select.props.value,'','no target type is selected implicitly');
-  assert.deepEqual(optionLabels(select),['请选择目标对象类型','设备','ot-line'],'draft/inactive/duplicate entries are omitted and the id labels an unnamed type');
+  assert.deepEqual(optionLabels(select),['请选择采纳去向','新建为独立本体（来自单个对象候选）','已有类型：设备','已有类型：ot-line'],'draft/inactive/duplicate entries are omitted and the id labels an unnamed type');
   assert.equal(planButton(view.tree).props.disabled,true,'the adoption plan needs an explicit target type');
-  assert.match(dataText(view.tree),/请选择目标对象类型/);
+  assert.match(dataText(view.tree),/请选择采纳去向/);
  }finally{view.unmount();}
 });
 
-test('the chosen type, not directory order, becomes payload.modelId and expectedModelRevision',async()=>{
+test('a chosen existing type, not directory order, becomes payload.modelId and expectedModelRevision for create-mode relation candidates',async()=>{
  const commands=[];
  const pages=[
   page([published('ot-first',{revision:4})],{page:1,totalPages:2}),
@@ -61,16 +65,18 @@ test('the chosen type, not directory order, becomes payload.modelId and expected
   await waitReady(view);
   chooseTarget(view,'ot-chosen');
   await view.flush();
-  checkbox(view.tree,0).props.onChange({target:{checked:true}});
+  checkbox(view.tree,1).props.onChange({target:{checked:true}});
   view.render();
   planButton(view.tree).props.onClick();
   view.render();
   assert.match(dataText(view.tree),/目标对象类型 产线（ot-chosen）· 版本 3\.0 · 已发布生效修订 11/);
   dataButton(view.tree,'确认采纳并写入内核').props.onClick();
   await view.waitFor(()=>commands.length===1,{label:'adoption command sent'});
+  assert.equal(commands[0].kind,'adoptRecognitionCandidates');
   assert.equal(commands[0].payload.modelId,'ot-chosen');
   assert.equal(commands[0].payload.expectedModelRevision,11);
   assert.equal(commands[0].expectedRevision,11);
+  assert.deepEqual(commands[0].payload.candidates,[{candidateId:'candidate-object',decision:'skip'},{candidateId:'candidate-relation',decision:'adopt'}]);
  }finally{view.unmount();}
 });
 
@@ -87,22 +93,49 @@ test('a KERNEL_NOT_READY directory read shows its cause and retries instead of l
   assert.ok(retry,'the directory failure is retryable');
   fail=false;
   retry.props.onClick();
-  await waitReady(view);
-  assert.deepEqual(optionLabels(targetSelect(view.tree)),['请选择目标对象类型','设备']);
+  await view.waitFor(tree=>optionLabels(targetSelect(tree)).includes('已有类型：设备'),{label:'type directory reloaded after retry'});
+  assert.deepEqual(optionLabels(targetSelect(view.tree)),['请选择采纳去向','新建为独立本体（来自单个对象候选）','已有类型：设备']);
   assert.equal(reads,2,'retry re-reads the directory');
   assert.doesNotMatch(dataText(view.tree),/内核模型目录尚未就绪/);
  }finally{view.unmount();}
 });
 
-test('a directory without any published active type states the gap, disables the selector and keeps a retry',async()=>{
- const kernel={models:async()=>page([published('ot-draft',{status:'draft',active:false}),published('ot-old',{active:false})]),model:async()=>null,checkModel:async()=>{throw Error('unused');},command:async()=>{throw Error('unused');},operation:async()=>null};
+test('an empty published-type directory still allows creating a new independent type from one object candidate',async()=>{
+ const commands=[];
+ const kernel={models:async()=>page([published('ot-draft',{status:'draft',active:false}),published('ot-old',{active:false})]),model:async()=>null,checkModel:async()=>{throw Error('unused');},command:async command=>{commands.push(command);return {state:'committed',operationId:command.operationId,receipt:{kind:command.kind,entityId:command.payload.taskId,revision:1}};},operation:async()=>null};
  const view=mount(kernel);
  try{
-  await view.waitFor(tree=>/内核目录中没有已发布且生效的对象类型/.test(dataText(tree)),{label:'no active type reason'});
-  assert.match(dataText(view.tree),/请先在本体中心创建并发布对象类型/);
-  assert.equal(targetSelect(view.tree).props.disabled,true);
-  assert.ok(dataButton(view.tree,'重试读取目标类型'));
-  assert.equal(planButton(view.tree).props.disabled,true);
+  await waitReady(view);
+  const select=targetSelect(view.tree);
+  assert.equal(select.props.disabled,false,'the new-independent-type option works without any published type');
+  assert.deepEqual(optionLabels(select),['请选择采纳去向','新建为独立本体（来自单个对象候选）'],'no existing type option is fabricated');
+  assert.match(dataText(view.tree),/内核目录中还没有已发布且生效的对象类型/);
+  assert.equal(planButton(view.tree).props.disabled,true,'no destination selected yet');
+  assert.match(dataText(view.tree),/请选择采纳去向/);
+  chooseTarget(view,NEW_TYPE_DESTINATION);
+  await view.flush();
+  assert.match(dataText(view.tree),/新建独立本体：只采纳 1 个/);
+  checkbox(view.tree,0).props.onChange({target:{checked:true}});
+  view.render();
+  assert.equal(planButton(view.tree).props.disabled,false,'a single create-mode object candidate unlocks the new-type plan');
+  planButton(view.tree).props.onClick();
+  view.render();
+  assert.match(dataText(view.tree),/新建独立本体 设备（标识 equipment）· 首个用户版本 1\.0 · 预期修订 0/);
+  dataButton(view.tree,'确认采纳并写入内核').props.onClick();
+  await view.waitFor(()=>commands.length===1,{label:'new-type adoption command sent'});
+  const command=commands[0];
+  assert.equal(command.kind,'adoptRecognitionCandidates');
+  assert.equal(command.expectedRevision,0);
+  assert.equal(command.payload.modelId,'equipment');
+  assert.equal(command.payload.taskId,'task-one');
+  assert.equal(command.payload.expectedModelRevision,0);
+  assert.deepEqual(command.payload.candidates,[
+   {candidateId:'candidate-object',decision:'adopt',mode:'create'},
+   {candidateId:'candidate-relation',decision:'skip'},
+  ]);
+  await view.waitFor(tree=>/已写入内核 draft/.test(dataText(tree)),{label:'new-type draft notice rendered'});
+  assert.match(dataText(view.tree),/已写入内核 draft/);
+  assert.match(dataText(view.tree),/发布为新对象类型“设备”的首个版本 1\.0/);
  }finally{view.unmount();}
 });
 
@@ -139,7 +172,7 @@ test('the real HTTP kernel directory contract exposes the ADR 0024 type name to 
  const view=mount(kernel);
  try{
   await waitReady(view);
-  assert.deepEqual(optionLabels(targetSelect(view.tree)),['请选择目标对象类型','设备'],'the type name is projected, not the raw id');
+  assert.deepEqual(optionLabels(targetSelect(view.tree)),['请选择采纳去向','新建为独立本体（来自单个对象候选）','已有类型：设备'],'the type name is projected, not the raw id');
   assert.match(urls[0],/\/models\?page=1&pageSize=50$/,'the panel pages the directory through the public route');
  }finally{view.unmount();}
 });

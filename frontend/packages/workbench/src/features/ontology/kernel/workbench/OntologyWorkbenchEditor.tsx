@@ -95,6 +95,9 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
  if(!editor)return null;
  const model=editor.model,readonly=session.readonly||canWrite===false,historical=editor.historical,published=editor.saved?.status==='published';
  const savedRevision=editor.saved?.revision??0,modelKey=editor.key;
+ const newVersionDisabledReason=session.snapshot.pending?'有提交待核对，请先核对原操作。':canWrite===false?'当前身份只读，不能创建新版本。':historical?'当前为历史修订，只读；请返回当前生效版本后再创建新版本。':undefined;
+ const canCreateNewVersion=!newVersionDisabledReason;
+ const newVersionLabel=published?'创建下一版本':'新建本体版本草稿';
  const objects=model.working.objects,effectiveSelectedId=resolveObjectSelection(objects,selectedId);
   // ADR 0024: a type model owns exactly one object type (itself). Creating another `object-*`
   // object inside it would turn the ontology back into a model library.
@@ -218,14 +221,15 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
  }
  const selected=objects.find(object=>object.id===effectiveSelectedId);
  const deletionDependencies=deleting?.kind==='object'?objectDependencies(model,deleting.object.id):deleting?.kind==='property'?propertyDependencies(model,effectiveSelectedId,deleting.property.id):deleting?.kind==='record'?recordDependencies(model,deleting.collection,deleting.id).map(item=>({name:item.name,message:item.message})):[];
- const pageContent=()=>{
+  const pageContent=()=>{
   if(page==='本体目录')return <ObjectDirectoryPage
    model={model} revision={editor.saved?.revision??0} selectedId={effectiveSelectedId} tab={tab} query={query}
    readonly={readonly} busy={busy||Boolean(session.snapshot.busy)} draftCount={draftCount}
-   onSelect={id=>{setSelectedId(id);setLinkNoticeDismissed(true);setTab('overview');}} onTab={setTab} onQuery={setQuery}
-   onCreate={()=>void startCreation()} onOpenInbox={()=>setInbox(true)}
-   typeLocked={typeModel}
-   onBeginObject={beginObject} onBeginProperty={beginProperty}
+    onSelect={id=>{setSelectedId(id);setLinkNoticeDismissed(true);setTab('overview');}} onTab={setTab} onQuery={setQuery}
+    onCreate={()=>void startCreation()} onOpenInbox={()=>setInbox(true)}
+    typeLocked={typeModel}
+    published={published} modelVersion={editor.key.version} historical={historical} onOpenVersionsPage={()=>setPage('本体版本')}
+    onBeginObject={beginObject} onBeginProperty={beginProperty}
    onRequestDelete={request=>request.kind==='object'?requestDeleteObject(request.object):requestDeleteProperty(request.property)}
    onCreateRecord={collection=>beginRecord(collection)} onEditRecord={(collection,value)=>beginRecord(collection,value)}
    onDeleteRecord={requestDeleteRecord}
@@ -262,17 +266,24 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
     <header className="moo-workbench-heading"><div><p className="moo-object-eyebrow">ONTOLOGY WORKBENCH</p><h1>本体工作台</h1><p>从业务对象出发，定义含义、结构、业务运转与数据对应。</p></div>
      <div className="moo-object-actions">
       {canWrite===false&&<span className="moo-object-tag" data-testid="ontology-readonly-identity">只读身份</span>}{canWrite!==false&&onOpenRecognition&&<Button variant="outline" size="sm" disabled={Boolean(pending)} onClick={onOpenRecognition}>上传文档识别</Button>}
-      <Button variant="outline" size="sm" disabled={readonly||Boolean(pending)} onClick={()=>{setNotice('');setCopyVersion('');setNewVersionOpen(true);}}>新建本体版本草稿</Button>
+      <Button variant={published?'primary':'outline'} size="sm" disabled={!canCreateNewVersion} title={newVersionDisabledReason} onClick={()=>{setNotice('');setCopyVersion('');setNewVersionOpen(true);}}>{newVersionLabel}</Button>
       <Button variant="outline" size="sm" disabled={!canSave} onClick={()=>void saveDraft()}>保存草稿</Button>
       <Button variant="outline" size="sm" disabled={!canSave||session.dirty||!editor.saved} onClick={()=>void session.check()}>发布校验</Button>
       <Button variant="outline" size="sm" disabled={readonly||!session.canPublish} onClick={()=>setPublishConfirm(true)}>发布本体版本</Button>
      </div>
     </header>
     <div className="model-editor-summary"><span className="moo-object-muted">本体版本 {editor.key.version||'新版本'} · {statusText}{editor.saved?' · 内核修订 '+editor.saved.revision:''}</span>{editor.saved&&<details><summary>定义摘要</summary><code>{editor.saved.digest}</code></details>}</div>
-    {!editor.saved&&typeModel&&<section className="moo-object-notice moo-type-draft-guide" role="status" aria-label="新建对象类型草稿引导" data-testid="new-type-guide">
-     <strong>已创建对象类型草稿</strong>
-     <p>请添加属性后保存并发布。对象类型「{objects[0].name||modelKey.modelId}」的标识就是本体标识 {modelKey.modelId}；发布后成为该类型的当前生效版本。</p>
-    </section>}
+    {published&&!historical&&canWrite!==false&&<p className="moo-object-muted" role="status" data-testid="lifecycle-next-step">当前版本已发布并只读。如需修改，请点击「创建下一版本」；新草稿不会影响当前生效版本。</p>}
+    {historical&&<p className="moo-object-muted" role="status" data-testid="historical-next-step">当前为历史修订，只读；请返回当前生效版本后再编辑或创建下一版本。</p>}
+    {!editor.saved&&typeModel&&(editor.newTypeDraft
+     ?<section className="moo-object-notice moo-type-draft-guide" role="status" aria-label="新建对象类型草稿引导" data-testid="new-type-guide">
+      <strong>已创建对象类型草稿</strong>
+      <p>请添加属性后保存并发布。对象类型「{objects[0].name||modelKey.modelId}」的标识就是本体标识 {modelKey.modelId}；发布后成为该类型的当前生效版本。</p>
+     </section>
+     :<section className="moo-object-notice moo-type-draft-guide" role="status" aria-label="新版本草稿引导" data-testid="new-version-guide">
+      <strong>已创建新版本草稿</strong>
+      <p>已把对象类型「{objects[0].name||modelKey.modelId}」的内容复制为版本 {modelKey.version}，原版本与当前生效版本保持不变。请按需修改，保存草稿并通过发布校验后再发布；发布后该版本成为当前生效版本。</p>
+     </section>)}
     {notice&&<p className="moo-object-notice" role="status">{notice}</p>}
     {session.snapshot.error&&<p role="alert" className="moo-object-error">{session.snapshot.error}</p>}
     {missingInitialObject&&<p className="moo-object-notice" role="status" data-testid="deep-link-missing-object">深层链接对象「{initialObjectId}」不在当前本体版本（{editor.key.modelId} / {editor.key.version}）中，可能已归档或版本已切换；请从左下对象树选择当前对象。</p>}
@@ -303,11 +314,11 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
     <p>发布后此版本只读，并成为该对象类型的当前生效版本；历史版本保持只读。</p>
     <section className="moo-release-impact" aria-label="数据中心消费者影响摘要"><h3>数据中心消费者影响摘要</h3>{dataCenterImpact?.({modelId:editor.key.modelId,version:editor.key.version,candidateDefinition:editor.definition})??<p className="moo-object-muted" role="status">数据中心影响分析接口尚未接入；发布前请到数据中心核对映射运行、应用动作与 AI 工具引用。本面板不显示 0 或伪造影响数字。</p>}</section>
    </Modal>}
-   {newVersionOpen&&<Modal open title="新建本体版本草稿" closeLabel="取消新建版本" className="model-dialog" onClose={()=>setNewVersionOpen(false)}
+   {newVersionOpen&&<Modal open title={published?'创建下一版本':'新建本体版本草稿'} closeLabel="取消新建版本" className="model-dialog" onClose={()=>setNewVersionOpen(false)}
     footer={<><Button onClick={()=>setNewVersionOpen(false)}>取消</Button><Button variant="primary" disabled={!copyVersion} onClick={()=>copyToVersion()}>创建版本</Button></>}>
-    <h2>新建本体版本草稿</h2>
-    <p>对象类型标识 <strong>{editor.key.modelId||'未命名对象类型'}</strong> 保持不变；将复制当前内容创建新的版本草稿，保存后可编辑并发布。</p>
-    <label>新版本标识<input autoFocus className="moo-input" maxLength={128} value={copyVersion} onChange={event=>setCopyVersion(event.target.value)}/></label>
+    <h2>{published?'创建下一版本':'新建本体版本草稿'}</h2>
+    <p>对象类型标识 <strong>{editor.key.modelId||'未命名对象类型'}</strong> 保持不变；将以当前版本 {editor.key.version||'—'} 的内容创建新的版本草稿，保存后可编辑、校验并发布。当前生效版本不会改变，发布新版本后才切换生效。</p>
+    <label>新版本标识<input autoFocus className="moo-input" maxLength={128} placeholder={/^\d+\.\d+$/.test(editor.key.version)?`例如：${editor.key.version.split('.')[0]}.${Number(editor.key.version.split('.')[1])+1}`:'请输入新的版本标识'} value={copyVersion} onChange={event=>setCopyVersion(event.target.value)}/></label>
     {session.snapshot.error&&<p role="alert" className="moo-object-error">{session.snapshot.error}</p>}
   </Modal>}
   {session.snapshot.navigation&&<Modal open title="保留未保存输入" closeLabel="关闭保留输入核对" className="model-dialog" onClose={()=>void session.resolveNavigation('keep')}

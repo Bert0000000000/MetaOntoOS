@@ -449,26 +449,38 @@ test('the ontology version tab lists that ontology release and points version pu
   try{assert.match(dataText(empty.tree),/该对象类型尚无正式版本/);}finally{empty.unmount();}
 });
 
-test('the workbench hands the opened version status to the object directory and owns the only publish gate',async()=>{
+test('the workbench hands the containing version status to the object directory and owns the only publish gate',async()=>{
  const api=await service({model:async()=>record(1,'published')}),session=new ModelWorkspaceSession(api);
  await session.open({modelId:'供应模型',version:'1'});
  const view=mountWorkbench(api,session);
  try{
   await waitWorkbench(view);
-  assert.equal(directoryPage(view).props.published,undefined,'the object page no longer inherits the library batch status');
-  assert.equal(directoryPage(view).props.modelVersion,undefined);
+  const objectPage=directoryPage(view);
+  assert.equal(objectPage.props.published,true,'the object page inherits the published status of its containing type version');
+  assert.equal(objectPage.props.modelVersion,'1');
   const text=dataText(view.tree);
-  assert.match(text,/本体版本 1 · 已发布 · 只读 · 内核修订 1/,'the header names the library batch and the kernel revision');
+  assert.match(text,/本体版本 1 · 已发布 · 只读 · 内核修订 1/,'the header names the type version and the kernel revision');
   assert.equal(buttonStartingWith(view.tree,'发布「'),null,'the object-level publish entry is retired');
   assert.equal(buttonStartingWith(view.tree,'保存草稿').props.disabled,true,'a published version is read only');
+  const next=buttonStartingWith(view.tree,'创建下一版本');
+  assert.ok(next,'a published version offers a clear next step');
+  assert.equal(next.props.disabled,false,'the next-version entry is usable, not disabled without explanation');
+  assert.equal(next.props.variant,'primary');
   assert.ok(buttonStartingWith(view.tree,'发布本体版本'),'the type version keeps its own publish entry');
+  assert.match(text,/当前版本已发布并只读。如需修改，请点击「创建下一版本」/,'the read-only state explains its next action');
+  assert.equal(typeof objectPage.props.onOpenVersionsPage,'function','the version tab can jump to the ontology version page');
+  objectPage.props.onTab('versions');await view.flush();
+  assert.equal(directoryPage(view).props.tab,'versions');
+  directoryPage(view).props.onOpenVersionsPage();await view.flush();
+  assert.ok(findDataElement(view.tree,e=>e.type===driver.ReleasesPage),'the version tab points at the ontology version page');
  }finally{view.unmount();session.dispose();}
  const draftApi=await service(),draftSession=new ModelWorkspaceSession(draftApi);
  await draftSession.open({modelId:'供应模型',version:'1'});
  const draftView=mountWorkbench(draftApi,draftSession);
  try{
   await waitWorkbench(draftView);
-  assert.equal(directoryPage(draftView).props.published,undefined);
+  assert.equal(directoryPage(draftView).props.published,false);
+  assert.equal(directoryPage(draftView).props.modelVersion,'1');
   assert.match(dataText(draftView.tree),/本体版本 1 · 草稿 · 已保存 · 内核修订 1/);
  }finally{draftView.unmount();draftSession.dispose();}
 });
@@ -553,4 +565,103 @@ test('without a workspace model the landing lists object types from the bounded 
   row.props.onClick();await view.flush();
   assert.ok(workbench(view),'opening a type row enters its workbench');
  }finally{view.unmount();}
+});
+
+test('a published type version creates the next version draft through the existing copy dialog without writing the kernel',async()=>{
+ const typeDefinition={modelId:'ot-accept-0001',version:'1.0',objectTypes:[{id:'ot-accept-0001',name:'验收对象',properties:[]}],relationTypes:[]};
+ const published=await record(3,'published',typeDefinition);let writes=0;
+ const api=await service({model:async()=>published,command:async()=>{writes++;throw Error('copy must stay local until save');}});
+ const session=new ModelWorkspaceSession(api);await session.open({modelId:'ot-accept-0001',version:'1.0'});
+ const view=mountWorkbench(api,session);
+ try{
+  await waitWorkbench(view);
+  const next=buttonStartingWith(view.tree,'创建下一版本');assert.ok(next);assert.equal(next.props.disabled,false);
+  next.props.onClick();await view.flush();
+  assert.ok(findDataElement(view.tree,e=>e.type==='label'&&dataText(e).includes('新版本标识')),'the existing new-version dialog opens from the published page');
+  const input=findDataElement(view.tree,e=>e.type==='input'&&e.props.className==='moo-input');assert.ok(input);
+  assert.match(input.props.placeholder,/1\.1/);
+  input.props.onChange({target:{value:'1.1'}});await view.flush();
+  dataButton(view.tree,'创建版本').props.onClick();await view.flush();
+  await view.waitFor(()=>session.snapshot.editor?.key.version==='1.1',{label:'next version draft opened'});
+  assert.equal(session.snapshot.editor.saved,undefined);
+  assert.equal(session.snapshot.editor.newTypeDraft,undefined,'the copied draft is a new version, not a new ontology');
+  assert.equal(session.dirty,true,'the copied draft stays unsaved until the save command runs');
+  assert.equal(writes,0,'creating the draft copies the current content; publishing still uses the kernel command path');
+  const text=dataText(view.tree);
+  assert.match(text,/本体版本 1\.1 · 草稿 · 未保存/);
+  assert.match(text,/已创建新版本草稿/);
+  assert.match(text,/已把对象类型「验收对象」的内容复制为版本 1\.1/);
+  assert.match(text,/原版本与当前生效版本保持不变/);
+  assert.doesNotMatch(text,/已创建对象类型草稿/,'a copied draft is not mislabelled as a newly created object type');
+  assert.doesNotMatch(text,/未发布草稿/);
+  assert.equal(buttonStartingWith(view.tree,'新建本体版本草稿').props.disabled,false);
+ }finally{view.unmount();session.dispose();}
+});
+
+test('the type-first landing hides internal working copies and uses objectTypeName with the technical id as secondary information',async()=>{
+ const items=[
+  {modelId:'ot-mfg-0001',version:'1.0',digest:'a'.repeat(64),revision:1,status:'published',active:false,objectTypeId:'ot-mfg-0001',objectTypeName:'制造设备台账'},
+  {modelId:'ot-mfg-0001',version:'1.1',digest:'a'.repeat(64),revision:2,status:'published',active:true,objectTypeId:'ot-mfg-0001',objectTypeName:'制造设备台账'},
+  {modelId:'ot-demo-0001',version:'1.2',digest:'b'.repeat(64),revision:3,status:'published',active:true,objectTypeId:'ot-demo-0001',objectTypeName:'演示设备台账'},
+  {modelId:'ot-demo-0001',version:'auto-reg-acceptance',digest:'c'.repeat(64),revision:4,status:'draft',objectTypeId:'ot-demo-0001',objectTypeName:'演示设备台账'},
+  {modelId:'cloud-platform',version:'auto-kf-acceptance-20261211',digest:'d'.repeat(64),revision:2,status:'draft'},
+  {modelId:'ot-ret-0002',version:'2.0',digest:'e'.repeat(64),revision:1,status:'draft',active:false,objectTypeId:'ot-ret-0002',objectTypeName:'草稿类型'},
+ ];
+ const api={models:async()=>dir(items),activeModel:async()=>{throw Object.assign(Error('没有工作区模型'),{status:404});},model:async()=>null,checkModel:async()=>null,command:async()=>{throw Error('not used');},operation:async()=>null};
+ const view=driver.mount(driver.OntologyModelWorkspace,{service:api});
+ try{
+  await view.flush();
+  const text=dataText(view.tree);
+  assert.match(text,/本页 3 个对象类型/);
+  assert.match(text,/已隐藏 2 个内部工作副本/);
+  assert.match(text,/制造设备台账/);
+  assert.match(text,/演示设备台账/);
+  assert.match(text,/草稿类型/);
+  assert.match(text,/ot-mfg-0001/);
+  assert.match(text,/ot-demo-0001/);
+  assert.match(text,/版本 1\.1 · 内核修订 2/);
+  assert.match(text,/当前生效/);
+  assert.match(text,/版本 2\.0 · 内核修订 1/);
+  assert.doesNotMatch(text,/auto-reg-acceptance|auto-kf-acceptance|cloud-platform/,'internal adoption drafts and the workspace container are not object types');
+  const management=findDataElement(view.tree,e=>e.props['aria-label']==='可管理的对象类型');
+  assert.ok(management,'the landing presents user-manageable object types as cards');
+  assert.equal(management.props.children.length,3);
+  const row=findDataElement(view.tree,e=>e.type==='button'&&dataText(e).includes('演示设备台账'));
+  assert.ok(row);assert.match(row.props.title,/ot-demo-0001/,'the technical id stays available as secondary information');
+ }finally{view.unmount();}
+});
+
+test('containing version context labels the object tree, title and version tab without legacy release contradictions',()=>{
+ let opened=0;
+ const publishedView=driver.mount(driver.ObjectDirectoryPage,objectPageProps({published:true,modelVersion:'1.0',readonly:true}));
+ try{
+  const text=dataText(publishedView.tree);
+  assert.match(text,/已随本体版本 1\.0 发布/);
+  assert.match(text,/本体版本 1\.0/);
+  assert.doesNotMatch(text,/未发布草稿|尚无正式版本/,'a published type version never derives its object state from the retired release log');
+ }finally{publishedView.unmount();}
+ const versionsView=driver.mount(driver.ObjectDirectoryPage,objectPageProps({published:true,modelVersion:'1.0',readonly:true,tab:'versions',onOpenVersionsPage:()=>opened++}));
+ try{
+  const text=dataText(versionsView.tree);
+  assert.match(text,/已随本体版本 1\.0 发布/);
+  assert.match(text,/当前版本只读/);
+  assert.doesNotMatch(text,/尚无正式版本|未发布草稿/);
+  const jump=dataButton(versionsView.tree,'前往「本体版本」页创建下一版本');assert.ok(jump);
+  jump.props.onClick();assert.equal(opened,1);
+ }finally{versionsView.unmount();}
+ const draftView=driver.mount(driver.ObjectDirectoryPage,objectPageProps({published:false,modelVersion:'1.1',readonly:false,tab:'versions'}));
+ try{
+  const text=dataText(draftView.tree);
+  assert.match(text,/草稿 · 未随本体版本发布/);
+  assert.match(text,/版本 1\.1 为草稿，尚未发布/);
+  assert.doesNotMatch(text,/尚无正式版本|未发布草稿/,'a copied version draft is not reported as having no formal version');
+ }finally{draftView.unmount();}
+ const historyView=driver.mount(driver.ObjectDirectoryPage,objectPageProps({published:true,modelVersion:'1.0',readonly:true,historical:true,tab:'versions',onOpenVersionsPage:()=>opened++}));
+ try{
+  const text=dataText(historyView.tree);
+  assert.match(text,/仅查看历史修订 · 版本 1\.0/);
+  assert.match(text,/请返回当前生效版本后再编辑或创建下一版本/);
+  assert.equal(dataButton(historyView.tree,'前往「本体版本」页创建下一版本'),null,'a historical revision does not offer the next-version action from here');
+  assert.equal(opened,1);
+ }finally{historyView.unmount();}
 });

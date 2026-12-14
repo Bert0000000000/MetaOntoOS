@@ -29,22 +29,27 @@ export interface ObjectDirectoryPageProps{
  onOpenDataCenter?:()=>void;dataPreview?:OntologyDataPreviewContent;
  /** Publish this ontology's own version (object release). */
  modelKey?:{modelId:string;version:string};
- /** Status of the containing ontology version: object state is derived from it, never from an object-level release. */
- published?:boolean;modelVersion?:string;
- /** ADR 0024: the open draft is one object type, so it cannot author a second object. */
- typeLocked?:boolean;
+  /** Status of the containing ontology version: object state is derived from it, never from an object-level release. */
+  published?:boolean;modelVersion?:string;
+  /** True when the workbench is viewing an explicit historical revision rather than the current head. */
+  historical?:boolean;
+  /** Jump to the ontology version page from the version tab when the host offers navigation. */
+  onOpenVersionsPage?:()=>void;
+  /** ADR 0024: the open draft is one object type, so it cannot author a second object. */
+  typeLocked?:boolean;
 }
 const copy=<T,>(value:T):T=>structuredClone(value);
 
 export function ObjectDirectoryPage(props:ObjectDirectoryPageProps){
- const {model,revision,selectedId,tab,query,readonly,busy,draftCount,onSelect,onTab,onQuery,onCreate,onOpenInbox,onBeginObject,onBeginProperty,onRequestDelete,onCreateRecord,onEditRecord,onDeleteRecord,onOpenDataCenter,dataPreview,modelKey,typeLocked}=props;
+ const {model,revision,selectedId,tab,query,readonly,busy,draftCount,onSelect,onTab,onQuery,onCreate,onOpenInbox,onBeginObject,onBeginProperty,onRequestDelete,onCreateRecord,onEditRecord,onDeleteRecord,onOpenDataCenter,dataPreview,modelKey,published,modelVersion,historical=false,onOpenVersionsPage,typeLocked}=props;
  const {Button,Input}=useWorkbenchUI();
  const objects=model.working.objects;
  const createLockTitle=typeLocked?TYPE_MODEL_SINGLE_OBJECT:undefined;
  const selected=objects.find(object=>object.id===selectedId);
- // Each row is one ontology; its publication state comes from that ontology's own release log,
- // never from the library's publication batch.
- const publicationLabel=(id:string)=>objectPublicationLabel(model,id);
+ // Within a type version every object shares the containing version's state. Only direct legacy
+ // callers without that context fall back to the retired object-level release log.
+ const versionContext=typeof published==='boolean'?{published,version:modelVersion}:undefined;
+ const publicationLabel=(id:string)=>objectPublicationLabel(model,id,versionContext);
  const path:string[]=[];const seen=new Set<string>();
  let ancestor=selected;
  while(ancestor&&!seen.has(ancestor.id)){seen.add(ancestor.id);path.unshift(ancestor.name);ancestor=objects.find(item=>item.id===ancestor?.parentId);}
@@ -106,6 +111,18 @@ export function ObjectDirectoryPage(props:ObjectDirectoryPageProps){
   </section>;
   const dataPreviewContent=typeof dataPreview==='function'?(selected&&modelKey?dataPreview({...modelKey,objectId:selected.id}):undefined):dataPreview;
   if(id==='versions'){
+   if(typeof published==='boolean'){
+    const version=modelVersion?.trim();
+    return <section role="tabpanel" id="moo-object-versions" className="moo-modeling-panel" aria-label="本体版本">
+     <div className="moo-object-section-heading"><div><h2>本体版本</h2><p role="status">{publicationLabel(selected.id)}</p><p>对象类型随所属本体版本统一发布；已发布版本是只读快照。</p></div></div>
+     <div className="moo-object-empty" data-testid="object-version-summary">
+      <h3>{historical?(version?`仅查看历史修订 · 版本 ${version}`:'仅查看历史修订'):published?(version?`已随本体版本 ${version} 发布`:'已随本体版本发布'):(version?`版本 ${version} 为草稿，尚未发布`:'当前草稿尚未发布')}</h3>
+      <p>{historical?'当前仅查看历史修订，只读。请返回当前生效版本后再编辑或创建下一版本。':published?'当前版本只读。如需修改，请返回工作台创建下一版本，并在「本体版本」页校验、发布。':'请在「本体版本」页保存草稿、完成发布校验并发布；发布后本对象随该版本生效。'}</p>
+      {!historical&&published&&onOpenVersionsPage&&<Button size="sm" variant="outline" onClick={onOpenVersionsPage}>前往「本体版本」页创建下一版本</Button>}
+      {!historical&&!published&&onOpenVersionsPage&&<Button size="sm" variant="outline" onClick={onOpenVersionsPage}>前往「本体版本」页</Button>}
+     </div>
+    </section>;
+   }
    const releases=formalObjectReleases(model,selected.id).slice().reverse();
    return <section role="tabpanel" id="moo-object-versions" className="moo-modeling-panel" aria-label="本体版本">
     <div className="moo-object-section-heading"><div><h2>本体版本</h2><p role="status">{publicationLabel(selected.id)}</p><p>该对象类型的正式版本；新版本请到「本体版本」页创建并发布。</p></div></div>
@@ -132,7 +149,7 @@ export function ObjectDirectoryPage(props:ObjectDirectoryPageProps){
    <div className="moo-object-sidebar-actions" aria-label="本体目录操作">
     <Button size="sm" variant="outline" onClick={onOpenInbox} disabled={busy}><span className="moo-object-action-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M4 6h16v12H4z"/><path d="M4 8l8 5 8-5"/></svg></span>查看草稿箱 <span className="moo-object-action-count">{draftCount}</span></Button>
    </div>
-    <div className="moo-object-list-body"><Input placeholder="搜索本体" aria-label="搜索本体" value={query} onChange={event=>onQuery(event.target.value)} /><p className="moo-object-muted">父子组织层级</p><ObjectTree objects={objects} model={model} selectedId={selectedId} query={query} onSelect={onSelect}/></div>
+    <div className="moo-object-list-body"><Input placeholder="搜索本体" aria-label="搜索本体" value={query} onChange={event=>onQuery(event.target.value)} /><p className="moo-object-muted">父子组织层级</p><ObjectTree objects={objects} model={model} selectedId={selectedId} query={query} onSelect={onSelect} context={versionContext}/></div>
    <p className="moo-object-sidebar-note">父子归属不继承属性与动作。</p>
   </aside>
   <div className="moo-object-definition" data-metaontoos-input-bounds>

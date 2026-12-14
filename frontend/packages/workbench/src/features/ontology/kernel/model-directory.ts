@@ -1,4 +1,4 @@
-import type {ModelDirectory} from '../../../contracts/ontology-kernel.ts';
+import type {ModelDirectory,ModelDirectoryItem} from '../../../contracts/ontology-kernel.ts';
 
 /**
  * The version records that belong to one ontology. Publishing surfaces scope the kernel directory
@@ -38,4 +38,34 @@ export function splitInternalVersions<T extends { version?: unknown }>(items: T[
     else visible.push(item);
   }
   return { visible, internal };
+}
+
+export interface TypeDirectoryRow{
+ modelId:string;version:string;revision:number;status:'draft'|'published';active:boolean;
+ objectTypeId?:string;objectTypeName?:string;
+}
+
+/** Legacy workspace containers are storage identities, never user-visible object types. */
+const isInternalWorkspaceContainer=(item:ModelDirectoryItem):boolean=>
+ item.modelId==='cloud-platform'&&!item.objectTypeId&&!item.objectTypeName;
+
+/**
+ * Project the kernel directory as one row per user-manageable object type. Internal adoption
+ * working copies (`auto-*`) and the legacy workspace container stay out of the type list; a
+ * published active version wins over published history and drafts for the same type.
+ */
+export function typeDirectoryRows(items: readonly ModelDirectoryItem[]): {rows:TypeDirectoryRow[];hiddenInternal:number} {
+ let hiddenInternal=0;
+ const byModel=new Map<string,ModelDirectoryItem>();
+ const rank=(item:ModelDirectoryItem)=> (item.status==='published'?4:0)+(item.active?2:0);
+ for(const item of items){
+  if(isInternalWorkingCopy(item)||isInternalWorkspaceContainer(item)){hiddenInternal++;continue;}
+  const current=byModel.get(item.modelId);
+  if(!current||rank(item)>rank(current))byModel.set(item.modelId,item);
+ }
+ const rows=[...byModel.values()].map((item):TypeDirectoryRow=>({modelId:item.modelId,version:item.version,revision:item.revision,status:item.status,active:item.active,
+  ...(typeof item.objectTypeId==='string'&&item.objectTypeId.trim()?{objectTypeId:item.objectTypeId}:{}),
+  ...(typeof item.objectTypeName==='string'&&item.objectTypeName.trim()?{objectTypeName:item.objectTypeName.trim()}:{})}))
+  .sort((left,right)=>left.modelId.localeCompare(right.modelId,'zh-CN'));
+ return {rows,hiddenInternal};
 }

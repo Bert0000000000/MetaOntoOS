@@ -12,7 +12,8 @@ const definition={modelId:'supply',version:'1',objectTypes:[{id:'device',propert
 const catalog={engine:'neo4j',dataRevision:'2',authorizationRevision:'auth',models:[{model,active:true,objectTypes:[{id:'device',propertyCount:3}],relationTypes:[]}]};
 const kernel={model:async()=>({definition,revision:1,status:'published',digest:model.digest})};
 const record={objectId:'d1',typeId:'device',model,revision:2,values:{name:'设备一',amount:2,enabled:true}};
-const result=(input,revision,replayed=false)=>({state:'committed',operationId:input.operationId,receipt:{kind:'putObject',entityId:input.objectId,revision},model,record:{objectId:input.objectId,typeId:'device',model,revision,values:input.values},replayed});
+const resultFor=(modelRef,typeId,input,revision,replayed=false)=>({state:'committed',operationId:input.operationId,receipt:{kind:'putObject',entityId:input.objectId,revision},model:modelRef,record:{objectId:input.objectId,typeId,model:modelRef,revision,values:input.values},replayed});
+const result=(input,revision,replayed=false)=>resultFor(model,'device',input,revision,replayed);
 const service=(overrides={})=>({
  write:async()=>{throw Error('write was not expected');},
  read:async()=>null,
@@ -24,10 +25,28 @@ const driver=semanticComponentDriver();
 const change=(view,name,value)=>{const node=findDataElement(view.tree,e=>e.props.name===name);assert.ok(node,name);node.props.onChange({target:{value}});};
 const submit=(view)=>findDataElement(view.tree,e=>e.type==='form'&&e.props['aria-label']==='维护平台记录').props.onSubmit({preventDefault(){}});
 const mount=(overrides={},props={})=>driver.mount(driver.PlatformRecordsPanel,{service:service(overrides),kernel,catalog,...props});
+const flatten=(children)=>Array.isArray(children)?children.flat(Infinity):[children];
+const typeOptions=(view)=>{
+ const select=findDataElement(view.tree,e=>e.type==='select'&&e.props.name==='platform-record-type');
+ assert.ok(select,'platform record type selector');
+ return flatten(select.props.children).filter(child=>child&&child.type==='option').map(child=>({value:child.props.value,text:dataText(child)}));
+};
+const selectType=(view,value)=>{
+ const select=findDataElement(view.tree,e=>e.type==='select'&&e.props.name==='platform-record-type');
+ assert.ok(select,'platform record type selector');
+ select.props.onChange({target:{value}});
+};
+const ref=(modelId,version,fill='a')=>({modelId,version,digest:fill.repeat(64)});
+const property=(id,name,kind='string',required=false)=>({id,name,kind,required});
+const objectType=(id,properties)=>({id,properties});
+const definitionFor=(modelRef,objectTypes)=>({modelId:modelRef.modelId,version:modelRef.version,objectTypes,relationTypes:[]});
+const catalogEntry=(modelRef,objectTypes,extra={})=>({model:modelRef,active:true,activeInModel:true,objectTypes:objectTypes.map(type=>({id:type.id,propertyCount:type.properties.length})),relationTypes:[],...extra});
+const optionValue=(modelRef,typeId)=>JSON.stringify([modelRef.modelId,modelRef.version,typeId]);
 
 test('create submits every declared field with revision 0 and shows the kernel receipt',async()=>{
  const calls=[];const view=mount({write:async(typeId,input)=>{calls.push({typeId,input});return result(input,1);}});await view.flush();
- assert.match(dataText(view.tree),/平台记录/);assert.match(dataText(view.tree),/活动模型 supply · 1/);assert.match(dataText(view.tree),/名称/);assert.match(dataText(view.tree),/必填/);
+ const text=dataText(view.tree);
+ assert.match(text,/平台记录/);assert.match(text,/当前类型 device · 所在模型 supply \/ 1/);assert.match(text,/名称/);assert.match(text,/必填/);
  change(view,'platform-record-object','d1');change(view,'platform-record-name','新设备');change(view,'platform-record-amount','2.5');change(view,'platform-record-enabled','true');await view.flush();
  submit(view);await view.flush();
  assert.equal(calls.length,1);assert.equal(calls[0].typeId,'device');
@@ -37,18 +56,172 @@ test('create submits every declared field with revision 0 and shows the kernel r
  view.unmount();
 });
 
-test('platform records target the workspaceActive model instead of the first active entry',async()=>{
- const marked={...catalog,models:[
-  {model:{modelId:'外部模型',version:'9',digest:'b'.repeat(64)},active:true,activeInModel:true,workspaceActive:false,objectTypes:[{id:'device',propertyCount:3}],relationTypes:[]},
-  {model:{modelId:'工作区模型',version:'22',digest:'a'.repeat(64)},active:true,activeInModel:true,workspaceActive:true,objectTypes:[{id:'device',propertyCount:3}],relationTypes:[]},
+test('lists every active catalog type, ignores inactive versions, and switches definition, fields and write target',async()=>{
+ const mfgRef=ref('ot-mfg-0001','2.0','b'),retOld=ref('ot-ret-0002','1.0','c'),retRef=ref('ot-ret-0002','1.1','d'),oldRef=ref('ot-old-0003','1.0','e');
+ const mfgType=objectType('ot-mfg-0001',[property('ot-mfg-0001-code','设备编码','string',true),property('ot-mfg-0001-count','数量','number')]);
+ const retType=objectType('ot-ret-0002',[property('ot-ret-0002-title','标题','string',true)]);
+ const oldType=objectType('ot-old-0003',[property('ot-old-0003-name','旧字段','string',true)]);
+ const retOldDef=definitionFor(retOld,[objectType('ot-ret-0002',[property('retired-field','旧版本字段')])]);
+ const records=new Map([
+  [`${mfgRef.modelId}@${mfgRef.version}`,{modelRef:mfgRef,definition:definitionFor(mfgRef,[mfgType])}],
+  [`${retRef.modelId}@${retRef.version}`,{modelRef:retRef,definition:definitionFor(retRef,[retType])}],
+  [`${retOld.modelId}@${retOld.version}`,{modelRef:retOld,definition:retOldDef}],
+  [`${oldRef.modelId}@${oldRef.version}`,{modelRef:oldRef,definition:definitionFor(oldRef,[oldType])}],
+ ]);
+ const reads=[],writes=[],serviceCalls=[];const multiCatalog={...catalog,models:[
+  catalogEntry(retOld,[objectType('ot-ret-0002',[property('retired-field','旧版本字段')])],{active:false,activeInModel:false}),
+  catalogEntry(oldRef,[oldType],{active:false,activeInModel:false}),
+  catalogEntry(retRef,[retType]),
+  catalogEntry(mfgRef,[mfgType]),
  ]};
- const reads=[],markedKernel={model:async(modelId,version)=>{reads.push({modelId,version});return{definition:{...definition,modelId,version},revision:1,status:'published',digest:'a'.repeat(64)};}};
- const view=mount({},{catalog:marked,kernel:markedKernel});await view.flush();
- assert.deepEqual(reads,[{modelId:'工作区模型',version:'22'}]);assert.match(dataText(view.tree),/活动模型 工作区模型 · 22/);view.unmount();
- const falseOnly={...catalog,models:[{...marked.models[0],workspaceActive:false}]},none=[];const noneKernel={model:async(...args)=>{none.push(args);return{definition,revision:1,status:'published',digest:model.digest};}};
- const empty=mount({},{catalog:falseOnly,kernel:noneKernel});await empty.flush();
- assert.match(dataText(empty.tree),/当前工作区没有生效的已发布本体/);assert.deepEqual(none,[]);empty.unmount();
+ const multiKernel={model:async(modelId,version)=>{const key=`${modelId}@${version}`;reads.push(key);const found=records.get(key);assert.ok(found,`unexpected model read ${key}`);return{definition:found.definition,revision:1,status:'published',digest:found.modelRef.digest};}};
+ const recordsService=service({
+  read:async(typeId,objectId)=>{serviceCalls.push({op:'read',typeId,objectId});return null;},
+  write:async(typeId,input)=>{writes.push({typeId,input});return resultFor(typeId==='ot-ret-0002'?retRef:mfgRef,typeId,input,1);},
+ });
+ const view=mount({}, {service:recordsService,catalog:multiCatalog,kernel:multiKernel});await view.flush();
+ let options=typeOptions(view);
+ assert.deepEqual(options.map(option=>option.value),[optionValue(mfgRef,'ot-mfg-0001'),optionValue(retRef,'ot-ret-0002')]);
+ assert.deepEqual(options.map(option=>option.text),['ot-mfg-0001','ot-ret-0002']);
+ assert.deepEqual(reads,['ot-mfg-0001@2.0'],'only the selected active model definition is loaded lazily');
+ let text=dataText(view.tree);
+ assert.match(text,/当前类型 ot-mfg-0001 · 所在模型 ot-mfg-0001 \/ 2\.0/);
+ assert.match(text,/设备编码/);assert.match(text,/数量/);assert.equal(text.includes('标题'),false);assert.equal(text.includes('旧版本字段'),false);
+
+ selectType(view,optionValue(retRef,'ot-ret-0002'));await view.flush();
+ assert.deepEqual(reads,['ot-mfg-0001@2.0','ot-ret-0002@1.1']);
+ text=dataText(view.tree);
+ assert.match(text,/当前类型 ot-ret-0002 · 所在模型 ot-ret-0002 \/ 1\.1/);
+ assert.match(text,/标题/);assert.equal(text.includes('设备编码'),false);assert.equal(text.includes('旧版本字段'),false);
+
+ change(view,'platform-record-object','R-1');await view.flush();
+ dataButton(view.tree,'读取记录').props.onClick();await view.flush();
+ assert.deepEqual(serviceCalls,[{op:'read',typeId:'ot-ret-0002',objectId:'R-1'}]);
+ change(view,'platform-record-ot-ret-0002-title','新标题');await view.flush();submit(view);await view.flush();
+ assert.equal(writes.length,1);assert.equal(writes[0].typeId,'ot-ret-0002');assert.deepEqual(writes[0].input.values,{'ot-ret-0002-title':'新标题'});
+ text=dataText(view.tree);
+ assert.match(text,/写入已提交/);assert.match(text,/模型 ot-ret-0002 \/ 1\.1/);assert.match(text,/新标题/);
+ assert.equal(text.includes('设备编码'),false);
+ assert.ok(typeOptions(view).every(option=>!option.text.includes('ot-old-0003')));
+ view.unmount();
 });
+
+test('legacy workspaceActive markers neither select nor hide active types',async()=>{
+ const alphaRef=ref('alpha-model','9','b'),workspaceRef=ref('workspace-model','22','a');
+ const alphaType=objectType('alpha-type',[property('alpha-field','Alpha 字段','string',true)]);
+ const workspaceType=objectType('workspace-type',[property('workspace-field','Workspace 字段','string',true)]);
+ const records=new Map([
+  [`${alphaRef.modelId}@${alphaRef.version}`,{modelRef:alphaRef,definition:definitionFor(alphaRef,[alphaType])}],
+  [`${workspaceRef.modelId}@${workspaceRef.version}`,{modelRef:workspaceRef,definition:definitionFor(workspaceRef,[workspaceType])}],
+ ]);
+ const calls=[];const markerKernel={model:async(modelId,version)=>{const key=`${modelId}@${version}`;calls.push(key);const found=records.get(key);assert.ok(found);return{definition:found.definition,revision:1,status:'published',digest:found.modelRef.digest};}};
+ const markedCatalog={...catalog,models:[
+  catalogEntry(alphaRef,[alphaType],{workspaceActive:false}),
+  catalogEntry(workspaceRef,[workspaceType],{workspaceActive:true}),
+ ]};
+ const view=mount({}, {catalog:markedCatalog,kernel:markerKernel});await view.flush();
+ const options=typeOptions(view);
+ assert.equal(options.length,2);
+ assert.ok(options.some(option=>option.text.includes('alpha-type')));
+ assert.ok(options.some(option=>option.text.includes('workspace-type')));
+ assert.equal(calls.length,1);
+ const workspaceOption=options.find(option=>option.text.includes('workspace-type'));
+ const current=findDataElement(view.tree,e=>e.type==='select'&&e.props.name==='platform-record-type').props.value;
+ if(current!==workspaceOption.value){selectType(view,workspaceOption.value);await view.flush();}
+ assert.ok(calls.includes('workspace-model@22'),'the old marker target is selectable like any other active type');
+ assert.match(dataText(view.tree),/当前类型 workspace-type · 所在模型 workspace-model \/ 22/);
+ assert.match(dataText(view.tree),/Workspace 字段/);
+ view.unmount();
+});
+
+test('a legacy multi-type container exposes each declared type with its own fields and typeId but the container model definition',async()=>{
+ const containerRef=ref('ot-mfg-0002','3.0','b');
+ const primary=objectType('ot-mfg-0002',[property('primary-code','容器类型编码','string',true)]);
+ const child=objectType('ot-mfg-0002-loc',[property('child-title','位置标题','string',true),property('child-rank','排序','number')]);
+ const containerDef=definitionFor(containerRef,[primary,child]);
+ const kernelCalls=[],reads=[],writes=[];
+ const legacyKernel={model:async(modelId,version)=>{kernelCalls.push(`${modelId}@${version}`);return{definition:containerDef,revision:2,status:'published',digest:containerRef.digest};}};
+ const legacyCatalog={...catalog,models:[catalogEntry(containerRef,[primary,child])]};
+ const view=mount({}, {catalog:legacyCatalog,kernel:legacyKernel,service:service({
+  write:async(typeId,input)=>{writes.push({typeId,input});return resultFor(containerRef,typeId,input,1);},
+  read:async(typeId,objectId)=>{reads.push({typeId,objectId});return null;},
+ })});await view.flush();
+ const options=typeOptions(view);
+ assert.deepEqual(options.map(option=>option.value).sort(),[optionValue(containerRef,'ot-mfg-0002'),optionValue(containerRef,'ot-mfg-0002-loc')].sort());
+ assert.deepEqual(kernelCalls,['ot-mfg-0002@3.0']);
+ assert.match(dataText(view.tree),/当前类型 ot-mfg-0002 · 所在模型 ot-mfg-0002 \/ 3\.0/);
+ assert.match(dataText(view.tree),/容器类型编码/);
+
+ selectType(view,optionValue(containerRef,'ot-mfg-0002-loc'));await view.flush();
+ assert.deepEqual(kernelCalls,['ot-mfg-0002@3.0','ot-mfg-0002@3.0'],'the container model, not the secondary type id, is loaded');
+ let text=dataText(view.tree);
+ assert.match(text,/当前类型 ot-mfg-0002-loc · 所在模型 ot-mfg-0002 \/ 3\.0/);
+ assert.match(text,/位置标题/);assert.match(text,/排序/);assert.equal(text.includes('容器类型编码'),false);
+
+ change(view,'platform-record-object','loc-1');await view.flush();
+ dataButton(view.tree,'读取记录').props.onClick();await view.flush();
+ assert.deepEqual(reads,[{typeId:'ot-mfg-0002-loc',objectId:'loc-1'}]);
+ change(view,'platform-record-child-title','一号仓');await view.flush();submit(view);await view.flush();
+ assert.equal(writes.length,1);assert.equal(writes[0].typeId,'ot-mfg-0002-loc');assert.deepEqual(writes[0].input.values,{'child-title':'一号仓'});
+ text=dataText(view.tree);
+ assert.match(text,/写入已提交/);assert.match(text,/模型 ot-mfg-0002 \/ 3\.0/);
+ view.unmount();
+});
+
+test('duplicate type ids across active models are flagged as ambiguous and never load or render a writable form',async()=>{
+ const aRef=ref('model-a','1.0','b'),bRef=ref('model-b','2.0','c'),goodRef=ref('ot-ret-0009','1.0','d');
+ const shared='ot-mfg-0009';
+ const goodType=objectType('ot-ret-0009',[property('good-field','可用字段','string',true)]);
+ const calls=[];
+ const ambiguityKernel={model:async(modelId,version)=>{calls.push(`${modelId}@${version}`);return{definition:definitionFor(goodRef,[goodType]),revision:1,status:'published',digest:goodRef.digest};}};
+ const ambiguousCatalog={...catalog,models:[
+  catalogEntry(aRef,[objectType(shared,[property('a-field','A','string')])]),
+  catalogEntry(bRef,[objectType(shared,[property('b-field','B','string')])]),
+  catalogEntry(goodRef,[goodType]),
+ ]};
+ const view=mount({}, {catalog:ambiguousCatalog,kernel:ambiguityKernel});await view.flush();
+ const options=typeOptions(view);
+ assert.equal(options.length,3);
+ assert.equal(options.filter(option=>option.text.includes('存在歧义')).length,2);
+ assert.deepEqual(calls,[]);
+ let text=dataText(view.tree);
+ assert.match(text,/存在歧义/);assert.match(text,/写入目标不唯一/);
+ assert.equal(Boolean(findDataElement(view.tree,e=>e.type==='form'&&e.props['aria-label']==='维护平台记录')),false);
+
+ selectType(view,optionValue(goodRef,'ot-ret-0009'));await view.flush();
+ assert.deepEqual(calls,['ot-ret-0009@1.0']);
+ text=dataText(view.tree);
+ assert.match(text,/当前类型 ot-ret-0009 · 所在模型 ot-ret-0009 \/ 1\.0/);
+ assert.ok(findDataElement(view.tree,e=>e.type==='form'&&e.props['aria-label']==='维护平台记录'));
+ assert.equal(text.includes('写入目标不唯一'),false);
+ view.unmount();
+});
+
+test('empty catalogs and definition failures are explicit states and keep the selector recoverable',async()=>{
+ const empty=mount({}, {catalog:{...catalog,models:[]}});await empty.flush();
+ assert.match(dataText(empty.tree),/当前没有可维护的已发布且生效的对象类型/);
+ assert.equal(Boolean(findDataElement(empty.tree,e=>e.type==='select'&&e.props.name==='platform-record-type')),false);
+ empty.unmount();
+
+ const ghostRef=ref('ot-mfg-0010','1.0','b');
+ const ghostCatalog={...catalog,models:[catalogEntry(ghostRef,[objectType('ot-mfg-0010-ghost',[property('ghost-field','幽灵字段')])])]};
+ const mismatchKernel={model:async()=>({definition:definitionFor(ghostRef,[objectType('ot-mfg-0010',[property('real-field','真实字段')])]),revision:1,status:'published',digest:ghostRef.digest})};
+ const mismatch=mount({}, {catalog:ghostCatalog,kernel:mismatchKernel});await mismatch.flush();
+ let text=dataText(mismatch.tree);
+ assert.match(text,/不在模型 ot-mfg-0010 \/ 1\.0 的已发布定义中/);
+ assert.equal(Boolean(findDataElement(mismatch.tree,e=>e.type==='form'&&e.props['aria-label']==='维护平台记录')),false);
+ assert.ok(findDataElement(mismatch.tree,e=>e.type==='select'&&e.props.name==='platform-record-type'));
+ mismatch.unmount();
+
+ const errorKernel={model:async()=>{throw Error('对象类型定义读取失败。');}};
+ const failed=mount({}, {catalog:ghostCatalog,kernel:errorKernel});await failed.flush();
+ text=dataText(failed.tree);
+ assert.match(text,/对象类型定义读取失败。/);
+ assert.equal(Boolean(findDataElement(failed.tree,e=>e.type==='form'&&e.props['aria-label']==='维护平台记录')),false);
+ assert.ok(findDataElement(failed.tree,e=>e.type==='select'&&e.props.name==='platform-record-type'));
+ failed.unmount();
+});
+
 test('reading an existing record prefills the form and update carries its current revision',async()=>{
  const calls=[],view=mount({read:async()=>record,write:async(typeId,input)=>{calls.push({typeId,input});return result(input,3);}});await view.flush();
  change(view,'platform-record-object','d1');await view.flush();dataButton(view.tree,'读取记录').props.onClick();await view.flush();

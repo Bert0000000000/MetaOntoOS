@@ -78,6 +78,8 @@ type State={
   saveInputs:InternalDraftInput[];
   saveCalls:number;
   planError?:Error;
+  absent?:boolean;
+  planResult?:RecognitionAdoptionPlan;
 };
 
 function fixture(overrides:Partial<State>={}){
@@ -89,7 +91,7 @@ function fixture(overrides:Partial<State>={}){
   };
   let appliedReads=0;
   const writer:KernelInternalWriterPort={
-    async head(){state.events.push('head');return state.headAfter&&state.events.filter(event=>event==='head').length>1?state.headAfter:state.head;},
+    async head(){state.events.push('head');if(state.absent)throw new KernelError('MODEL_HEAD_UNAVAILABLE','no model head');return state.headAfter&&state.events.filter(event=>event==='head').length>1?state.headAfter:state.head;},
     async active(){state.events.push('active');return state.active;},
     async saveInternalDraft(input){
       state.events.push('save');state.saveCalls++;state.saveInputs.push(structuredClone(input));
@@ -106,7 +108,7 @@ function fixture(overrides:Partial<State>={}){
     // Read layout per attempt: the fast-path read, then the re-check inside the lock. Index 1 is the
     // in-lock read, which is where a duplicate that finished while waiting becomes visible.
     async findApplied(){state.events.push('find-applied');const index=appliedReads++;return index===1?state.priorAfterWait:state.prior;},
-    async plan(input){state.events.push('plan');if(state.planError)throw state.planError;assert.equal(input.base.version,state.head.version);return plan();},
+    async plan(input){state.events.push('plan');if(state.planError)throw state.planError;assert.equal(input.base.version,state.head.version);return state.planResult??plan();},
     async recover(){state.events.push('recover');return plan();},
   };
   const lock:ModelChangeLock={async run(_scope,callback){state.events.push('lock-enter');try{return await callback();}finally{state.events.push('lock-exit');}}};
@@ -306,6 +308,54 @@ test('a moved type revision conflicts before planning',async()=>{
     return true;
   });
   assert.equal(state.events.includes('plan'),false);
+  assert.equal(state.saveCalls,0);
+  assert.equal(state.applied.length,0);
+});
+
+test('a reviewed new object candidate is adopted as its own single-type draft (ADR 0024)',async()=>{
+  const typeId='ot-new-0001',single={...plan(),adopted:[{candidateId:'c1',kind:'object' as const,id:typeId}],model:workbench(typeId)};
+  const {executor,state}=fixture({active:null,absent:true,head:head('active-published','0.0',0,typeId),planResult:single});
+  const result=await executor.adopt({workspaceId:'w',principalId:'alice',operationId:'op-new-type',payload:payload({modelId:typeId,expectedModelRevision:0})});
+  assert.equal(result.receipt.revision,1);
+  assert.deepEqual(state.events,['find-applied','committed-operation','lock-enter','find-applied','active','head','plan','active','head','save','record','lock-exit']);
+  const saved=state.saveInputs[0]!;
+  assert.equal(saved.modelId,typeId);
+  assert.equal(saved.expectedRevision,0);
+  assert.equal(saved.definition.modelId,typeId);
+  assert.equal(saved.definition.version,kernelAdoptionDraftVersion('op-new-type'));
+  assert.deepEqual(saved.definition.objectTypes.map(type=>type.id),[typeId],'the new type draft owns exactly its own candidate type');
+  assert.equal((saved.definition.sections as Record<string,any>).source.working.objects.length,1);
+  assert.equal(state.applied[0]!.kernel.version,saved.definition.version);
+});
+
+test('a new-type adoption refuses multiple, linked or non-object decisions before writing',async()=>{
+  const typeId='ot-new-0002';
+  const fixtureFor=(overrides:Partial<RecognitionAdoptionPlan>={})=>fixture({
+    active:null,absent:true,head:head('active-published','0.0',0,typeId),
+    planResult:{...plan(),adopted:[{candidateId:'c1',kind:'object' as const,id:typeId}],model:workbench(typeId),...overrides},
+  });
+  const linked=fixtureFor();
+  await assert.rejects(linked.executor.adopt({workspaceId:'w',principalId:'alice',operationId:'op-new-link',payload:payload({
+    modelId:typeId,expectedModelRevision:0,candidates:[{candidateId:'c1',decision:'adopt',mode:'link-existing',targetObjectId:typeId,sources:[]}],
+  })}),{code:'NEW_TYPE_REQUIRES_SINGLE_OBJECT'});
+  assert.equal(linked.state.saveCalls,0);
+  const multi=fixtureFor({adopted:[{candidateId:'c1',kind:'object' as const,id:typeId},{candidateId:'c2',kind:'object' as const,id:'ot-other'}]});
+  await assert.rejects(multi.executor.adopt({workspaceId:'w',principalId:'alice',operationId:'op-new-many',payload:payload({
+    modelId:typeId,expectedModelRevision:0,candidates:[{candidateId:'c1',decision:'adopt',mode:'create'},{candidateId:'c2',decision:'adopt',mode:'create'}],
+  })}),{code:'NEW_TYPE_REQUIRES_SINGLE_OBJECT'});
+  assert.equal(multi.state.saveCalls,0);
+  const relation=fixtureFor({adopted:[{candidateId:'c1',kind:'relation' as const,id:typeId}],model:workbench(typeId)});
+  await assert.rejects(relation.executor.adopt({workspaceId:'w',principalId:'alice',operationId:'op-new-relation',payload:payload({modelId:typeId,expectedModelRevision:0})}),{code:'NEW_TYPE_REQUIRES_SINGLE_OBJECT'});
+  assert.equal(relation.state.saveCalls,0);
+});
+
+test('creating a second object type inside an existing canonical type is rejected with a product-level code',async()=>{
+  const typeId='ot-existing-0001',definition=projectAdoptionDefinition({model:workbench(typeId),modelId:typeId,version:'1.0',base:baseDefinition('1.0',typeId),workspaceRevision:5,adoptedAt:'2026-11-08T00:00:00.000Z'});
+  const {executor,state}=fixture({
+    head:{source:'active-published',modelId:typeId,version:'1.0',revision:5,digest:canonicalDigest(definition),definition},active:active({modelId:typeId,version:'1.0',revision:5,digest:canonicalDigest(definition)}),
+    planResult:{...plan(),adopted:[{candidateId:'c1',kind:'object' as const,id:'object-new'}],model:workbench(typeId,'object-new')},
+  });
+  await assert.rejects(executor.adopt({workspaceId:'w',principalId:'alice',operationId:'op-mixed',payload:payload({modelId:typeId,expectedModelRevision:5})}),{code:'NEW_OBJECT_REQUIRES_OWN_TYPE'});
   assert.equal(state.saveCalls,0);
   assert.equal(state.applied.length,0);
 });

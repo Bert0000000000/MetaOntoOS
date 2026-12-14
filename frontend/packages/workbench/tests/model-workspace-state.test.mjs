@@ -96,6 +96,19 @@ test('known conflict/rejection keeps all user input and unlocks editing with rea
  for(const state of ['conflict','rejected']){const session=await open(await makeService({command:async c=>({state,operationId:c.operationId,code:'REVISION_CONFLICT',...(state==='conflict'?{actualRevision:8}:{})})}));change(session,{objectTypes:[{id:'供应商',properties:[]}]});await session.save();assert.equal(session.snapshot.pending,undefined);assert.equal(session.snapshot.editor.definition.objectTypes[0].id,'供应商');assert.match(session.snapshot.error,/修订|冲突/);assert.equal(session.dirty,true);}
 });
 
+test('the mixed-container guard surfaces an actionable Chinese message and keeps the draft editable',async()=>{
+ const session=await open(await makeService({command:async c=>({state:'rejected',operationId:c.operationId,code:'TYPE_MODEL_HAS_EXTRA_OBJECT_TYPES'})}));
+ change(session,{objectTypes:[{id:'供应模型',properties:[]},{id:'附加类型',properties:[]}]});
+ await session.save();
+ assert.equal(session.snapshot.pending,undefined);
+ assert.equal(session.dirty,true,'the rejected draft is preserved for correction or copying');
+ assert.equal(session.snapshot.editor.definition.objectTypes.length,2);
+ assert.match(session.snapshot.error,/同时包含多个对象类型/);
+ assert.match(session.snapshot.error,/一个本体=一个对象类型/);
+ assert.match(session.snapshot.error,/复制新版本|联系管理员修复旧混合版本/);
+ assert.match(session.snapshot.error,/TYPE_MODEL_HAS_EXTRA_OBJECT_TYPES/);
+});
+
 test('late reads and checks cannot overwrite a new selection or an edited definition, disposal aborts account work',async()=>{
  let releaseRead,releaseCheck;const signals=[],base=await makeService(),session=new ModelWorkspaceSession({...base,model:async(id,version,_r,signal)=>{signals.push(signal);return id==='slow'?new Promise(resolve=>{releaseRead=resolve;}):saved(1,'draft',{...definition,modelId:id,version});},checkModel:async()=>new Promise(resolve=>{releaseCheck=resolve;})});
  const old=session.open({modelId:'slow',version:'1'});await session.open({modelId:'供应模型',version:'1'});releaseRead(await saved(1,'draft',{...definition,modelId:'slow'}));await old;assert.equal(session.snapshot.editor.definition.modelId,'供应模型');assert.equal(signals[0].aborted,true);

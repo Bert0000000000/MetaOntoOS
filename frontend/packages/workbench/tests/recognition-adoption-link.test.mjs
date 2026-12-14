@@ -30,7 +30,7 @@ const kernel=async({command}={})=>{const digest=await canonicalModelDigest(defin
 const mount=async(service,api)=>{
  const view=driver.mount(driver.RecognitionToolPanel,{service,kernel:api,taskId:'task-one',onClose(){}});
  await view.waitFor(tree=>/候选定义/.test(dataText(tree))&&all(tree,element=>element.type==='input'&&element.props.type==='checkbox').length===1,{label:'adoption choices ready'});
- select(view,'目标对象类型').props.onChange({target:{value:'供应模型'}});
+ select(view,'采纳去向').props.onChange({target:{value:'供应模型'}});
  view.render();
  await view.flush();
  return view;
@@ -70,7 +70,8 @@ test('link-existing adoption sends the exact reviewed target/source mapping payl
   ]}]}]);
   assert.equal(recognitionService.legacyAdopt,0);
   await view.waitFor(tree=>/已写入内核 draft/.test(dataText(tree)),{label:'draft notice'});
-  assert.match(dataText(view.tree),/不会发布|需在本体目录/);
+  assert.match(dataText(view.tree),/尚未发布/);
+  assert.doesNotMatch(dataText(view.tree),/需在本体目录保存\/发布/,'the panel keeps the publish step');
  }finally{view.unmount();}
 });
 

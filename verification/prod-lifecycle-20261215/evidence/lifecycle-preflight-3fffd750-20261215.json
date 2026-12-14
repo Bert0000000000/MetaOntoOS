@@ -1,0 +1,124 @@
+{
+  "tool": "lifecycle-smoke",
+  "version": "1.0.0",
+  "mode": "read-only-preflight",
+  "runId": "20261214160930-dfd0",
+  "startedAt": "2026-12-14T16:09:30.342Z",
+  "updatedAt": "2026-12-14T16:09:30.877Z",
+  "finishedAt": "2026-12-14T16:09:30.877Z",
+  "durationMs": 535,
+  "origin": "https://192.144.136.178",
+  "expectedRevision": "3fffd7503f018bd215780ba68e90f397e4c9a372",
+  "observedRevision": "3fffd7503f018bd215780ba68e90f397e4c9a372",
+  "ok": true,
+  "exitCode": 0,
+  "mutated": false,
+  "credentialsSource": "file",
+  "auth": {
+    "ok": true,
+    "httpStatus": 200,
+    "sessionVerified": true,
+    "accountId": "1ed3a2d9-d93b-4689-8627-646a40b9ba54",
+    "sessionHttpStatus": 200,
+    "expiresAt": "2026-12-14T18:09:30.234Z"
+  },
+  "target": {
+    "typeIdA": "ot-review-20261214160930-dfd0-a",
+    "typeIdB": "ot-review-20261214160930-dfd0-b",
+    "objectIdA": "review-rec-20261214160930-dfd0-a",
+    "objectIdB": "review-rec-20261214160930-dfd0-b",
+    "versions": [
+      "1.0",
+      "1.1"
+    ]
+  },
+  "steps": [
+    {
+      "name": "preflight-release",
+      "startedAt": "2026-12-14T16:09:30.344Z",
+      "finishedAt": "2026-12-14T16:09:30.416Z",
+      "durationMs": 71,
+      "passed": true,
+      "details": {
+        "httpStatus": 200,
+        "observedRevision": "3fffd7503f018bd215780ba68e90f397e4c9a372",
+        "expectedRevision": "3fffd7503f018bd215780ba68e90f397e4c9a372",
+        "matches": true
+      },
+      "error": null
+    },
+    {
+      "name": "preflight-directory-collision",
+      "startedAt": "2026-12-14T16:09:30.703Z",
+      "finishedAt": "2026-12-14T16:09:30.877Z",
+      "durationMs": 174,
+      "passed": true,
+      "details": {
+        "directoryTotal": 11,
+        "totalPages": 1,
+        "collected": 11,
+        "pages": [
+          {
+            "page": 1,
+            "itemCount": 11,
+            "status": 200
+          }
+        ],
+        "existingModelCount": 4,
+        "collisionCandidates": [
+          "ot-review-20261214160930-dfd0-a",
+          "ot-review-20261214160930-dfd0-b"
+        ],
+        "collisions": [],
+        "complete": true
+      },
+      "error": null
+    }
+  ],
+  "requests": [
+    {
+      "label": "release",
+      "method": "GET",
+      "path": "/_metaontoos/release.json",
+      "status": 200,
+      "bytes": 56,
+      "durationMs": 71
+    },
+    {
+      "label": "auth:login",
+      "method": "POST",
+      "path": "/metaontoos-platform/auth/login",
+      "status": 200,
+      "bytes": 189,
+      "durationMs": 186
+    },
+    {
+      "label": "auth:session",
+      "method": "GET",
+      "path": "/metaontoos-platform/auth/session",
+      "status": 200,
+      "bytes": 222,
+      "durationMs": 98
+    },
+    {
+      "label": "models:page:1",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models?page=1&pageSize=50",
+      "status": 200,
+      "bytes": 3181,
+      "durationMs": 174
+    }
+  ],
+  "cleanup": {
+    "performed": false,
+    "note": "This tool never deletes. All objects it creates are listed under target; cleanup (if ever supported) is a separate deliberate operation."
+  },
+  "fatal": null,
+  "plan": "Preflight only. No model or platform record write will be issued. Re-run with --mutations plus the same --expected-revision to execute the lifecycle smoke.",
+  "summary": {
+    "stepCount": 2,
+    "passedCount": 2,
+    "failedCount": 0,
+    "failedSteps": []
+  }
+}
