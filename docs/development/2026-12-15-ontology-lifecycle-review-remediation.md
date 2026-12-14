@@ -119,7 +119,7 @@
    - **修正**：`PlatformRecordsPanel` 在 `kernel.models` 可用时调用 `loadTypeDirectory` 建立 `objectTypeName` 映射，选项显示「制造·设备台账 0001（ot-mfg-0001）」；`value` 仍保留 `[modelId,version,typeId]` 编码不变，目录名称读取失败仅是标签增强失败，不阻塞写入。本地真实浏览器确认 331 个选项在页面加载约 7.5s 后切换为业务名（首项 `制造·设备台账 0001（ot-mfg-0001）`）。
 3. **本地还确认的正确行为**：本体列表隐藏 4 个内部工作副本；已发布类型页面显示「已发布 · 只读」且「创建下一版本」可点击、无旧版「未发布草稿」矛盾；识别面板加载 13 页目录后列出 333 个去向（新建独立本体 + 331 个已有类型）约需 5s；业务对象首屏加载约 6–9s（catalog 约 3.8s），非加载失败。`data:status` 因本机 Neo4j 镜像 ID 与旧 receipt 不一致报 `resources:error`，但既有容器/实例可用，属于本地存储脚本漂移边界，不改变以上 UI 结论。
 4. **新增回归**：`model-workspace-components.test.mjs` 增加「版本页边界上的类型只出现一次、全目录聚合并按类型分页」用例；`platform-records-components.test.mjs` 增加业务名称增强用例；前端全量 **835/835 pass**、typecheck 0 error、build 通过。
-5. **上线状态边界**：上述两项本地纠偏在本地固定实例验证通过；截至本节写入时尚未重新发布到线上（线上仍是 `8d708cfd`，因为生产只有 9 个类型/单页，未触发分页重复，但标签为原始 ID）。修复单独提交并重新发布后应更新本节证据；不得把本地通过写成线上已验证。
+5. **上线闭环**：本地纠偏已提交为 **`21210035a0a3e7ca1cff4cad1f9509f4a923112f`** 并再次通过受限控制器发布成功（`previous_revision=8d708cfd…`；`/_metaontoos/release.json` 读回同一 SHA）。发布后只读回归 4/4、0 defect；真实浏览器打开生产的业务对象页，9 个 active 类型的平台记录选项均显示业务名 + typeId（如 `设备（engine_4e6ca42c…）`、`验收设备台账 1212（ot-acc-retest1212）`），证据为 `verification/prod-lifecycle-20261215/evidence/readonly-21210035-20261215.json` 与 `ui-platform-records-hotfix-21210035.json`。本轮本地证据同时归档在 `evidence/local-fixed-instance-review-20261215.json` 与 `local-review-screens/`。
 
 ## 5. 剩余风险与未闭环项
 

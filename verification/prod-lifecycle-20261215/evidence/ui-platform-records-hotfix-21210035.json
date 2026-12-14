@@ -1,0 +1,38 @@
+{
+  "origin": "https://192.144.136.178",
+  "startedAt": "2026-12-14T17:19:38.571Z",
+  "checks": [
+    {
+      "id": "data-center-opened",
+      "passed": true,
+      "evidence": "data center landing"
+    },
+    {
+      "id": "business-name-labels-present",
+      "passed": true,
+      "evidence": [
+        "设备（engine_4e6ca42c7183c9c9c9ce404510b5ccd7）",
+        "设备（engine_71f9d91845995442c2fb74cfb2e49124）",
+        "位置（engine_b7433fc8753f76d7ef38ab25a42da347）",
+        "设备（engine_fbe905b70ebf97579a5131ebaba7386f）",
+        "验收设备台账 1212（ot-acc-retest1212）"
+      ]
+    }
+  ],
+  "tabClicked": true,
+  "optionCount": 9,
+  "sampleLabels": [
+    "设备（engine_4e6ca42c7183c9c9c9ce404510b5ccd7）",
+    "设备（engine_71f9d91845995442c2fb74cfb2e49124）",
+    "位置（engine_b7433fc8753f76d7ef38ab25a42da347）",
+    "设备（engine_fbe905b70ebf97579a5131ebaba7386f）",
+    "验收设备台账 1212（ot-acc-retest1212）",
+    "验收工单-20261211-214052（ot-accept-20261211214052-a）",
+    "演示设备台账（ot-demo-0001）",
+    "Review smoke 20261215a A（ot-review-20261215a-a）",
+    "Review smoke 20261215a B（ot-review-20261215a-b）"
+  ],
+  "screenshot": "screens/ui-30-platform-records-names-21210035.png",
+  "ok": true,
+  "finishedAt": "2026-12-14T17:20:02.975Z"
+}

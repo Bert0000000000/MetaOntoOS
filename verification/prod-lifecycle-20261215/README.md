@@ -195,3 +195,7 @@ node verification/prod-lifecycle-20261215/lifecycle-smoke.mjs --mutations `
 - 迁移报告：`evidence/migration-8d708cfd.json`；修复后原混合模型成为新 1.3，设备/位置成为各自 1.0 类型。
 - 浏览器补验：`ui-platform-records-20261215.mjs` → `evidence/ui-platform-records-20261215.json`（7/7 pass，平台记录列出全部 active 类型并读回既有记录）。
 - 浏览器平台记录：另见 `ui-recognition-20261215.mjs` 同轮验证；最终 `evidence/ui-recognition-20261215.json` 为 **exit 0，24/24 checks pass**，使用可识别设备表副本完成上传/解析→AI 分析→新建独立本体→发布 1.0→promoted 标记/成功提示→新类型可选与落地页显示→平台记录多类型切换。自建非设备样式工作簿目前会在 AI 分析返回泛化 `ENGINE_VALIDATION`，作为后续识别引擎改进项记录在交付记录 §4.2；测试留下唯一命名验收类型/任务/草稿，不删除。
+
+## 6) 本地固定实例复验（2026-12-15，`21210035`）
+
+上一版仅用线上 9 个 active 类型验收，未覆盖本地 331 个 active 类型的真实规模。启动本地固定实例后复现并修正两项前端回归：① 按版本页逐页分组造成 12 个跨页重复类型（32 页 / 344 行 / 332 唯一），改为整目录 pinned 汇总后按类型分页，浏览器实测 **28 页 / 332 行 / 332 唯一 / 0 重复**；② 331 个平台记录选项只有技术 ID，改为内核目录业务名 + ID 标签（如 `制造·设备台账 0001（ot-mfg-0001）`），值仍为 `[modelId,version,typeId]`。前端全量 **835/835**、质量门禁 **29/29**。证据：`evidence/local-fixed-instance-review-20261215.json`、`local-review-screens/`；该修复已发布为 `21210035`，发布后只读回归 4/4（`evidence/readonly-21210035-20261215.json`）与生产标签浏览器验证通过（`evidence/ui-platform-records-hotfix-21210035.json`）。

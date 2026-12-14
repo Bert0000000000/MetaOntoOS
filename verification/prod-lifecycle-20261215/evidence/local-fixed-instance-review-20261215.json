@@ -1,0 +1,88 @@
+{
+  "tool": "local-fixed-instance-review",
+  "date": "2026-12-15",
+  "origin": "http://127.0.0.1:3103",
+  "sourceRevisionWithFix": "21210035a0a3e7ca1cff4cad1f9509f4a923112f",
+  "environment": {
+    "instance": "fixed local development instance via npm run dev:restart",
+    "browser": "real Chrome launched via CDP against localhost",
+    "docker": "Docker Desktop started for local PostgreSQL/Neo4j; local app and API reached ready"
+  },
+  "localData": {
+    "activeObjectTypes": 331,
+    "visibleTypesIncludingUserDraft": 332,
+    "kernelVersions": 639,
+    "drafts": 5,
+    "internalAutoDrafts": 4,
+    "userDrafts": 1,
+    "activeMultiObjectModels": 0,
+    "catalogAndDirectoryReadable": true
+  },
+  "finding1TypeListPagination": {
+    "beforeFix": {
+      "summary": "per-page grouping of kernel version pages",
+      "rawVersionPages": 32,
+      "domRowOccurrencesAcrossPages": 344,
+      "uniqueTypes": 332,
+      "duplicateTypes": [
+        "ot-edu-0029", "ot-edu-0129", "ot-edu-0229",
+        "ot-eng-0026", "ot-eng-0126", "ot-eng-0226",
+        "ot-fin-0013", "ot-fin-0113", "ot-fin-0213",
+        "ot-gov-0018", "ot-gov-0118", "ot-gov-0218"
+      ],
+      "effect": "old 1.0 version shown as published on earlier page and active 1.1 shown again on next page"
+    },
+    "afterFix": {
+      "summary": "whole bounded directory loaded at one pinned dataRevision, grouped globally by type, then paged by type at 12 rows/page",
+      "pages": 28,
+      "domRowsAcrossAllPages": 332,
+      "uniqueTypes": 332,
+      "duplicates": 0,
+      "landingSummary": "本页 12 个对象类型 · 共 332 个 · 已隐藏 4 个内部工作副本",
+      "screenshots": [
+        "verification/prod-lifecycle-20261215/local-review-screens/local-landing-types-fixed.png"
+      ]
+    }
+  },
+  "finding2PlatformRecordLabels": {
+    "beforeFix": {
+      "optionCount": 331,
+      "sampleLabels": ["ot-mfg-0001", "ot-mfg-0011", "ot-mfg-0021"]
+    },
+    "afterFix": {
+      "optionCount": 331,
+      "sampleLabels": [
+        "制造·设备台账 0001（ot-mfg-0001）",
+        "制造·生产工单 0011（ot-mfg-0011）",
+        "制造·物料主数据 0021（ot-mfg-0021）"
+      ],
+      "selectedExample": {
+        "label": "农业·农场 0010（ot-agr-0010）",
+        "currentTypeLine": "当前类型 ot-agr-0010 · 农业·农场 0010 · 所在模型 ot-agr-0010 / 1.1 · 提交修订 0",
+        "fieldsShown": ["编码", "名称", "状态", "金额", "更新时间", "启用", "yield_kg", "moisture"]
+      },
+      "namesEnrichedAfterApproxMs": 7500,
+      "screenshots": [
+        "verification/prod-lifecycle-20261215/local-review-screens/local-platform-records-names.png"
+      ]
+    }
+  },
+  "otherLocalObservations": {
+    "recognitionTargetOptions": 333,
+    "recognitionOptionsLoadMsApprox": 5040,
+    "publishedTypePage": "shows 已发布 · 只读 and enabled 创建下一版本 without 未发布草稿 contradiction",
+    "businessObjectsFirstLoadMsApprox": "6000-9000",
+    "catalogFetchMsApprox": 3800,
+    "dataStatusNote": "data:status reports resources:error because the running local Neo4j image id differs from the old local receipt; existing container and app remained usable"
+  },
+  "regressionTests": {
+    "frontendTypecheck": "pass",
+    "frontendBuild": "pass",
+    "frontendTests": {"passed": 835, "total": 835},
+    "qualityGate": {"passed": 29, "total": 29},
+    "newTests": [
+      "model-workspace-components.test.mjs: boundary type appears once after global grouping and pages by type",
+      "platform-records-components.test.mjs: selector shows business names from kernel directory while values stay [modelId,version,typeId]"
+    ]
+  }
+}

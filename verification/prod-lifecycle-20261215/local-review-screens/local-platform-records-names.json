@@ -1,0 +1,22 @@
+{
+  "chosen": "农业·农场 0010（ot-agr-0010）",
+  "info": {
+    "labels": [
+      "制造·设备台账 0001（ot-mfg-0001）",
+      "制造·生产工单 0011（ot-mfg-0011）",
+      "制造·物料主数据 0021（ot-mfg-0021）"
+    ],
+    "count": 331,
+    "summary": "当前类型 ot-agr-0010 · 农业·农场 0010 · 所在模型 ot-agr-0010 / 1.1 · 提交修订 0",
+    "fields": [
+      "编码· string · 必填",
+      "名称· string · 必填",
+      "状态· string · 必填",
+      "金额· number",
+      "更新时间· date · 必填",
+      "启用· boolean未设置truefalse",
+      "yield_kg· number",
+      "moisture· number"
+    ]
+  }
+}

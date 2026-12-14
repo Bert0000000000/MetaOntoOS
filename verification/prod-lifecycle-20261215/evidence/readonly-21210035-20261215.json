@@ -1,0 +1,1362 @@
+{
+  "tool": "verify-online",
+  "version": "1.0.0",
+  "mode": "read-only",
+  "startedAt": "2026-12-14T17:18:27.533Z",
+  "finishedAt": "2026-12-14T17:18:36.451Z",
+  "durationMs": 8918,
+  "origin": "https://192.144.136.178",
+  "expectedRevision": "21210035a0a3e7ca1cff4cad1f9509f4a923112f",
+  "observedRevision": "21210035a0a3e7ca1cff4cad1f9509f4a923112f",
+  "ok": true,
+  "exitCode": 0,
+  "credentialsSource": "file",
+  "auth": {
+    "ok": true,
+    "httpStatus": 200,
+    "sessionVerified": true,
+    "accountId": "1ed3a2d9-d93b-4689-8627-646a40b9ba54",
+    "sessionHttpStatus": 200,
+    "expiresAt": "2026-12-14T19:18:27.386Z"
+  },
+  "summary": {
+    "checkCount": 4,
+    "passedCount": 4,
+    "failedCount": 0,
+    "failedChecks": [],
+    "defectCount": 0,
+    "defects": []
+  },
+  "checks": [
+    {
+      "id": "release-revision",
+      "title": "Release marker revision equals EXPECTED_REVISION",
+      "passed": true,
+      "details": {
+        "path": "/_metaontoos/release.json",
+        "httpStatus": 200,
+        "contentType": "application/json",
+        "cacheControl": "no-store",
+        "observedRevision": "21210035a0a3e7ca1cff4cad1f9509f4a923112f",
+        "expectedRevision": "21210035a0a3e7ca1cff4cad1f9509f4a923112f",
+        "matches": true
+      }
+    },
+    {
+      "id": "models-active-invariant",
+      "title": "Every active model exposes one published single-type definition for its own modelId",
+      "passed": true,
+      "details": {
+        "pageSize": 3,
+        "pages": [
+          {
+            "page": 1,
+            "status": 200,
+            "itemCount": 3,
+            "bytes": 1015,
+            "total": 22,
+            "totalPages": 8
+          },
+          {
+            "page": 2,
+            "status": 200,
+            "itemCount": 3,
+            "bytes": 1060
+          },
+          {
+            "page": 3,
+            "status": 200,
+            "itemCount": 3,
+            "bytes": 1062
+          },
+          {
+            "page": 4,
+            "status": 200,
+            "itemCount": 3,
+            "bytes": 956
+          },
+          {
+            "page": 5,
+            "status": 200,
+            "itemCount": 3,
+            "bytes": 1027
+          },
+          {
+            "page": 6,
+            "status": 200,
+            "itemCount": 3,
+            "bytes": 911
+          },
+          {
+            "page": 7,
+            "status": 200,
+            "itemCount": 3,
+            "bytes": 985
+          },
+          {
+            "page": 8,
+            "status": 200,
+            "itemCount": 1,
+            "bytes": 419
+          }
+        ],
+        "total": 22,
+        "totalPages": 8,
+        "collected": 22,
+        "uniqueEntries": 22,
+        "invalidEntries": 0,
+        "activeEntries": [
+          {
+            "modelId": "engine_4e6ca42c7183c9c9c9ce404510b5ccd7",
+            "version": "1.0",
+            "revision": 2,
+            "status": "published",
+            "active": true,
+            "activeInModel": true,
+            "objectTypeId": "engine_4e6ca42c7183c9c9c9ce404510b5ccd7",
+            "objectTypeName": "设备"
+          },
+          {
+            "modelId": "engine_71f9d91845995442c2fb74cfb2e49124",
+            "version": "1.0",
+            "revision": 2,
+            "status": "published",
+            "active": true,
+            "activeInModel": true,
+            "objectTypeId": "engine_71f9d91845995442c2fb74cfb2e49124",
+            "objectTypeName": "设备"
+          },
+          {
+            "modelId": "engine_b7433fc8753f76d7ef38ab25a42da347",
+            "version": "1.0",
+            "revision": 2,
+            "status": "published",
+            "active": true,
+            "activeInModel": true,
+            "objectTypeId": "engine_b7433fc8753f76d7ef38ab25a42da347",
+            "objectTypeName": "位置"
+          },
+          {
+            "modelId": "engine_fbe905b70ebf97579a5131ebaba7386f",
+            "version": "1.0",
+            "revision": 2,
+            "status": "published",
+            "active": true,
+            "activeInModel": true,
+            "objectTypeId": "engine_fbe905b70ebf97579a5131ebaba7386f",
+            "objectTypeName": "设备"
+          },
+          {
+            "modelId": "ot-acc-retest1212",
+            "version": "1.3",
+            "revision": 2,
+            "status": "published",
+            "active": true,
+            "activeInModel": true,
+            "objectTypeId": "ot-acc-retest1212",
+            "objectTypeName": "验收设备台账 1212"
+          },
+          {
+            "modelId": "ot-accept-20261211214052-a",
+            "version": "1.1",
+            "revision": 3,
+            "status": "published",
+            "active": true,
+            "activeInModel": true,
+            "objectTypeId": "ot-accept-20261211214052-a",
+            "objectTypeName": "验收工单-20261211-214052"
+          },
+          {
+            "modelId": "ot-demo-0001",
+            "version": "1.2",
+            "revision": 2,
+            "status": "published",
+            "active": true,
+            "activeInModel": true,
+            "objectTypeId": "ot-demo-0001",
+            "objectTypeName": "演示设备台账"
+          },
+          {
+            "modelId": "ot-review-20261215a-a",
+            "version": "1.1",
+            "revision": 2,
+            "status": "published",
+            "active": true,
+            "activeInModel": true,
+            "objectTypeId": "ot-review-20261215a-a",
+            "objectTypeName": "Review smoke 20261215a A"
+          },
+          {
+            "modelId": "ot-review-20261215a-b",
+            "version": "1.0",
+            "revision": 2,
+            "status": "published",
+            "active": true,
+            "activeInModel": true,
+            "objectTypeId": "ot-review-20261215a-b",
+            "objectTypeName": "Review smoke 20261215a B"
+          }
+        ],
+        "activeChecks": [
+          {
+            "typeId": "engine_4e6ca42c7183c9c9c9ce404510b5ccd7",
+            "directoryVersion": "1.0",
+            "directoryRevision": 2,
+            "directoryDigestPrefix": "8c0d5e6383f90308",
+            "httpStatus": 200,
+            "passed": true,
+            "issues": [],
+            "status": "published",
+            "revision": 2,
+            "definitionModelId": "engine_4e6ca42c7183c9c9c9ce404510b5ccd7",
+            "definitionVersion": "1.0",
+            "objectTypeIds": [
+              "engine_4e6ca42c7183c9c9c9ce404510b5ccd7"
+            ],
+            "objectTypeCount": 1,
+            "revisionMatchesDirectory": true
+          },
+          {
+            "typeId": "engine_71f9d91845995442c2fb74cfb2e49124",
+            "directoryVersion": "1.0",
+            "directoryRevision": 2,
+            "directoryDigestPrefix": "8f4d9f7f96ac8779",
+            "httpStatus": 200,
+            "passed": true,
+            "issues": [],
+            "status": "published",
+            "revision": 2,
+            "definitionModelId": "engine_71f9d91845995442c2fb74cfb2e49124",
+            "definitionVersion": "1.0",
+            "objectTypeIds": [
+              "engine_71f9d91845995442c2fb74cfb2e49124"
+            ],
+            "objectTypeCount": 1,
+            "revisionMatchesDirectory": true
+          },
+          {
+            "typeId": "engine_b7433fc8753f76d7ef38ab25a42da347",
+            "directoryVersion": "1.0",
+            "directoryRevision": 2,
+            "directoryDigestPrefix": "098a07e398f773dc",
+            "httpStatus": 200,
+            "passed": true,
+            "issues": [],
+            "status": "published",
+            "revision": 2,
+            "definitionModelId": "engine_b7433fc8753f76d7ef38ab25a42da347",
+            "definitionVersion": "1.0",
+            "objectTypeIds": [
+              "engine_b7433fc8753f76d7ef38ab25a42da347"
+            ],
+            "objectTypeCount": 1,
+            "revisionMatchesDirectory": true
+          },
+          {
+            "typeId": "engine_fbe905b70ebf97579a5131ebaba7386f",
+            "directoryVersion": "1.0",
+            "directoryRevision": 2,
+            "directoryDigestPrefix": "118b8db83d0f658c",
+            "httpStatus": 200,
+            "passed": true,
+            "issues": [],
+            "status": "published",
+            "revision": 2,
+            "definitionModelId": "engine_fbe905b70ebf97579a5131ebaba7386f",
+            "definitionVersion": "1.0",
+            "objectTypeIds": [
+              "engine_fbe905b70ebf97579a5131ebaba7386f"
+            ],
+            "objectTypeCount": 1,
+            "revisionMatchesDirectory": true
+          },
+          {
+            "typeId": "ot-acc-retest1212",
+            "directoryVersion": "1.3",
+            "directoryRevision": 2,
+            "directoryDigestPrefix": "1810eee2b44673c7",
+            "httpStatus": 200,
+            "passed": true,
+            "issues": [],
+            "status": "published",
+            "revision": 2,
+            "definitionModelId": "ot-acc-retest1212",
+            "definitionVersion": "1.3",
+            "objectTypeIds": [
+              "ot-acc-retest1212"
+            ],
+            "objectTypeCount": 1,
+            "revisionMatchesDirectory": true
+          },
+          {
+            "typeId": "ot-accept-20261211214052-a",
+            "directoryVersion": "1.1",
+            "directoryRevision": 3,
+            "directoryDigestPrefix": "23a26fc31dcdc6aa",
+            "httpStatus": 200,
+            "passed": true,
+            "issues": [],
+            "status": "published",
+            "revision": 3,
+            "definitionModelId": "ot-accept-20261211214052-a",
+            "definitionVersion": "1.1",
+            "objectTypeIds": [
+              "ot-accept-20261211214052-a"
+            ],
+            "objectTypeCount": 1,
+            "revisionMatchesDirectory": true
+          },
+          {
+            "typeId": "ot-demo-0001",
+            "directoryVersion": "1.2",
+            "directoryRevision": 2,
+            "directoryDigestPrefix": "47bd3f2bbdb7be9a",
+            "httpStatus": 200,
+            "passed": true,
+            "issues": [],
+            "status": "published",
+            "revision": 2,
+            "definitionModelId": "ot-demo-0001",
+            "definitionVersion": "1.2",
+            "objectTypeIds": [
+              "ot-demo-0001"
+            ],
+            "objectTypeCount": 1,
+            "revisionMatchesDirectory": true
+          },
+          {
+            "typeId": "ot-review-20261215a-a",
+            "directoryVersion": "1.1",
+            "directoryRevision": 2,
+            "directoryDigestPrefix": "5bfbb3dc1463326b",
+            "httpStatus": 200,
+            "passed": true,
+            "issues": [],
+            "status": "published",
+            "revision": 2,
+            "definitionModelId": "ot-review-20261215a-a",
+            "definitionVersion": "1.1",
+            "objectTypeIds": [
+              "ot-review-20261215a-a"
+            ],
+            "objectTypeCount": 1,
+            "revisionMatchesDirectory": true
+          },
+          {
+            "typeId": "ot-review-20261215a-b",
+            "directoryVersion": "1.0",
+            "directoryRevision": 2,
+            "directoryDigestPrefix": "4364b1b152ac8d70",
+            "httpStatus": 200,
+            "passed": true,
+            "issues": [],
+            "status": "published",
+            "revision": 2,
+            "definitionModelId": "ot-review-20261215a-b",
+            "definitionVersion": "1.0",
+            "objectTypeIds": [
+              "ot-review-20261215a-b"
+            ],
+            "objectTypeCount": 1,
+            "revisionMatchesDirectory": true
+          }
+        ],
+        "issues": []
+      }
+    },
+    {
+      "id": "semantic-active-types",
+      "title": "Every active catalog object type is readable through objects and table and its active definition carries a non-empty name",
+      "passed": true,
+      "details": {
+        "catalogHttpStatus": 200,
+        "activeModelCount": 9,
+        "activeModels": [
+          {
+            "modelId": "engine_4e6ca42c7183c9c9c9ce404510b5ccd7",
+            "version": "1.0",
+            "digestPrefix": "8c0d5e6383f90308",
+            "objectTypeCount": 1
+          },
+          {
+            "modelId": "engine_71f9d91845995442c2fb74cfb2e49124",
+            "version": "1.0",
+            "digestPrefix": "8f4d9f7f96ac8779",
+            "objectTypeCount": 1
+          },
+          {
+            "modelId": "engine_b7433fc8753f76d7ef38ab25a42da347",
+            "version": "1.0",
+            "digestPrefix": "098a07e398f773dc",
+            "objectTypeCount": 1
+          },
+          {
+            "modelId": "engine_fbe905b70ebf97579a5131ebaba7386f",
+            "version": "1.0",
+            "digestPrefix": "118b8db83d0f658c",
+            "objectTypeCount": 1
+          },
+          {
+            "modelId": "ot-acc-retest1212",
+            "version": "1.3",
+            "digestPrefix": "1810eee2b44673c7",
+            "objectTypeCount": 1
+          },
+          {
+            "modelId": "ot-accept-20261211214052-a",
+            "version": "1.1",
+            "digestPrefix": "23a26fc31dcdc6aa",
+            "objectTypeCount": 1
+          },
+          {
+            "modelId": "ot-demo-0001",
+            "version": "1.2",
+            "digestPrefix": "47bd3f2bbdb7be9a",
+            "objectTypeCount": 1
+          },
+          {
+            "modelId": "ot-review-20261215a-a",
+            "version": "1.1",
+            "digestPrefix": "5bfbb3dc1463326b",
+            "objectTypeCount": 1
+          },
+          {
+            "modelId": "ot-review-20261215a-b",
+            "version": "1.0",
+            "digestPrefix": "4364b1b152ac8d70",
+            "objectTypeCount": 1
+          }
+        ],
+        "modelChecks": [
+          {
+            "modelId": "engine_4e6ca42c7183c9c9c9ce404510b5ccd7",
+            "version": "1.0",
+            "httpStatus": 200,
+            "passed": true,
+            "issues": [],
+            "definitionTypes": [
+              {
+                "id": "engine_4e6ca42c7183c9c9c9ce404510b5ccd7",
+                "name": "设备",
+                "nameNonEmpty": true
+              }
+            ]
+          },
+          {
+            "modelId": "engine_71f9d91845995442c2fb74cfb2e49124",
+            "version": "1.0",
+            "httpStatus": 200,
+            "passed": true,
+            "issues": [],
+            "definitionTypes": [
+              {
+                "id": "engine_71f9d91845995442c2fb74cfb2e49124",
+                "name": "设备",
+                "nameNonEmpty": true
+              }
+            ]
+          },
+          {
+            "modelId": "engine_b7433fc8753f76d7ef38ab25a42da347",
+            "version": "1.0",
+            "httpStatus": 200,
+            "passed": true,
+            "issues": [],
+            "definitionTypes": [
+              {
+                "id": "engine_b7433fc8753f76d7ef38ab25a42da347",
+                "name": "位置",
+                "nameNonEmpty": true
+              }
+            ]
+          },
+          {
+            "modelId": "engine_fbe905b70ebf97579a5131ebaba7386f",
+            "version": "1.0",
+            "httpStatus": 200,
+            "passed": true,
+            "issues": [],
+            "definitionTypes": [
+              {
+                "id": "engine_fbe905b70ebf97579a5131ebaba7386f",
+                "name": "设备",
+                "nameNonEmpty": true
+              }
+            ]
+          },
+          {
+            "modelId": "ot-acc-retest1212",
+            "version": "1.3",
+            "httpStatus": 200,
+            "passed": true,
+            "issues": [],
+            "definitionTypes": [
+              {
+                "id": "ot-acc-retest1212",
+                "name": "验收设备台账 1212",
+                "nameNonEmpty": true
+              }
+            ]
+          },
+          {
+            "modelId": "ot-accept-20261211214052-a",
+            "version": "1.1",
+            "httpStatus": 200,
+            "passed": true,
+            "issues": [],
+            "definitionTypes": [
+              {
+                "id": "ot-accept-20261211214052-a",
+                "name": "验收工单-20261211-214052",
+                "nameNonEmpty": true
+              }
+            ]
+          },
+          {
+            "modelId": "ot-demo-0001",
+            "version": "1.2",
+            "httpStatus": 200,
+            "passed": true,
+            "issues": [],
+            "definitionTypes": [
+              {
+                "id": "ot-demo-0001",
+                "name": "演示设备台账",
+                "nameNonEmpty": true
+              }
+            ]
+          },
+          {
+            "modelId": "ot-review-20261215a-a",
+            "version": "1.1",
+            "httpStatus": 200,
+            "passed": true,
+            "issues": [],
+            "definitionTypes": [
+              {
+                "id": "ot-review-20261215a-a",
+                "name": "Review smoke 20261215a A",
+                "nameNonEmpty": true
+              }
+            ]
+          },
+          {
+            "modelId": "ot-review-20261215a-b",
+            "version": "1.0",
+            "httpStatus": 200,
+            "passed": true,
+            "issues": [],
+            "definitionTypes": [
+              {
+                "id": "ot-review-20261215a-b",
+                "name": "Review smoke 20261215a B",
+                "nameNonEmpty": true
+              }
+            ]
+          }
+        ],
+        "objectTypeCount": 9,
+        "passedTypeCount": 9,
+        "failedTypeCount": 0,
+        "types": [
+          {
+            "typeId": "engine_4e6ca42c7183c9c9c9ce404510b5ccd7",
+            "modelId": "engine_4e6ca42c7183c9c9c9ce404510b5ccd7",
+            "modelVersion": "1.0",
+            "propertyCount": 3,
+            "definitionName": "设备",
+            "definitionNameNonEmpty": true,
+            "issues": [],
+            "passed": true,
+            "objects": {
+              "httpStatus": 200,
+              "bytes": 277,
+              "total": 0,
+              "itemCount": 0,
+              "modelVersion": "1.0"
+            },
+            "table": {
+              "httpStatus": 200,
+              "bytes": 570,
+              "total": 0,
+              "rowCount": 0,
+              "columnCount": 5,
+              "modelVersion": "1.0"
+            }
+          },
+          {
+            "typeId": "engine_71f9d91845995442c2fb74cfb2e49124",
+            "modelId": "engine_71f9d91845995442c2fb74cfb2e49124",
+            "modelVersion": "1.0",
+            "propertyCount": 3,
+            "definitionName": "设备",
+            "definitionNameNonEmpty": true,
+            "issues": [],
+            "passed": true,
+            "objects": {
+              "httpStatus": 200,
+              "bytes": 277,
+              "total": 0,
+              "itemCount": 0,
+              "modelVersion": "1.0"
+            },
+            "table": {
+              "httpStatus": 200,
+              "bytes": 570,
+              "total": 0,
+              "rowCount": 0,
+              "columnCount": 5,
+              "modelVersion": "1.0"
+            }
+          },
+          {
+            "typeId": "engine_b7433fc8753f76d7ef38ab25a42da347",
+            "modelId": "engine_b7433fc8753f76d7ef38ab25a42da347",
+            "modelVersion": "1.0",
+            "propertyCount": 1,
+            "definitionName": "位置",
+            "definitionNameNonEmpty": true,
+            "issues": [],
+            "passed": true,
+            "objects": {
+              "httpStatus": 200,
+              "bytes": 277,
+              "total": 0,
+              "itemCount": 0,
+              "modelVersion": "1.0"
+            },
+            "table": {
+              "httpStatus": 200,
+              "bytes": 396,
+              "total": 0,
+              "rowCount": 0,
+              "columnCount": 3,
+              "modelVersion": "1.0"
+            }
+          },
+          {
+            "typeId": "engine_fbe905b70ebf97579a5131ebaba7386f",
+            "modelId": "engine_fbe905b70ebf97579a5131ebaba7386f",
+            "modelVersion": "1.0",
+            "propertyCount": 3,
+            "definitionName": "设备",
+            "definitionNameNonEmpty": true,
+            "issues": [],
+            "passed": true,
+            "objects": {
+              "httpStatus": 200,
+              "bytes": 277,
+              "total": 0,
+              "itemCount": 0,
+              "modelVersion": "1.0"
+            },
+            "table": {
+              "httpStatus": 200,
+              "bytes": 570,
+              "total": 0,
+              "rowCount": 0,
+              "columnCount": 5,
+              "modelVersion": "1.0"
+            }
+          },
+          {
+            "typeId": "ot-acc-retest1212",
+            "modelId": "ot-acc-retest1212",
+            "modelVersion": "1.3",
+            "propertyCount": 1,
+            "definitionName": "验收设备台账 1212",
+            "definitionNameNonEmpty": true,
+            "issues": [],
+            "passed": true,
+            "objects": {
+              "httpStatus": 200,
+              "bytes": 255,
+              "total": 0,
+              "itemCount": 0,
+              "modelVersion": "1.3"
+            },
+            "table": {
+              "httpStatus": 200,
+              "bytes": 380,
+              "total": 0,
+              "rowCount": 0,
+              "columnCount": 3,
+              "modelVersion": "1.3"
+            }
+          },
+          {
+            "typeId": "ot-accept-20261211214052-a",
+            "modelId": "ot-accept-20261211214052-a",
+            "modelVersion": "1.1",
+            "propertyCount": 4,
+            "definitionName": "验收工单-20261211-214052",
+            "definitionNameNonEmpty": true,
+            "issues": [],
+            "passed": true,
+            "objects": {
+              "httpStatus": 200,
+              "bytes": 264,
+              "total": 0,
+              "itemCount": 0,
+              "modelVersion": "1.1"
+            },
+            "table": {
+              "httpStatus": 200,
+              "bytes": 668,
+              "total": 0,
+              "rowCount": 0,
+              "columnCount": 6,
+              "modelVersion": "1.1"
+            }
+          },
+          {
+            "typeId": "ot-demo-0001",
+            "modelId": "ot-demo-0001",
+            "modelVersion": "1.2",
+            "propertyCount": 5,
+            "definitionName": "演示设备台账",
+            "definitionNameNonEmpty": true,
+            "issues": [],
+            "passed": true,
+            "objects": {
+              "httpStatus": 200,
+              "bytes": 2404,
+              "total": 6,
+              "itemCount": 6,
+              "modelVersion": "1.2"
+            },
+            "table": {
+              "httpStatus": 200,
+              "bytes": 1149,
+              "total": 6,
+              "rowCount": 6,
+              "columnCount": 7,
+              "modelVersion": "1.2"
+            }
+          },
+          {
+            "typeId": "ot-review-20261215a-a",
+            "modelId": "ot-review-20261215a-a",
+            "modelVersion": "1.1",
+            "propertyCount": 3,
+            "definitionName": "Review smoke 20261215a A",
+            "definitionNameNonEmpty": true,
+            "issues": [],
+            "passed": true,
+            "objects": {
+              "httpStatus": 200,
+              "bytes": 566,
+              "total": 1,
+              "itemCount": 1,
+              "modelVersion": "1.1"
+            },
+            "table": {
+              "httpStatus": 200,
+              "bytes": 554,
+              "total": 1,
+              "rowCount": 1,
+              "columnCount": 5,
+              "modelVersion": "1.1"
+            }
+          },
+          {
+            "typeId": "ot-review-20261215a-b",
+            "modelId": "ot-review-20261215a-b",
+            "modelVersion": "1.0",
+            "propertyCount": 1,
+            "definitionName": "Review smoke 20261215a B",
+            "definitionNameNonEmpty": true,
+            "issues": [],
+            "passed": true,
+            "objects": {
+              "httpStatus": 200,
+              "bytes": 521,
+              "total": 1,
+              "itemCount": 1,
+              "modelVersion": "1.0"
+            },
+            "table": {
+              "httpStatus": 200,
+              "bytes": 417,
+              "total": 1,
+              "rowCount": 1,
+              "columnCount": 3,
+              "modelVersion": "1.0"
+            }
+          }
+        ],
+        "issues": []
+      }
+    },
+    {
+      "id": "platform-records-readable",
+      "title": "Platform-record API is reachable for at least two distinct active types",
+      "passed": true,
+      "details": {
+        "requiredTypes": 2,
+        "candidateTypeCount": 9,
+        "reachableTypeCount": 9,
+        "reachableTypes": [
+          "engine_4e6ca42c7183c9c9c9ce404510b5ccd7",
+          "engine_71f9d91845995442c2fb74cfb2e49124",
+          "engine_b7433fc8753f76d7ef38ab25a42da347",
+          "engine_fbe905b70ebf97579a5131ebaba7386f",
+          "ot-acc-retest1212",
+          "ot-accept-20261211214052-a",
+          "ot-demo-0001",
+          "ot-review-20261215a-a",
+          "ot-review-20261215a-b"
+        ],
+        "probes": [
+          {
+            "typeId": "engine_4e6ca42c7183c9c9c9ce404510b5ccd7",
+            "probeObjectId": "qa-read-probe-absent-0001",
+            "probeKind": "missing-object",
+            "httpStatus": 404,
+            "reachable": true,
+            "result": "not-found",
+            "errorCode": "PLATFORM_RECORD_NOT_FOUND",
+            "serverMessage": "平台记录不存在或当前身份不可读取。"
+          },
+          {
+            "typeId": "engine_71f9d91845995442c2fb74cfb2e49124",
+            "probeObjectId": "qa-read-probe-absent-0001",
+            "probeKind": "missing-object",
+            "httpStatus": 404,
+            "reachable": true,
+            "result": "not-found",
+            "errorCode": "PLATFORM_RECORD_NOT_FOUND",
+            "serverMessage": "平台记录不存在或当前身份不可读取。"
+          },
+          {
+            "typeId": "engine_b7433fc8753f76d7ef38ab25a42da347",
+            "probeObjectId": "qa-read-probe-absent-0001",
+            "probeKind": "missing-object",
+            "httpStatus": 404,
+            "reachable": true,
+            "result": "not-found",
+            "errorCode": "PLATFORM_RECORD_NOT_FOUND",
+            "serverMessage": "平台记录不存在或当前身份不可读取。"
+          },
+          {
+            "typeId": "engine_fbe905b70ebf97579a5131ebaba7386f",
+            "probeObjectId": "qa-read-probe-absent-0001",
+            "probeKind": "missing-object",
+            "httpStatus": 404,
+            "reachable": true,
+            "result": "not-found",
+            "errorCode": "PLATFORM_RECORD_NOT_FOUND",
+            "serverMessage": "平台记录不存在或当前身份不可读取。"
+          },
+          {
+            "typeId": "ot-acc-retest1212",
+            "probeObjectId": "qa-read-probe-absent-0001",
+            "probeKind": "missing-object",
+            "httpStatus": 404,
+            "reachable": true,
+            "result": "not-found",
+            "errorCode": "PLATFORM_RECORD_NOT_FOUND",
+            "serverMessage": "平台记录不存在或当前身份不可读取。"
+          },
+          {
+            "typeId": "ot-accept-20261211214052-a",
+            "probeObjectId": "qa-read-probe-absent-0001",
+            "probeKind": "missing-object",
+            "httpStatus": 404,
+            "reachable": true,
+            "result": "not-found",
+            "errorCode": "PLATFORM_RECORD_NOT_FOUND",
+            "serverMessage": "平台记录不存在或当前身份不可读取。"
+          },
+          {
+            "typeId": "ot-demo-0001",
+            "probeObjectId": "DEV-ACC-b",
+            "probeKind": "existing-object",
+            "httpStatus": 200,
+            "reachable": true,
+            "result": "record-read",
+            "recordRevision": 2
+          },
+          {
+            "typeId": "ot-review-20261215a-a",
+            "probeObjectId": "review-rec-20261215a-a",
+            "probeKind": "existing-object",
+            "httpStatus": 200,
+            "reachable": true,
+            "result": "record-read",
+            "recordRevision": 3
+          },
+          {
+            "typeId": "ot-review-20261215a-b",
+            "probeObjectId": "review-rec-20261215a-b",
+            "probeKind": "existing-object",
+            "httpStatus": 200,
+            "reachable": true,
+            "result": "record-read",
+            "recordRevision": 1
+          }
+        ],
+        "issues": []
+      }
+    }
+  ],
+  "requests": [
+    {
+      "label": "release",
+      "method": "GET",
+      "path": "/_metaontoos/release.json",
+      "status": 200,
+      "bytes": 56,
+      "durationMs": 58
+    },
+    {
+      "label": "auth:login",
+      "method": "POST",
+      "path": "/metaontoos-platform/auth/login",
+      "status": 200,
+      "bytes": 189,
+      "durationMs": 191
+    },
+    {
+      "label": "auth:session",
+      "method": "GET",
+      "path": "/metaontoos-platform/auth/session",
+      "status": 200,
+      "bytes": 222,
+      "durationMs": 88
+    },
+    {
+      "label": "models:page:1",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models?page=1&pageSize=3",
+      "status": 200,
+      "bytes": 1015,
+      "durationMs": 212
+    },
+    {
+      "label": "models:page:2",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models?page=2&pageSize=3",
+      "status": 200,
+      "bytes": 1060,
+      "durationMs": 155
+    },
+    {
+      "label": "models:page:3",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models?page=3&pageSize=3",
+      "status": 200,
+      "bytes": 1062,
+      "durationMs": 139
+    },
+    {
+      "label": "models:page:4",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models?page=4&pageSize=3",
+      "status": 200,
+      "bytes": 956,
+      "durationMs": 142
+    },
+    {
+      "label": "models:page:5",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models?page=5&pageSize=3",
+      "status": 200,
+      "bytes": 1027,
+      "durationMs": 147
+    },
+    {
+      "label": "models:page:6",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models?page=6&pageSize=3",
+      "status": 200,
+      "bytes": 911,
+      "durationMs": 140
+    },
+    {
+      "label": "models:page:7",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models?page=7&pageSize=3",
+      "status": 200,
+      "bytes": 985,
+      "durationMs": 141
+    },
+    {
+      "label": "models:page:8",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models?page=8&pageSize=3",
+      "status": 200,
+      "bytes": 419,
+      "durationMs": 166
+    },
+    {
+      "label": "models:active:engine_4e6ca42c7183c9c9c9ce404510b5ccd7",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models/active?typeId=engine_4e6ca42c7183c9c9c9ce404510b5ccd7",
+      "status": 200,
+      "bytes": 7412,
+      "durationMs": 133
+    },
+    {
+      "label": "models:active:engine_71f9d91845995442c2fb74cfb2e49124",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models/active?typeId=engine_71f9d91845995442c2fb74cfb2e49124",
+      "status": 200,
+      "bytes": 7031,
+      "durationMs": 127
+    },
+    {
+      "label": "models:active:engine_b7433fc8753f76d7ef38ab25a42da347",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models/active?typeId=engine_b7433fc8753f76d7ef38ab25a42da347",
+      "status": 200,
+      "bytes": 3601,
+      "durationMs": 126
+    },
+    {
+      "label": "models:active:engine_fbe905b70ebf97579a5131ebaba7386f",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models/active?typeId=engine_fbe905b70ebf97579a5131ebaba7386f",
+      "status": 200,
+      "bytes": 6701,
+      "durationMs": 126
+    },
+    {
+      "label": "models:active:ot-acc-retest1212",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models/active?typeId=ot-acc-retest1212",
+      "status": 200,
+      "bytes": 2185,
+      "durationMs": 137
+    },
+    {
+      "label": "models:active:ot-accept-20261211214052-a",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models/active?typeId=ot-accept-20261211214052-a",
+      "status": 200,
+      "bytes": 2245,
+      "durationMs": 132
+    },
+    {
+      "label": "models:active:ot-demo-0001",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models/active?typeId=ot-demo-0001",
+      "status": 200,
+      "bytes": 4779,
+      "durationMs": 125
+    },
+    {
+      "label": "models:active:ot-review-20261215a-a",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models/active?typeId=ot-review-20261215a-a",
+      "status": 200,
+      "bytes": 517,
+      "durationMs": 132
+    },
+    {
+      "label": "models:active:ot-review-20261215a-b",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models/active?typeId=ot-review-20261215a-b",
+      "status": 200,
+      "bytes": 367,
+      "durationMs": 129
+    },
+    {
+      "label": "semantic:catalog",
+      "method": "GET",
+      "path": "/metaontoos-platform/semantic-data-api/catalog",
+      "status": 200,
+      "bytes": 4977,
+      "durationMs": 189
+    },
+    {
+      "label": "semantic:definition:engine_4e6ca42c7183c9c9c9ce404510b5ccd7@1.0",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models/engine_4e6ca42c7183c9c9c9ce404510b5ccd7/versions/1.0",
+      "status": 200,
+      "bytes": 7412,
+      "durationMs": 125
+    },
+    {
+      "label": "semantic:objects:engine_4e6ca42c7183c9c9c9ce404510b5ccd7",
+      "method": "GET",
+      "path": "/metaontoos-platform/semantic-data-api/objects?typeId=engine_4e6ca42c7183c9c9c9ce404510b5ccd7",
+      "status": 200,
+      "bytes": 277,
+      "durationMs": 198
+    },
+    {
+      "label": "semantic:table:engine_4e6ca42c7183c9c9c9ce404510b5ccd7",
+      "method": "GET",
+      "path": "/metaontoos-platform/semantic-data-api/table?typeId=engine_4e6ca42c7183c9c9c9ce404510b5ccd7",
+      "status": 200,
+      "bytes": 570,
+      "durationMs": 205
+    },
+    {
+      "label": "semantic:definition:engine_71f9d91845995442c2fb74cfb2e49124@1.0",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models/engine_71f9d91845995442c2fb74cfb2e49124/versions/1.0",
+      "status": 200,
+      "bytes": 7031,
+      "durationMs": 129
+    },
+    {
+      "label": "semantic:objects:engine_71f9d91845995442c2fb74cfb2e49124",
+      "method": "GET",
+      "path": "/metaontoos-platform/semantic-data-api/objects?typeId=engine_71f9d91845995442c2fb74cfb2e49124",
+      "status": 200,
+      "bytes": 277,
+      "durationMs": 214
+    },
+    {
+      "label": "semantic:table:engine_71f9d91845995442c2fb74cfb2e49124",
+      "method": "GET",
+      "path": "/metaontoos-platform/semantic-data-api/table?typeId=engine_71f9d91845995442c2fb74cfb2e49124",
+      "status": 200,
+      "bytes": 570,
+      "durationMs": 198
+    },
+    {
+      "label": "semantic:definition:engine_b7433fc8753f76d7ef38ab25a42da347@1.0",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models/engine_b7433fc8753f76d7ef38ab25a42da347/versions/1.0",
+      "status": 200,
+      "bytes": 3601,
+      "durationMs": 122
+    },
+    {
+      "label": "semantic:objects:engine_b7433fc8753f76d7ef38ab25a42da347",
+      "method": "GET",
+      "path": "/metaontoos-platform/semantic-data-api/objects?typeId=engine_b7433fc8753f76d7ef38ab25a42da347",
+      "status": 200,
+      "bytes": 277,
+      "durationMs": 206
+    },
+    {
+      "label": "semantic:table:engine_b7433fc8753f76d7ef38ab25a42da347",
+      "method": "GET",
+      "path": "/metaontoos-platform/semantic-data-api/table?typeId=engine_b7433fc8753f76d7ef38ab25a42da347",
+      "status": 200,
+      "bytes": 396,
+      "durationMs": 223
+    },
+    {
+      "label": "semantic:definition:engine_fbe905b70ebf97579a5131ebaba7386f@1.0",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models/engine_fbe905b70ebf97579a5131ebaba7386f/versions/1.0",
+      "status": 200,
+      "bytes": 6701,
+      "durationMs": 149
+    },
+    {
+      "label": "semantic:objects:engine_fbe905b70ebf97579a5131ebaba7386f",
+      "method": "GET",
+      "path": "/metaontoos-platform/semantic-data-api/objects?typeId=engine_fbe905b70ebf97579a5131ebaba7386f",
+      "status": 200,
+      "bytes": 277,
+      "durationMs": 206
+    },
+    {
+      "label": "semantic:table:engine_fbe905b70ebf97579a5131ebaba7386f",
+      "method": "GET",
+      "path": "/metaontoos-platform/semantic-data-api/table?typeId=engine_fbe905b70ebf97579a5131ebaba7386f",
+      "status": 200,
+      "bytes": 570,
+      "durationMs": 213
+    },
+    {
+      "label": "semantic:definition:ot-acc-retest1212@1.3",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models/ot-acc-retest1212/versions/1.3",
+      "status": 200,
+      "bytes": 2185,
+      "durationMs": 127
+    },
+    {
+      "label": "semantic:objects:ot-acc-retest1212",
+      "method": "GET",
+      "path": "/metaontoos-platform/semantic-data-api/objects?typeId=ot-acc-retest1212",
+      "status": 200,
+      "bytes": 255,
+      "durationMs": 213
+    },
+    {
+      "label": "semantic:table:ot-acc-retest1212",
+      "method": "GET",
+      "path": "/metaontoos-platform/semantic-data-api/table?typeId=ot-acc-retest1212",
+      "status": 200,
+      "bytes": 380,
+      "durationMs": 208
+    },
+    {
+      "label": "semantic:definition:ot-accept-20261211214052-a@1.1",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models/ot-accept-20261211214052-a/versions/1.1",
+      "status": 200,
+      "bytes": 2245,
+      "durationMs": 115
+    },
+    {
+      "label": "semantic:objects:ot-accept-20261211214052-a",
+      "method": "GET",
+      "path": "/metaontoos-platform/semantic-data-api/objects?typeId=ot-accept-20261211214052-a",
+      "status": 200,
+      "bytes": 264,
+      "durationMs": 185
+    },
+    {
+      "label": "semantic:table:ot-accept-20261211214052-a",
+      "method": "GET",
+      "path": "/metaontoos-platform/semantic-data-api/table?typeId=ot-accept-20261211214052-a",
+      "status": 200,
+      "bytes": 668,
+      "durationMs": 204
+    },
+    {
+      "label": "semantic:definition:ot-demo-0001@1.2",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models/ot-demo-0001/versions/1.2",
+      "status": 200,
+      "bytes": 4779,
+      "durationMs": 153
+    },
+    {
+      "label": "semantic:objects:ot-demo-0001",
+      "method": "GET",
+      "path": "/metaontoos-platform/semantic-data-api/objects?typeId=ot-demo-0001",
+      "status": 200,
+      "bytes": 2404,
+      "durationMs": 334
+    },
+    {
+      "label": "semantic:table:ot-demo-0001",
+      "method": "GET",
+      "path": "/metaontoos-platform/semantic-data-api/table?typeId=ot-demo-0001",
+      "status": 200,
+      "bytes": 1149,
+      "durationMs": 230
+    },
+    {
+      "label": "semantic:definition:ot-review-20261215a-a@1.1",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models/ot-review-20261215a-a/versions/1.1",
+      "status": 200,
+      "bytes": 517,
+      "durationMs": 73
+    },
+    {
+      "label": "semantic:objects:ot-review-20261215a-a",
+      "method": "GET",
+      "path": "/metaontoos-platform/semantic-data-api/objects?typeId=ot-review-20261215a-a",
+      "status": 200,
+      "bytes": 566,
+      "durationMs": 188
+    },
+    {
+      "label": "semantic:table:ot-review-20261215a-a",
+      "method": "GET",
+      "path": "/metaontoos-platform/semantic-data-api/table?typeId=ot-review-20261215a-a",
+      "status": 200,
+      "bytes": 554,
+      "durationMs": 195
+    },
+    {
+      "label": "semantic:definition:ot-review-20261215a-b@1.0",
+      "method": "GET",
+      "path": "/metaontoos-platform/ontology-kernel-api/models/ot-review-20261215a-b/versions/1.0",
+      "status": 200,
+      "bytes": 367,
+      "durationMs": 110
+    },
+    {
+      "label": "semantic:objects:ot-review-20261215a-b",
+      "method": "GET",
+      "path": "/metaontoos-platform/semantic-data-api/objects?typeId=ot-review-20261215a-b",
+      "status": 200,
+      "bytes": 521,
+      "durationMs": 181
+    },
+    {
+      "label": "semantic:table:ot-review-20261215a-b",
+      "method": "GET",
+      "path": "/metaontoos-platform/semantic-data-api/table?typeId=ot-review-20261215a-b",
+      "status": 200,
+      "bytes": 417,
+      "durationMs": 190
+    },
+    {
+      "label": "records:engine_4e6ca42c7183c9c9c9ce404510b5ccd7",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/records/engine_4e6ca42c7183c9c9c9ce404510b5ccd7/qa-read-probe-absent-0001",
+      "status": 404,
+      "bytes": 100,
+      "durationMs": 131
+    },
+    {
+      "label": "records:engine_71f9d91845995442c2fb74cfb2e49124",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/records/engine_71f9d91845995442c2fb74cfb2e49124/qa-read-probe-absent-0001",
+      "status": 404,
+      "bytes": 100,
+      "durationMs": 146
+    },
+    {
+      "label": "records:engine_b7433fc8753f76d7ef38ab25a42da347",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/records/engine_b7433fc8753f76d7ef38ab25a42da347/qa-read-probe-absent-0001",
+      "status": 404,
+      "bytes": 100,
+      "durationMs": 118
+    },
+    {
+      "label": "records:engine_fbe905b70ebf97579a5131ebaba7386f",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/records/engine_fbe905b70ebf97579a5131ebaba7386f/qa-read-probe-absent-0001",
+      "status": 404,
+      "bytes": 100,
+      "durationMs": 136
+    },
+    {
+      "label": "records:ot-acc-retest1212",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/records/ot-acc-retest1212/qa-read-probe-absent-0001",
+      "status": 404,
+      "bytes": 100,
+      "durationMs": 108
+    },
+    {
+      "label": "records:ot-accept-20261211214052-a",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/records/ot-accept-20261211214052-a/qa-read-probe-absent-0001",
+      "status": 404,
+      "bytes": 100,
+      "durationMs": 112
+    },
+    {
+      "label": "records:ot-demo-0001",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/records/ot-demo-0001/DEV-ACC-b",
+      "status": 200,
+      "bytes": 370,
+      "durationMs": 108
+    },
+    {
+      "label": "records:ot-review-20261215a-a",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/records/ot-review-20261215a-a/review-rec-20261215a-a",
+      "status": 200,
+      "bytes": 307,
+      "durationMs": 107
+    },
+    {
+      "label": "records:ot-review-20261215a-b",
+      "method": "GET",
+      "path": "/metaontoos-platform/data-api/records/ot-review-20261215a-b/review-rec-20261215a-b",
+      "status": 200,
+      "bytes": 262,
+      "durationMs": 109
+    }
+  ],
+  "fatal": null
+}
