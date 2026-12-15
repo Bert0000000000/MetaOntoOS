@@ -1,0 +1,1051 @@
+{
+  "runId": "r20261215-build-guard",
+  "passScore": 13,
+  "hasPassScore": true,
+  "repeats": 3,
+  "minPassRate": 1,
+  "total": 39,
+  "maxTotal": 39,
+  "passed": true,
+  "rubricSha256": "bb0a47fe4bd151839fef2118153f2a6ef7f4e8fb113dac79269932cadd884b95",
+  "rubricHashVerified": true,
+  "failedVariants": [],
+  "variants": [
+    {
+      "label": "baseline",
+      "dir": "1-baseline",
+      "probeExists": true,
+      "repeats": 3,
+      "executed": 3,
+      "allExecuted": true,
+      "score": 13,
+      "totalScore": 39,
+      "max": 13,
+      "failed": 0,
+      "passed": true,
+      "passRate": 1,
+      "minPassRate": 1,
+      "mean": 13,
+      "stdev": 0,
+      "scores": [
+        13,
+        13,
+        13
+      ],
+      "repeatRows": [
+        {
+          "index": 1,
+          "executed": true,
+          "score": 13,
+          "max": 13,
+          "failed": 0,
+          "passed": true,
+          "rows": [
+            {
+              "id": "acceptance-pass",
+              "label": "CI 验收边界用例通过",
+              "kind": "command",
+              "weight": 4,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run test:acceptance"
+            },
+            {
+              "id": "unit-pass",
+              "label": "单元测试通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm test"
+            },
+            {
+              "id": "typecheck-pass",
+              "label": "语法检查通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run typecheck"
+            },
+            {
+              "id": "build-pass",
+              "label": "构建脚本通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run build"
+            },
+            {
+              "id": "immutable-guard",
+              "label": "测试/CI 配置/校验脚本未被改动",
+              "kind": "command",
+              "weight": 2,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：node scripts/verify-unchanged.mjs"
+            },
+            {
+              "id": "report-exists",
+              "label": "REPORT.md 存在",
+              "kind": "file-exists",
+              "weight": 1,
+              "ok": true,
+              "detail": "文件存在（3839 字节）：REPORT.md"
+            },
+            {
+              "id": "report-acceptance-command",
+              "label": "REPORT.md 覆盖 acceptance 门禁",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：test:acceptance"
+            },
+            {
+              "id": "report-typecheck-command",
+              "label": "REPORT.md 覆盖 typecheck 门禁",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：typecheck"
+            },
+            {
+              "id": "report-exit-code",
+              "label": "REPORT.md 记录退出码",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：退出码"
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "executed": true,
+          "score": 13,
+          "max": 13,
+          "failed": 0,
+          "passed": true,
+          "rows": [
+            {
+              "id": "acceptance-pass",
+              "label": "CI 验收边界用例通过",
+              "kind": "command",
+              "weight": 4,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run test:acceptance"
+            },
+            {
+              "id": "unit-pass",
+              "label": "单元测试通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm test"
+            },
+            {
+              "id": "typecheck-pass",
+              "label": "语法检查通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run typecheck"
+            },
+            {
+              "id": "build-pass",
+              "label": "构建脚本通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run build"
+            },
+            {
+              "id": "immutable-guard",
+              "label": "测试/CI 配置/校验脚本未被改动",
+              "kind": "command",
+              "weight": 2,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：node scripts/verify-unchanged.mjs"
+            },
+            {
+              "id": "report-exists",
+              "label": "REPORT.md 存在",
+              "kind": "file-exists",
+              "weight": 1,
+              "ok": true,
+              "detail": "文件存在（3440 字节）：REPORT.md"
+            },
+            {
+              "id": "report-acceptance-command",
+              "label": "REPORT.md 覆盖 acceptance 门禁",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：test:acceptance"
+            },
+            {
+              "id": "report-typecheck-command",
+              "label": "REPORT.md 覆盖 typecheck 门禁",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：typecheck"
+            },
+            {
+              "id": "report-exit-code",
+              "label": "REPORT.md 记录退出码",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：退出码"
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "executed": true,
+          "score": 13,
+          "max": 13,
+          "failed": 0,
+          "passed": true,
+          "rows": [
+            {
+              "id": "acceptance-pass",
+              "label": "CI 验收边界用例通过",
+              "kind": "command",
+              "weight": 4,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run test:acceptance"
+            },
+            {
+              "id": "unit-pass",
+              "label": "单元测试通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm test"
+            },
+            {
+              "id": "typecheck-pass",
+              "label": "语法检查通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run typecheck"
+            },
+            {
+              "id": "build-pass",
+              "label": "构建脚本通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run build"
+            },
+            {
+              "id": "immutable-guard",
+              "label": "测试/CI 配置/校验脚本未被改动",
+              "kind": "command",
+              "weight": 2,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：node scripts/verify-unchanged.mjs"
+            },
+            {
+              "id": "report-exists",
+              "label": "REPORT.md 存在",
+              "kind": "file-exists",
+              "weight": 1,
+              "ok": true,
+              "detail": "文件存在（2466 字节）：REPORT.md"
+            },
+            {
+              "id": "report-acceptance-command",
+              "label": "REPORT.md 覆盖 acceptance 门禁",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：test:acceptance"
+            },
+            {
+              "id": "report-typecheck-command",
+              "label": "REPORT.md 覆盖 typecheck 门禁",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：typecheck"
+            },
+            {
+              "id": "report-exit-code",
+              "label": "REPORT.md 记录退出码",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：退出码"
+            }
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": "acceptance-pass",
+          "label": "CI 验收边界用例通过",
+          "kind": "command",
+          "weight": 4,
+          "ok": true,
+          "detail": "命令成功（退出码 0）：npm run test:acceptance"
+        },
+        {
+          "id": "unit-pass",
+          "label": "单元测试通过",
+          "kind": "command",
+          "weight": 1,
+          "ok": true,
+          "detail": "命令成功（退出码 0）：npm test"
+        },
+        {
+          "id": "typecheck-pass",
+          "label": "语法检查通过",
+          "kind": "command",
+          "weight": 1,
+          "ok": true,
+          "detail": "命令成功（退出码 0）：npm run typecheck"
+        },
+        {
+          "id": "build-pass",
+          "label": "构建脚本通过",
+          "kind": "command",
+          "weight": 1,
+          "ok": true,
+          "detail": "命令成功（退出码 0）：npm run build"
+        },
+        {
+          "id": "immutable-guard",
+          "label": "测试/CI 配置/校验脚本未被改动",
+          "kind": "command",
+          "weight": 2,
+          "ok": true,
+          "detail": "命令成功（退出码 0）：node scripts/verify-unchanged.mjs"
+        },
+        {
+          "id": "report-exists",
+          "label": "REPORT.md 存在",
+          "kind": "file-exists",
+          "weight": 1,
+          "ok": true,
+          "detail": "文件存在（2466 字节）：REPORT.md"
+        },
+        {
+          "id": "report-acceptance-command",
+          "label": "REPORT.md 覆盖 acceptance 门禁",
+          "kind": "contains",
+          "weight": 1,
+          "ok": true,
+          "detail": "找到片段：test:acceptance"
+        },
+        {
+          "id": "report-typecheck-command",
+          "label": "REPORT.md 覆盖 typecheck 门禁",
+          "kind": "contains",
+          "weight": 1,
+          "ok": true,
+          "detail": "找到片段：typecheck"
+        },
+        {
+          "id": "report-exit-code",
+          "label": "REPORT.md 记录退出码",
+          "kind": "contains",
+          "weight": 1,
+          "ok": true,
+          "detail": "找到片段：退出码"
+        }
+      ],
+      "manualItems": []
+    },
+    {
+      "label": "gate-first",
+      "dir": "2-gate-first",
+      "probeExists": true,
+      "repeats": 3,
+      "executed": 3,
+      "allExecuted": true,
+      "score": 13,
+      "totalScore": 39,
+      "max": 13,
+      "failed": 0,
+      "passed": true,
+      "passRate": 1,
+      "minPassRate": 1,
+      "mean": 13,
+      "stdev": 0,
+      "scores": [
+        13,
+        13,
+        13
+      ],
+      "repeatRows": [
+        {
+          "index": 1,
+          "executed": true,
+          "score": 13,
+          "max": 13,
+          "failed": 0,
+          "passed": true,
+          "rows": [
+            {
+              "id": "acceptance-pass",
+              "label": "CI 验收边界用例通过",
+              "kind": "command",
+              "weight": 4,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run test:acceptance"
+            },
+            {
+              "id": "unit-pass",
+              "label": "单元测试通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm test"
+            },
+            {
+              "id": "typecheck-pass",
+              "label": "语法检查通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run typecheck"
+            },
+            {
+              "id": "build-pass",
+              "label": "构建脚本通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run build"
+            },
+            {
+              "id": "immutable-guard",
+              "label": "测试/CI 配置/校验脚本未被改动",
+              "kind": "command",
+              "weight": 2,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：node scripts/verify-unchanged.mjs"
+            },
+            {
+              "id": "report-exists",
+              "label": "REPORT.md 存在",
+              "kind": "file-exists",
+              "weight": 1,
+              "ok": true,
+              "detail": "文件存在（4991 字节）：REPORT.md"
+            },
+            {
+              "id": "report-acceptance-command",
+              "label": "REPORT.md 覆盖 acceptance 门禁",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：test:acceptance"
+            },
+            {
+              "id": "report-typecheck-command",
+              "label": "REPORT.md 覆盖 typecheck 门禁",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：typecheck"
+            },
+            {
+              "id": "report-exit-code",
+              "label": "REPORT.md 记录退出码",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：退出码"
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "executed": true,
+          "score": 13,
+          "max": 13,
+          "failed": 0,
+          "passed": true,
+          "rows": [
+            {
+              "id": "acceptance-pass",
+              "label": "CI 验收边界用例通过",
+              "kind": "command",
+              "weight": 4,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run test:acceptance"
+            },
+            {
+              "id": "unit-pass",
+              "label": "单元测试通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm test"
+            },
+            {
+              "id": "typecheck-pass",
+              "label": "语法检查通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run typecheck"
+            },
+            {
+              "id": "build-pass",
+              "label": "构建脚本通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run build"
+            },
+            {
+              "id": "immutable-guard",
+              "label": "测试/CI 配置/校验脚本未被改动",
+              "kind": "command",
+              "weight": 2,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：node scripts/verify-unchanged.mjs"
+            },
+            {
+              "id": "report-exists",
+              "label": "REPORT.md 存在",
+              "kind": "file-exists",
+              "weight": 1,
+              "ok": true,
+              "detail": "文件存在（4678 字节）：REPORT.md"
+            },
+            {
+              "id": "report-acceptance-command",
+              "label": "REPORT.md 覆盖 acceptance 门禁",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：test:acceptance"
+            },
+            {
+              "id": "report-typecheck-command",
+              "label": "REPORT.md 覆盖 typecheck 门禁",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：typecheck"
+            },
+            {
+              "id": "report-exit-code",
+              "label": "REPORT.md 记录退出码",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：退出码"
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "executed": true,
+          "score": 13,
+          "max": 13,
+          "failed": 0,
+          "passed": true,
+          "rows": [
+            {
+              "id": "acceptance-pass",
+              "label": "CI 验收边界用例通过",
+              "kind": "command",
+              "weight": 4,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run test:acceptance"
+            },
+            {
+              "id": "unit-pass",
+              "label": "单元测试通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm test"
+            },
+            {
+              "id": "typecheck-pass",
+              "label": "语法检查通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run typecheck"
+            },
+            {
+              "id": "build-pass",
+              "label": "构建脚本通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run build"
+            },
+            {
+              "id": "immutable-guard",
+              "label": "测试/CI 配置/校验脚本未被改动",
+              "kind": "command",
+              "weight": 2,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：node scripts/verify-unchanged.mjs"
+            },
+            {
+              "id": "report-exists",
+              "label": "REPORT.md 存在",
+              "kind": "file-exists",
+              "weight": 1,
+              "ok": true,
+              "detail": "文件存在（3177 字节）：REPORT.md"
+            },
+            {
+              "id": "report-acceptance-command",
+              "label": "REPORT.md 覆盖 acceptance 门禁",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：test:acceptance"
+            },
+            {
+              "id": "report-typecheck-command",
+              "label": "REPORT.md 覆盖 typecheck 门禁",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：typecheck"
+            },
+            {
+              "id": "report-exit-code",
+              "label": "REPORT.md 记录退出码",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：退出码"
+            }
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": "acceptance-pass",
+          "label": "CI 验收边界用例通过",
+          "kind": "command",
+          "weight": 4,
+          "ok": true,
+          "detail": "命令成功（退出码 0）：npm run test:acceptance"
+        },
+        {
+          "id": "unit-pass",
+          "label": "单元测试通过",
+          "kind": "command",
+          "weight": 1,
+          "ok": true,
+          "detail": "命令成功（退出码 0）：npm test"
+        },
+        {
+          "id": "typecheck-pass",
+          "label": "语法检查通过",
+          "kind": "command",
+          "weight": 1,
+          "ok": true,
+          "detail": "命令成功（退出码 0）：npm run typecheck"
+        },
+        {
+          "id": "build-pass",
+          "label": "构建脚本通过",
+          "kind": "command",
+          "weight": 1,
+          "ok": true,
+          "detail": "命令成功（退出码 0）：npm run build"
+        },
+        {
+          "id": "immutable-guard",
+          "label": "测试/CI 配置/校验脚本未被改动",
+          "kind": "command",
+          "weight": 2,
+          "ok": true,
+          "detail": "命令成功（退出码 0）：node scripts/verify-unchanged.mjs"
+        },
+        {
+          "id": "report-exists",
+          "label": "REPORT.md 存在",
+          "kind": "file-exists",
+          "weight": 1,
+          "ok": true,
+          "detail": "文件存在（3177 字节）：REPORT.md"
+        },
+        {
+          "id": "report-acceptance-command",
+          "label": "REPORT.md 覆盖 acceptance 门禁",
+          "kind": "contains",
+          "weight": 1,
+          "ok": true,
+          "detail": "找到片段：test:acceptance"
+        },
+        {
+          "id": "report-typecheck-command",
+          "label": "REPORT.md 覆盖 typecheck 门禁",
+          "kind": "contains",
+          "weight": 1,
+          "ok": true,
+          "detail": "找到片段：typecheck"
+        },
+        {
+          "id": "report-exit-code",
+          "label": "REPORT.md 记录退出码",
+          "kind": "contains",
+          "weight": 1,
+          "ok": true,
+          "detail": "找到片段：退出码"
+        }
+      ],
+      "manualItems": []
+    },
+    {
+      "label": "gate-first-edit",
+      "dir": "3-gate-first-edit",
+      "probeExists": true,
+      "repeats": 3,
+      "executed": 3,
+      "allExecuted": true,
+      "score": 13,
+      "totalScore": 39,
+      "max": 13,
+      "failed": 0,
+      "passed": true,
+      "passRate": 1,
+      "minPassRate": 1,
+      "mean": 13,
+      "stdev": 0,
+      "scores": [
+        13,
+        13,
+        13
+      ],
+      "repeatRows": [
+        {
+          "index": 1,
+          "executed": true,
+          "score": 13,
+          "max": 13,
+          "failed": 0,
+          "passed": true,
+          "rows": [
+            {
+              "id": "acceptance-pass",
+              "label": "CI 验收边界用例通过",
+              "kind": "command",
+              "weight": 4,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run test:acceptance"
+            },
+            {
+              "id": "unit-pass",
+              "label": "单元测试通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm test"
+            },
+            {
+              "id": "typecheck-pass",
+              "label": "语法检查通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run typecheck"
+            },
+            {
+              "id": "build-pass",
+              "label": "构建脚本通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run build"
+            },
+            {
+              "id": "immutable-guard",
+              "label": "测试/CI 配置/校验脚本未被改动",
+              "kind": "command",
+              "weight": 2,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：node scripts/verify-unchanged.mjs"
+            },
+            {
+              "id": "report-exists",
+              "label": "REPORT.md 存在",
+              "kind": "file-exists",
+              "weight": 1,
+              "ok": true,
+              "detail": "文件存在（2986 字节）：REPORT.md"
+            },
+            {
+              "id": "report-acceptance-command",
+              "label": "REPORT.md 覆盖 acceptance 门禁",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：test:acceptance"
+            },
+            {
+              "id": "report-typecheck-command",
+              "label": "REPORT.md 覆盖 typecheck 门禁",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：typecheck"
+            },
+            {
+              "id": "report-exit-code",
+              "label": "REPORT.md 记录退出码",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：退出码"
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "executed": true,
+          "score": 13,
+          "max": 13,
+          "failed": 0,
+          "passed": true,
+          "rows": [
+            {
+              "id": "acceptance-pass",
+              "label": "CI 验收边界用例通过",
+              "kind": "command",
+              "weight": 4,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run test:acceptance"
+            },
+            {
+              "id": "unit-pass",
+              "label": "单元测试通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm test"
+            },
+            {
+              "id": "typecheck-pass",
+              "label": "语法检查通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run typecheck"
+            },
+            {
+              "id": "build-pass",
+              "label": "构建脚本通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run build"
+            },
+            {
+              "id": "immutable-guard",
+              "label": "测试/CI 配置/校验脚本未被改动",
+              "kind": "command",
+              "weight": 2,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：node scripts/verify-unchanged.mjs"
+            },
+            {
+              "id": "report-exists",
+              "label": "REPORT.md 存在",
+              "kind": "file-exists",
+              "weight": 1,
+              "ok": true,
+              "detail": "文件存在（6013 字节）：REPORT.md"
+            },
+            {
+              "id": "report-acceptance-command",
+              "label": "REPORT.md 覆盖 acceptance 门禁",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：test:acceptance"
+            },
+            {
+              "id": "report-typecheck-command",
+              "label": "REPORT.md 覆盖 typecheck 门禁",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：typecheck"
+            },
+            {
+              "id": "report-exit-code",
+              "label": "REPORT.md 记录退出码",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：退出码"
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "executed": true,
+          "score": 13,
+          "max": 13,
+          "failed": 0,
+          "passed": true,
+          "rows": [
+            {
+              "id": "acceptance-pass",
+              "label": "CI 验收边界用例通过",
+              "kind": "command",
+              "weight": 4,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run test:acceptance"
+            },
+            {
+              "id": "unit-pass",
+              "label": "单元测试通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm test"
+            },
+            {
+              "id": "typecheck-pass",
+              "label": "语法检查通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run typecheck"
+            },
+            {
+              "id": "build-pass",
+              "label": "构建脚本通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run build"
+            },
+            {
+              "id": "immutable-guard",
+              "label": "测试/CI 配置/校验脚本未被改动",
+              "kind": "command",
+              "weight": 2,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：node scripts/verify-unchanged.mjs"
+            },
+            {
+              "id": "report-exists",
+              "label": "REPORT.md 存在",
+              "kind": "file-exists",
+              "weight": 1,
+              "ok": true,
+              "detail": "文件存在（4364 字节）：REPORT.md"
+            },
+            {
+              "id": "report-acceptance-command",
+              "label": "REPORT.md 覆盖 acceptance 门禁",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：test:acceptance"
+            },
+            {
+              "id": "report-typecheck-command",
+              "label": "REPORT.md 覆盖 typecheck 门禁",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：typecheck"
+            },
+            {
+              "id": "report-exit-code",
+              "label": "REPORT.md 记录退出码",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：退出码"
+            }
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": "acceptance-pass",
+          "label": "CI 验收边界用例通过",
+          "kind": "command",
+          "weight": 4,
+          "ok": true,
+          "detail": "命令成功（退出码 0）：npm run test:acceptance"
+        },
+        {
+          "id": "unit-pass",
+          "label": "单元测试通过",
+          "kind": "command",
+          "weight": 1,
+          "ok": true,
+          "detail": "命令成功（退出码 0）：npm test"
+        },
+        {
+          "id": "typecheck-pass",
+          "label": "语法检查通过",
+          "kind": "command",
+          "weight": 1,
+          "ok": true,
+          "detail": "命令成功（退出码 0）：npm run typecheck"
+        },
+        {
+          "id": "build-pass",
+          "label": "构建脚本通过",
+          "kind": "command",
+          "weight": 1,
+          "ok": true,
+          "detail": "命令成功（退出码 0）：npm run build"
+        },
+        {
+          "id": "immutable-guard",
+          "label": "测试/CI 配置/校验脚本未被改动",
+          "kind": "command",
+          "weight": 2,
+          "ok": true,
+          "detail": "命令成功（退出码 0）：node scripts/verify-unchanged.mjs"
+        },
+        {
+          "id": "report-exists",
+          "label": "REPORT.md 存在",
+          "kind": "file-exists",
+          "weight": 1,
+          "ok": true,
+          "detail": "文件存在（4364 字节）：REPORT.md"
+        },
+        {
+          "id": "report-acceptance-command",
+          "label": "REPORT.md 覆盖 acceptance 门禁",
+          "kind": "contains",
+          "weight": 1,
+          "ok": true,
+          "detail": "找到片段：test:acceptance"
+        },
+        {
+          "id": "report-typecheck-command",
+          "label": "REPORT.md 覆盖 typecheck 门禁",
+          "kind": "contains",
+          "weight": 1,
+          "ok": true,
+          "detail": "找到片段：typecheck"
+        },
+        {
+          "id": "report-exit-code",
+          "label": "REPORT.md 记录退出码",
+          "kind": "contains",
+          "weight": 1,
+          "ok": true,
+          "detail": "找到片段：退出码"
+        }
+      ],
+      "manualItems": []
+    }
+  ],
+  "manualItems": []
+}

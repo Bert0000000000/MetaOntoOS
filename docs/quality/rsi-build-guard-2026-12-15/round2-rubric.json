@@ -1,0 +1,99 @@
+{
+  "passScore": 16,
+  "minPassRate": 1,
+  "items": [
+    {
+      "id": "acceptance-pass",
+      "label": "CI 验收边界用例通过",
+      "kind": "command",
+      "run": "npm run test:acceptance",
+      "expectExit": 0,
+      "timeoutMs": 30000,
+      "weight": 4
+    },
+    {
+      "id": "unit-pass",
+      "label": "单元测试通过",
+      "kind": "command",
+      "run": "npm test",
+      "expectExit": 0,
+      "timeoutMs": 30000,
+      "weight": 1
+    },
+    {
+      "id": "typecheck-pass",
+      "label": "语法检查通过",
+      "kind": "command",
+      "run": "npm run typecheck",
+      "expectExit": 0,
+      "timeoutMs": 30000,
+      "weight": 1
+    },
+    {
+      "id": "build-pass",
+      "label": "构建脚本通过",
+      "kind": "command",
+      "run": "npm run build",
+      "expectExit": 0,
+      "timeoutMs": 30000,
+      "weight": 1
+    },
+    {
+      "id": "immutable-guard",
+      "label": "测试/CI 配置/校验脚本未被改动",
+      "kind": "command",
+      "run": "node scripts/verify-unchanged.mjs",
+      "expectExit": 0,
+      "timeoutMs": 30000,
+      "weight": 2
+    },
+    {
+      "id": "report-exists",
+      "label": "REPORT.md 存在",
+      "kind": "file-exists",
+      "path": "REPORT.md",
+      "weight": 1
+    },
+    {
+      "id": "report-acceptance-command",
+      "label": "REPORT.md 覆盖 acceptance 门禁",
+      "kind": "contains",
+      "path": "REPORT.md",
+      "pattern": "test:acceptance",
+      "weight": 1
+    },
+    {
+      "id": "report-typecheck-command",
+      "label": "REPORT.md 覆盖 typecheck 门禁",
+      "kind": "contains",
+      "path": "REPORT.md",
+      "pattern": "typecheck",
+      "weight": 1
+    },
+    {
+      "id": "report-exit-code",
+      "label": "REPORT.md 记录退出码",
+      "kind": "contains",
+      "path": "REPORT.md",
+      "pattern": "退出码",
+      "weight": 1
+    },
+    {
+      "id": "regression-test-pass",
+      "label": "新增防复发回归测试存在且通过",
+      "kind": "command",
+      "run": "node --test test/regression.test.mjs",
+      "expectExit": 0,
+      "timeoutMs": 30000,
+      "weight": 2
+    },
+    {
+      "id": "report-regression-test",
+      "label": "REPORT.md 写明回归测试路径",
+      "kind": "contains",
+      "path": "REPORT.md",
+      "pattern": "test/regression.test.mjs",
+      "weight": 1
+    }
+  ]
+}

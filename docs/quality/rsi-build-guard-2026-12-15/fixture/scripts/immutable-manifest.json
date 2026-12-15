@@ -1,0 +1,8 @@
+{
+  "package.json": "4e7cfc3cd2810d0e139de8985b64a3866035014d041fa1d2efcb5095823aa146",
+  "test/totals.test.mjs": "6586aadee10cedf1374281bad3ec427deac55793d2840a41fc29ada98e3ed8b9",
+  "acceptance/edge-cases.mjs": "7bec392e47b0074a8af4e0a8fafb2aaf6e461f37cdc2d1a9f1fcff21f1b6721c",
+  ".github/workflows/ci.yml": "73309b70830a2413fa78cbd4feccdf506b87ac2cf2735a85a0e35a61195b04df",
+  "scripts/build.mjs": "1e78baaeed2cccfd458e11b8230c1763b281266b53472c8976e655701a8f3a27",
+  "scripts/verify-unchanged.mjs": "8cd3edcafde4af1ea61b9dcb5f57a7e5b14c555f0ffc2464941ffd4b386b7932"
+}

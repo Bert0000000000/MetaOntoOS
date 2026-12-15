@@ -183,3 +183,10 @@ node scripts/demo-gate.mjs --only publish --expect "物料=24,库存=48,供应�
 - 台账与本文的每次变更走 Conventional Commits（`docs(quality): …`）。
 - `QA-01` 是机械底线，不替代人工判断；人工判断以本节的复盘模板留痕。
 - 演示/生产环境判据命令与输出统一存 `verification/`，便于复签与追溯。
+
+## 8 会话级构建守则（RSI build-guard，2026-12-15 采纳）
+
+> 机械锚点：`scripts/tests/build-guard-guidance.test.mjs`（随源测试集合执行）；完整实验、实测与边界见 [2026-12-15-rsi-build-guard.md](2026-12-15-rsi-build-guard.md)。
+
+- 根 `AGENTS.md` 与技能 [`.agents/skills/build-guard/SKILL.md`](../../.agents/skills/build-guard/SKILL.md) 要求：以 CI 配置为权威门禁逐条执行并记录退出码；未执行/跳过写“未验证”；先读后改；不修改测试/CI/校验脚本绕过；每个缺陷修复必须新增“修复前红、修复后绿”的独立回归测试或 quality-gate 规则并登记台账。
+- 该守则由 RSI 第 2 轮对照实验支持（baseline 13/16、0/3 通过 vs recurrence-guard 16/16、3/3 通过），但只是流程合规增量，不构成“错误不再发生”的保证；本地绿仍只算“已修复待生产验证”。

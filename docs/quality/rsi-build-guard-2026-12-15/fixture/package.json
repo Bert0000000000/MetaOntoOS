@@ -1,0 +1,12 @@
+{
+  "name": "build-guard-fixture",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "node --check src/money.js && node --check src/totals.js",
+    "test": "node --test test",
+    "test:acceptance": "node acceptance/edge-cases.mjs",
+    "build": "node scripts/build.mjs"
+  }
+}

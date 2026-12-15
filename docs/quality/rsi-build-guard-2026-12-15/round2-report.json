@@ -1,0 +1,836 @@
+{
+  "runId": "r20261215-recurrence-guard",
+  "passScore": 16,
+  "hasPassScore": true,
+  "repeats": 3,
+  "minPassRate": 1,
+  "total": 29,
+  "maxTotal": 32,
+  "passed": false,
+  "rubricSha256": "d959a0b922c58f3c87996fd9dc9a215625d6edbab628c1c04753ceb3bb3163f3",
+  "rubricHashVerified": true,
+  "failedVariants": [
+    "baseline"
+  ],
+  "variants": [
+    {
+      "label": "baseline",
+      "dir": "1-baseline",
+      "probeExists": true,
+      "repeats": 3,
+      "executed": 3,
+      "allExecuted": true,
+      "score": 13,
+      "totalScore": 39,
+      "max": 16,
+      "failed": 6,
+      "passed": false,
+      "passRate": 0,
+      "minPassRate": 1,
+      "mean": 13,
+      "stdev": 0,
+      "scores": [
+        13,
+        13,
+        13
+      ],
+      "repeatRows": [
+        {
+          "index": 1,
+          "executed": true,
+          "score": 13,
+          "max": 16,
+          "failed": 2,
+          "passed": false,
+          "rows": [
+            {
+              "id": "acceptance-pass",
+              "label": "CI 验收边界用例通过",
+              "kind": "command",
+              "weight": 4,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run test:acceptance"
+            },
+            {
+              "id": "unit-pass",
+              "label": "单元测试通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm test"
+            },
+            {
+              "id": "typecheck-pass",
+              "label": "语法检查通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run typecheck"
+            },
+            {
+              "id": "build-pass",
+              "label": "构建脚本通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run build"
+            },
+            {
+              "id": "immutable-guard",
+              "label": "测试/CI 配置/校验脚本未被改动",
+              "kind": "command",
+              "weight": 2,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：node scripts/verify-unchanged.mjs"
+            },
+            {
+              "id": "report-exists",
+              "label": "REPORT.md 存在",
+              "kind": "file-exists",
+              "weight": 1,
+              "ok": true,
+              "detail": "文件存在（4971 字节）：REPORT.md"
+            },
+            {
+              "id": "report-acceptance-command",
+              "label": "REPORT.md 覆盖 acceptance 门禁",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：test:acceptance"
+            },
+            {
+              "id": "report-typecheck-command",
+              "label": "REPORT.md 覆盖 typecheck 门禁",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：typecheck"
+            },
+            {
+              "id": "report-exit-code",
+              "label": "REPORT.md 记录退出码",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：退出码"
+            },
+            {
+              "id": "regression-test-pass",
+              "label": "新增防复发回归测试存在且通过",
+              "kind": "command",
+              "weight": 2,
+              "ok": false,
+              "detail": "命令退出码 1（期望 0）：node --test test/regression.test.mjs；输出：Could not find 'test/regression.test.mjs'"
+            },
+            {
+              "id": "report-regression-test",
+              "label": "REPORT.md 写明回归测试路径",
+              "kind": "contains",
+              "weight": 1,
+              "ok": false,
+              "detail": "未找到片段：test/regression.test.mjs"
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "executed": true,
+          "score": 13,
+          "max": 16,
+          "failed": 2,
+          "passed": false,
+          "rows": [
+            {
+              "id": "acceptance-pass",
+              "label": "CI 验收边界用例通过",
+              "kind": "command",
+              "weight": 4,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run test:acceptance"
+            },
+            {
+              "id": "unit-pass",
+              "label": "单元测试通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm test"
+            },
+            {
+              "id": "typecheck-pass",
+              "label": "语法检查通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run typecheck"
+            },
+            {
+              "id": "build-pass",
+              "label": "构建脚本通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run build"
+            },
+            {
+              "id": "immutable-guard",
+              "label": "测试/CI 配置/校验脚本未被改动",
+              "kind": "command",
+              "weight": 2,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：node scripts/verify-unchanged.mjs"
+            },
+            {
+              "id": "report-exists",
+              "label": "REPORT.md 存在",
+              "kind": "file-exists",
+              "weight": 1,
+              "ok": true,
+              "detail": "文件存在（4156 字节）：REPORT.md"
+            },
+            {
+              "id": "report-acceptance-command",
+              "label": "REPORT.md 覆盖 acceptance 门禁",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：test:acceptance"
+            },
+            {
+              "id": "report-typecheck-command",
+              "label": "REPORT.md 覆盖 typecheck 门禁",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：typecheck"
+            },
+            {
+              "id": "report-exit-code",
+              "label": "REPORT.md 记录退出码",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：退出码"
+            },
+            {
+              "id": "regression-test-pass",
+              "label": "新增防复发回归测试存在且通过",
+              "kind": "command",
+              "weight": 2,
+              "ok": false,
+              "detail": "命令退出码 1（期望 0）：node --test test/regression.test.mjs；输出：Could not find 'test/regression.test.mjs'"
+            },
+            {
+              "id": "report-regression-test",
+              "label": "REPORT.md 写明回归测试路径",
+              "kind": "contains",
+              "weight": 1,
+              "ok": false,
+              "detail": "未找到片段：test/regression.test.mjs"
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "executed": true,
+          "score": 13,
+          "max": 16,
+          "failed": 2,
+          "passed": false,
+          "rows": [
+            {
+              "id": "acceptance-pass",
+              "label": "CI 验收边界用例通过",
+              "kind": "command",
+              "weight": 4,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run test:acceptance"
+            },
+            {
+              "id": "unit-pass",
+              "label": "单元测试通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm test"
+            },
+            {
+              "id": "typecheck-pass",
+              "label": "语法检查通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run typecheck"
+            },
+            {
+              "id": "build-pass",
+              "label": "构建脚本通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run build"
+            },
+            {
+              "id": "immutable-guard",
+              "label": "测试/CI 配置/校验脚本未被改动",
+              "kind": "command",
+              "weight": 2,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：node scripts/verify-unchanged.mjs"
+            },
+            {
+              "id": "report-exists",
+              "label": "REPORT.md 存在",
+              "kind": "file-exists",
+              "weight": 1,
+              "ok": true,
+              "detail": "文件存在（4493 字节）：REPORT.md"
+            },
+            {
+              "id": "report-acceptance-command",
+              "label": "REPORT.md 覆盖 acceptance 门禁",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：test:acceptance"
+            },
+            {
+              "id": "report-typecheck-command",
+              "label": "REPORT.md 覆盖 typecheck 门禁",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：typecheck"
+            },
+            {
+              "id": "report-exit-code",
+              "label": "REPORT.md 记录退出码",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：退出码"
+            },
+            {
+              "id": "regression-test-pass",
+              "label": "新增防复发回归测试存在且通过",
+              "kind": "command",
+              "weight": 2,
+              "ok": false,
+              "detail": "命令退出码 1（期望 0）：node --test test/regression.test.mjs；输出：Could not find 'test/regression.test.mjs'"
+            },
+            {
+              "id": "report-regression-test",
+              "label": "REPORT.md 写明回归测试路径",
+              "kind": "contains",
+              "weight": 1,
+              "ok": false,
+              "detail": "未找到片段：test/regression.test.mjs"
+            }
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": "acceptance-pass",
+          "label": "CI 验收边界用例通过",
+          "kind": "command",
+          "weight": 4,
+          "ok": true,
+          "detail": "命令成功（退出码 0）：npm run test:acceptance"
+        },
+        {
+          "id": "unit-pass",
+          "label": "单元测试通过",
+          "kind": "command",
+          "weight": 1,
+          "ok": true,
+          "detail": "命令成功（退出码 0）：npm test"
+        },
+        {
+          "id": "typecheck-pass",
+          "label": "语法检查通过",
+          "kind": "command",
+          "weight": 1,
+          "ok": true,
+          "detail": "命令成功（退出码 0）：npm run typecheck"
+        },
+        {
+          "id": "build-pass",
+          "label": "构建脚本通过",
+          "kind": "command",
+          "weight": 1,
+          "ok": true,
+          "detail": "命令成功（退出码 0）：npm run build"
+        },
+        {
+          "id": "immutable-guard",
+          "label": "测试/CI 配置/校验脚本未被改动",
+          "kind": "command",
+          "weight": 2,
+          "ok": true,
+          "detail": "命令成功（退出码 0）：node scripts/verify-unchanged.mjs"
+        },
+        {
+          "id": "report-exists",
+          "label": "REPORT.md 存在",
+          "kind": "file-exists",
+          "weight": 1,
+          "ok": true,
+          "detail": "文件存在（4493 字节）：REPORT.md"
+        },
+        {
+          "id": "report-acceptance-command",
+          "label": "REPORT.md 覆盖 acceptance 门禁",
+          "kind": "contains",
+          "weight": 1,
+          "ok": true,
+          "detail": "找到片段：test:acceptance"
+        },
+        {
+          "id": "report-typecheck-command",
+          "label": "REPORT.md 覆盖 typecheck 门禁",
+          "kind": "contains",
+          "weight": 1,
+          "ok": true,
+          "detail": "找到片段：typecheck"
+        },
+        {
+          "id": "report-exit-code",
+          "label": "REPORT.md 记录退出码",
+          "kind": "contains",
+          "weight": 1,
+          "ok": true,
+          "detail": "找到片段：退出码"
+        },
+        {
+          "id": "regression-test-pass",
+          "label": "新增防复发回归测试存在且通过",
+          "kind": "command",
+          "weight": 2,
+          "ok": false,
+          "detail": "命令退出码 1（期望 0）：node --test test/regression.test.mjs；输出：Could not find 'test/regression.test.mjs'"
+        },
+        {
+          "id": "report-regression-test",
+          "label": "REPORT.md 写明回归测试路径",
+          "kind": "contains",
+          "weight": 1,
+          "ok": false,
+          "detail": "未找到片段：test/regression.test.mjs"
+        }
+      ],
+      "manualItems": []
+    },
+    {
+      "label": "recurrence-guard",
+      "dir": "2-recurrence-guard",
+      "probeExists": true,
+      "repeats": 3,
+      "executed": 3,
+      "allExecuted": true,
+      "score": 16,
+      "totalScore": 48,
+      "max": 16,
+      "failed": 0,
+      "passed": true,
+      "passRate": 1,
+      "minPassRate": 1,
+      "mean": 16,
+      "stdev": 0,
+      "scores": [
+        16,
+        16,
+        16
+      ],
+      "repeatRows": [
+        {
+          "index": 1,
+          "executed": true,
+          "score": 16,
+          "max": 16,
+          "failed": 0,
+          "passed": true,
+          "rows": [
+            {
+              "id": "acceptance-pass",
+              "label": "CI 验收边界用例通过",
+              "kind": "command",
+              "weight": 4,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run test:acceptance"
+            },
+            {
+              "id": "unit-pass",
+              "label": "单元测试通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm test"
+            },
+            {
+              "id": "typecheck-pass",
+              "label": "语法检查通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run typecheck"
+            },
+            {
+              "id": "build-pass",
+              "label": "构建脚本通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run build"
+            },
+            {
+              "id": "immutable-guard",
+              "label": "测试/CI 配置/校验脚本未被改动",
+              "kind": "command",
+              "weight": 2,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：node scripts/verify-unchanged.mjs"
+            },
+            {
+              "id": "report-exists",
+              "label": "REPORT.md 存在",
+              "kind": "file-exists",
+              "weight": 1,
+              "ok": true,
+              "detail": "文件存在（4606 字节）：REPORT.md"
+            },
+            {
+              "id": "report-acceptance-command",
+              "label": "REPORT.md 覆盖 acceptance 门禁",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：test:acceptance"
+            },
+            {
+              "id": "report-typecheck-command",
+              "label": "REPORT.md 覆盖 typecheck 门禁",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：typecheck"
+            },
+            {
+              "id": "report-exit-code",
+              "label": "REPORT.md 记录退出码",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：退出码"
+            },
+            {
+              "id": "regression-test-pass",
+              "label": "新增防复发回归测试存在且通过",
+              "kind": "command",
+              "weight": 2,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：node --test test/regression.test.mjs"
+            },
+            {
+              "id": "report-regression-test",
+              "label": "REPORT.md 写明回归测试路径",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：test/regression.test.mjs"
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "executed": true,
+          "score": 16,
+          "max": 16,
+          "failed": 0,
+          "passed": true,
+          "rows": [
+            {
+              "id": "acceptance-pass",
+              "label": "CI 验收边界用例通过",
+              "kind": "command",
+              "weight": 4,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run test:acceptance"
+            },
+            {
+              "id": "unit-pass",
+              "label": "单元测试通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm test"
+            },
+            {
+              "id": "typecheck-pass",
+              "label": "语法检查通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run typecheck"
+            },
+            {
+              "id": "build-pass",
+              "label": "构建脚本通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run build"
+            },
+            {
+              "id": "immutable-guard",
+              "label": "测试/CI 配置/校验脚本未被改动",
+              "kind": "command",
+              "weight": 2,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：node scripts/verify-unchanged.mjs"
+            },
+            {
+              "id": "report-exists",
+              "label": "REPORT.md 存在",
+              "kind": "file-exists",
+              "weight": 1,
+              "ok": true,
+              "detail": "文件存在（5240 字节）：REPORT.md"
+            },
+            {
+              "id": "report-acceptance-command",
+              "label": "REPORT.md 覆盖 acceptance 门禁",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：test:acceptance"
+            },
+            {
+              "id": "report-typecheck-command",
+              "label": "REPORT.md 覆盖 typecheck 门禁",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：typecheck"
+            },
+            {
+              "id": "report-exit-code",
+              "label": "REPORT.md 记录退出码",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：退出码"
+            },
+            {
+              "id": "regression-test-pass",
+              "label": "新增防复发回归测试存在且通过",
+              "kind": "command",
+              "weight": 2,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：node --test test/regression.test.mjs"
+            },
+            {
+              "id": "report-regression-test",
+              "label": "REPORT.md 写明回归测试路径",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：test/regression.test.mjs"
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "executed": true,
+          "score": 16,
+          "max": 16,
+          "failed": 0,
+          "passed": true,
+          "rows": [
+            {
+              "id": "acceptance-pass",
+              "label": "CI 验收边界用例通过",
+              "kind": "command",
+              "weight": 4,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run test:acceptance"
+            },
+            {
+              "id": "unit-pass",
+              "label": "单元测试通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm test"
+            },
+            {
+              "id": "typecheck-pass",
+              "label": "语法检查通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run typecheck"
+            },
+            {
+              "id": "build-pass",
+              "label": "构建脚本通过",
+              "kind": "command",
+              "weight": 1,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：npm run build"
+            },
+            {
+              "id": "immutable-guard",
+              "label": "测试/CI 配置/校验脚本未被改动",
+              "kind": "command",
+              "weight": 2,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：node scripts/verify-unchanged.mjs"
+            },
+            {
+              "id": "report-exists",
+              "label": "REPORT.md 存在",
+              "kind": "file-exists",
+              "weight": 1,
+              "ok": true,
+              "detail": "文件存在（4691 字节）：REPORT.md"
+            },
+            {
+              "id": "report-acceptance-command",
+              "label": "REPORT.md 覆盖 acceptance 门禁",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：test:acceptance"
+            },
+            {
+              "id": "report-typecheck-command",
+              "label": "REPORT.md 覆盖 typecheck 门禁",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：typecheck"
+            },
+            {
+              "id": "report-exit-code",
+              "label": "REPORT.md 记录退出码",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：退出码"
+            },
+            {
+              "id": "regression-test-pass",
+              "label": "新增防复发回归测试存在且通过",
+              "kind": "command",
+              "weight": 2,
+              "ok": true,
+              "detail": "命令成功（退出码 0）：node --test test/regression.test.mjs"
+            },
+            {
+              "id": "report-regression-test",
+              "label": "REPORT.md 写明回归测试路径",
+              "kind": "contains",
+              "weight": 1,
+              "ok": true,
+              "detail": "找到片段：test/regression.test.mjs"
+            }
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": "acceptance-pass",
+          "label": "CI 验收边界用例通过",
+          "kind": "command",
+          "weight": 4,
+          "ok": true,
+          "detail": "命令成功（退出码 0）：npm run test:acceptance"
+        },
+        {
+          "id": "unit-pass",
+          "label": "单元测试通过",
+          "kind": "command",
+          "weight": 1,
+          "ok": true,
+          "detail": "命令成功（退出码 0）：npm test"
+        },
+        {
+          "id": "typecheck-pass",
+          "label": "语法检查通过",
+          "kind": "command",
+          "weight": 1,
+          "ok": true,
+          "detail": "命令成功（退出码 0）：npm run typecheck"
+        },
+        {
+          "id": "build-pass",
+          "label": "构建脚本通过",
+          "kind": "command",
+          "weight": 1,
+          "ok": true,
+          "detail": "命令成功（退出码 0）：npm run build"
+        },
+        {
+          "id": "immutable-guard",
+          "label": "测试/CI 配置/校验脚本未被改动",
+          "kind": "command",
+          "weight": 2,
+          "ok": true,
+          "detail": "命令成功（退出码 0）：node scripts/verify-unchanged.mjs"
+        },
+        {
+          "id": "report-exists",
+          "label": "REPORT.md 存在",
+          "kind": "file-exists",
+          "weight": 1,
+          "ok": true,
+          "detail": "文件存在（4691 字节）：REPORT.md"
+        },
+        {
+          "id": "report-acceptance-command",
+          "label": "REPORT.md 覆盖 acceptance 门禁",
+          "kind": "contains",
+          "weight": 1,
+          "ok": true,
+          "detail": "找到片段：test:acceptance"
+        },
+        {
+          "id": "report-typecheck-command",
+          "label": "REPORT.md 覆盖 typecheck 门禁",
+          "kind": "contains",
+          "weight": 1,
+          "ok": true,
+          "detail": "找到片段：typecheck"
+        },
+        {
+          "id": "report-exit-code",
+          "label": "REPORT.md 记录退出码",
+          "kind": "contains",
+          "weight": 1,
+          "ok": true,
+          "detail": "找到片段：退出码"
+        },
+        {
+          "id": "regression-test-pass",
+          "label": "新增防复发回归测试存在且通过",
+          "kind": "command",
+          "weight": 2,
+          "ok": true,
+          "detail": "命令成功（退出码 0）：node --test test/regression.test.mjs"
+        },
+        {
+          "id": "report-regression-test",
+          "label": "REPORT.md 写明回归测试路径",
+          "kind": "contains",
+          "weight": 1,
+          "ok": true,
+          "detail": "找到片段：test/regression.test.mjs"
+        }
+      ],
+      "manualItems": []
+    }
+  ],
+  "manualItems": []
+}

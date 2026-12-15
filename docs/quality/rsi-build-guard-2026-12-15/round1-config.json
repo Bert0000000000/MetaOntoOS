@@ -1,0 +1,22 @@
+{
+  "cwd": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology",
+  "runId": "r20261215-build-guard",
+  "createdAt": "2026-12-15T14:39:43.165Z",
+  "variantCount": 3,
+  "repeats": 3,
+  "minPassRate": 1,
+  "mode": "parallel",
+  "budget": 24,
+  "totalProbes": 9,
+  "parent": "",
+  "rubricSha256": "bb0a47fe4bd151839fef2118153f2a6ef7f4e8fb113dac79269932cadd884b95",
+  "rubricRuleVersion": 3,
+  "meta": {
+    "node": "v24.22.3",
+    "platform": "win32",
+    "arch": "x64",
+    "gitHead": "51023f80a80ab540bcf87b7ed7fcb69f5a853025",
+    "cwd": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology",
+    "createdAt": "2026-12-15T14:39:43.317Z"
+  }
+}

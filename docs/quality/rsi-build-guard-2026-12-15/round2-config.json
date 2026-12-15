@@ -1,0 +1,22 @@
+{
+  "cwd": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology",
+  "runId": "r20261215-recurrence-guard",
+  "createdAt": "2026-12-15T14:55:29.343Z",
+  "variantCount": 2,
+  "repeats": 3,
+  "minPassRate": 1,
+  "mode": "parallel",
+  "budget": 12,
+  "totalProbes": 6,
+  "parent": "r20261215-build-guard",
+  "rubricSha256": "d959a0b922c58f3c87996fd9dc9a215625d6edbab628c1c04753ceb3bb3163f3",
+  "rubricRuleVersion": 3,
+  "meta": {
+    "node": "v24.22.3",
+    "platform": "win32",
+    "arch": "x64",
+    "gitHead": "5aacfd211017c723d56fb9e570bdf313adc207cb",
+    "cwd": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology",
+    "createdAt": "2026-12-15T14:55:29.459Z"
+  }
+}

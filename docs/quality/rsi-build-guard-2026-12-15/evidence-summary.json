@@ -1,0 +1,131 @@
+{
+  "generatedAt": "2026-12-15T14:35:17.852Z",
+  "total": 483,
+  "sessions": 67,
+  "firstTs": "2026-11-23T15:57:55.121Z",
+  "lastTs": "2026-12-15T13:35:06.110Z",
+  "bySource": {
+    "tool-error": 462,
+    "agent-error": 21
+  },
+  "byTool": {
+    "team_task_get": 5,
+    "glob": 40,
+    "edit": 140,
+    "read": 28,
+    "compress": 15,
+    "grep": 100,
+    "pwsh": 6,
+    "read_image": 6,
+    "agent-error": 21,
+    "timeline_tasks": 22,
+    "mcp__dsbp-chrome-devtools-mcp__take_screenshot": 14,
+    "mcp__dsbp-chrome-devtools-mcp__new_page": 1,
+    "mcp__dsbp-chrome-devtools-mcp__list_pages": 1,
+    "apply_patch": 3,
+    "update_goal": 5,
+    "mcp__dsbp-chrome-devtools-mcp__take_snapshot": 2,
+    "cua": 28,
+    "cua_run_code": 38,
+    "group_relay": 1,
+    "skill": 1,
+    "mcp__dsbp-chrome-devtools-mcp__wait_for": 1,
+    "mcp__dsbp-chrome-devtools-mcp__evaluate_script": 1,
+    "mcp__dsbp-chrome-devtools-mcp__fill": 1,
+    "delegate_work": 2,
+    "note_bot": 1
+  },
+  "classes": {
+    "other": {
+      "count": 99,
+      "tools": {
+        "team_task_get": 5,
+        "compress": 15,
+        "pwsh": 6,
+        "read_image": 6,
+        "grep": 5,
+        "edit": 6,
+        "agent-error": 21,
+        "timeline_tasks": 22,
+        "update_goal": 5,
+        "read": 3,
+        "group_relay": 1,
+        "skill": 1,
+        "delegate_work": 2,
+        "note_bot": 1
+      },
+      "sessionCount": 33
+    },
+    "globTimeout": {
+      "count": 40,
+      "tools": {
+        "glob": 40
+      },
+      "sessionCount": 21
+    },
+    "editOldStringNotFound": {
+      "count": 125,
+      "tools": {
+        "edit": 125
+      },
+      "sessionCount": 29
+    },
+    "readBinaryOrRange": {
+      "count": 12,
+      "tools": {
+        "read": 12
+      },
+      "sessionCount": 8
+    },
+    "editAmbiguous": {
+      "count": 9,
+      "tools": {
+        "edit": 9
+      },
+      "sessionCount": 7
+    },
+    "grepMissingPath": {
+      "count": 88,
+      "tools": {
+        "grep": 88
+      },
+      "sessionCount": 37
+    },
+    "readFileNotFound": {
+      "count": 13,
+      "tools": {
+        "read": 13
+      },
+      "sessionCount": 11
+    },
+    "grepTimeout": {
+      "count": 7,
+      "tools": {
+        "grep": 7
+      },
+      "sessionCount": 6
+    },
+    "cuaBrowser": {
+      "count": 87,
+      "tools": {
+        "mcp__dsbp-chrome-devtools-mcp__take_screenshot": 14,
+        "mcp__dsbp-chrome-devtools-mcp__new_page": 1,
+        "mcp__dsbp-chrome-devtools-mcp__list_pages": 1,
+        "mcp__dsbp-chrome-devtools-mcp__take_snapshot": 2,
+        "cua": 28,
+        "cua_run_code": 38,
+        "mcp__dsbp-chrome-devtools-mcp__wait_for": 1,
+        "mcp__dsbp-chrome-devtools-mcp__evaluate_script": 1,
+        "mcp__dsbp-chrome-devtools-mcp__fill": 1
+      },
+      "sessionCount": 8
+    },
+    "applyPatchMismatch": {
+      "count": 3,
+      "tools": {
+        "apply_patch": 3
+      },
+      "sessionCount": 1
+    }
+  }
+}
