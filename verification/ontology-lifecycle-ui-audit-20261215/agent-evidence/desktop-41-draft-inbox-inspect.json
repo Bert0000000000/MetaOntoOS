@@ -1,0 +1,421 @@
+{
+  "name": "desktop-41-draft-inbox-inspect",
+  "url": "http://127.0.0.1:3103/workbench",
+  "title": "HuntianOS",
+  "vw": 1500,
+  "vh": 950,
+  "doc": {
+    "sw": 1500,
+    "cw": 1500,
+    "sh": 950,
+    "ch": 950,
+    "bodyOverflow": "visible"
+  },
+  "root": {
+    "sel": "dialog.moo-object-fullscreen[data-testid=\"object-draft-inbox\"]",
+    "x": 0,
+    "y": 54,
+    "w": 1500,
+    "h": 896,
+    "right": 1500,
+    "bottom": 950,
+    "sh": 896,
+    "ch": 896,
+    "sw": 1500,
+    "cw": 1500,
+    "st": 0,
+    "oy": "hidden",
+    "ox": "hidden",
+    "pb": "0px"
+  },
+  "landmarks": {
+    ".moo-object-content": {
+      "x": 504,
+      "y": 54,
+      "w": 996,
+      "h": 896,
+      "right": 1500,
+      "bottom": 950
+    },
+    ".moo-object-sidebar": {
+      "x": 530,
+      "y": 234,
+      "w": 230,
+      "h": 640,
+      "right": 760,
+      "bottom": 874
+    },
+    ".moo-object-tabs": {
+      "x": 775,
+      "y": 572,
+      "w": 698,
+      "h": 45,
+      "right": 1473,
+      "bottom": 617
+    },
+    ".moo-object-overview": {
+      "x": 795,
+      "y": 641,
+      "w": 658,
+      "h": 360,
+      "right": 1453,
+      "bottom": 1001
+    },
+    ".moo-ontology-business-nav": {
+      "x": 280,
+      "y": 54,
+      "w": 224,
+      "h": 896,
+      "right": 504,
+      "bottom": 950
+    }
+  },
+  "tabs": [
+    {
+      "text": "待完成 (0)",
+      "selected": "true",
+      "rect": {
+        "x": 36,
+        "y": 201,
+        "w": 92,
+        "h": 36,
+        "right": 128,
+        "bottom": 237
+      },
+      "disabled": false,
+      "contrast": {
+        "ratio": 9.99,
+        "fg": "rgb(216, 184, 113)",
+        "bg": "rgb(16,16,15)",
+        "fontSize": "14px",
+        "fontWeight": "400"
+      },
+      "fontSize": "14px",
+      "color": "rgb(216, 184, 113)"
+    },
+    {
+      "text": "已移除 (0)",
+      "selected": "false",
+      "rect": {
+        "x": 136,
+        "y": 201,
+        "w": 92,
+        "h": 36,
+        "right": 228,
+        "bottom": 237
+      },
+      "disabled": false,
+      "contrast": {
+        "ratio": 16.89,
+        "fg": "rgb(245, 241, 232)",
+        "bg": "rgb(16,16,15)",
+        "fontSize": "14px",
+        "fontWeight": "400"
+      },
+      "fontSize": "14px",
+      "color": "rgb(245, 241, 232)"
+    }
+  ],
+  "tablists": [
+    {
+      "aria": "创建草稿状态",
+      "rect": {
+        "x": 36,
+        "y": 201,
+        "w": 192,
+        "h": 36,
+        "right": 228,
+        "bottom": 237
+      },
+      "sw": 192,
+      "cw": 192,
+      "sh": 36,
+      "ch": 36,
+      "ox": "visible",
+      "text": "待完成 (0) 已移除 (0)"
+    }
+  ],
+  "tabpanels": [
+    {
+      "id": "moo-object-overview",
+      "rect": {
+        "x": 795,
+        "y": 641,
+        "w": 658,
+        "h": 360,
+        "right": 1453,
+        "bottom": 1001
+      },
+      "text": "4 属性 → 0 关系 → 0 动作 → 0 来源绑定 → 对象的业务含义 生命周期端到端验收用对象类型 关联语义 暂无对象级语义关联。属性也可以单独引用语义与口径。 维护关联语义 业务运转与数据对应 尚未定义动作；0 个编排。 来源绑定 0 项。数据由数据中心提供；本体中心只维"
+    }
+  ],
+  "interactive": [
+    {
+      "tag": "button",
+      "cls": "_1Nd1VW_button _1Nd1VW_ghost _1Nd1VW_md",
+      "text": "×",
+      "aria": "关闭草稿箱",
+      "title": null,
+      "type": "button",
+      "rect": {
+        "x": 1432,
+        "y": 79,
+        "w": 32,
+        "h": 36,
+        "right": 1464,
+        "bottom": 115
+      },
+      "disabled": false,
+      "tabIndex": 0,
+      "cursor": "pointer",
+      "opacity": "1",
+      "color": "rgb(245, 241, 232)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "fontSize": "24px",
+      "clipped": false,
+      "chevron": null
+    },
+    {
+      "tag": "button",
+      "cls": "_1Nd1VW_button _1Nd1VW_primary _1Nd1VW_md",
+      "text": "待完成 (0)",
+      "aria": null,
+      "title": null,
+      "type": "button",
+      "rect": {
+        "x": 36,
+        "y": 201,
+        "w": 92,
+        "h": 36,
+        "right": 128,
+        "bottom": 237
+      },
+      "disabled": false,
+      "tabIndex": 0,
+      "cursor": "pointer",
+      "opacity": "1",
+      "color": "rgb(216, 184, 113)",
+      "bg": "rgba(216, 184, 113, 0.12)",
+      "fontSize": "14px",
+      "clipped": false,
+      "chevron": null
+    },
+    {
+      "tag": "button",
+      "cls": "_1Nd1VW_button _1Nd1VW_outline _1Nd1VW_md",
+      "text": "已移除 (0)",
+      "aria": null,
+      "title": null,
+      "type": "button",
+      "rect": {
+        "x": 136,
+        "y": 201,
+        "w": 92,
+        "h": 36,
+        "right": 228,
+        "bottom": 237
+      },
+      "disabled": false,
+      "tabIndex": 0,
+      "cursor": "pointer",
+      "opacity": "1",
+      "color": "rgb(245, 241, 232)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "fontSize": "14px",
+      "clipped": false,
+      "chevron": null
+    },
+    {
+      "tag": "button",
+      "cls": "_1Nd1VW_button _1Nd1VW_primary _1Nd1VW_md",
+      "text": "+ 创建本体",
+      "aria": null,
+      "title": null,
+      "type": "button",
+      "rect": {
+        "x": 1367,
+        "y": 201,
+        "w": 97,
+        "h": 36,
+        "right": 1464,
+        "bottom": 237
+      },
+      "disabled": false,
+      "tabIndex": 0,
+      "cursor": "pointer",
+      "opacity": "1",
+      "color": "rgb(22, 18, 10)",
+      "bg": "rgb(216, 184, 113)",
+      "fontSize": "14px",
+      "clipped": false,
+      "chevron": null
+    },
+    {
+      "tag": "input",
+      "cls": "_3kjWea_input",
+      "text": "搜索对象名称或标识",
+      "aria": "搜索对象名称或标识",
+      "title": null,
+      "type": null,
+      "rect": {
+        "x": 45,
+        "y": 252,
+        "w": 382,
+        "h": 36,
+        "right": 427,
+        "bottom": 288
+      },
+      "disabled": false,
+      "tabIndex": 0,
+      "cursor": "text",
+      "opacity": "1",
+      "color": "rgb(245, 241, 232)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "fontSize": "12px",
+      "clipped": false,
+      "chevron": null
+    },
+    {
+      "tag": "button",
+      "cls": "_1Nd1VW_button _1Nd1VW_outline _1Nd1VW_md",
+      "text": "关闭草稿箱",
+      "aria": null,
+      "title": null,
+      "type": "button",
+      "rect": {
+        "x": 1379,
+        "y": 894,
+        "w": 85,
+        "h": 36,
+        "right": 1464,
+        "bottom": 930
+      },
+      "disabled": false,
+      "tabIndex": 0,
+      "cursor": "pointer",
+      "opacity": "1",
+      "color": "rgb(245, 241, 232)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "fontSize": "11px",
+      "clipped": false,
+      "chevron": null
+    }
+  ],
+  "overflowRight": [],
+  "underLeft": [],
+  "hScroll": [],
+  "vScroll": [],
+  "clipped": [],
+  "ellipsis": [],
+  "tiny": [
+    {
+      "el": "p.moo-object-eyebrow",
+      "text": "本体中心",
+      "fontSize": "10px",
+      "color": "rgb(216, 184, 113)",
+      "rect": {
+        "x": 36,
+        "y": 79,
+        "w": 264,
+        "h": 16,
+        "right": 300,
+        "bottom": 95
+      }
+    },
+    {
+      "el": "p",
+      "text": "未完成的本体保存在草稿箱，完成后加入本体目录。",
+      "fontSize": "11px",
+      "color": "rgb(216, 184, 113)",
+      "rect": {
+        "x": 36,
+        "y": 903,
+        "w": 253,
+        "h": 18,
+        "right": 289,
+        "bottom": 920
+      }
+    },
+    {
+      "el": "button._1Nd1VW_button._1Nd1VW_outline._1Nd1VW_md",
+      "text": "关闭草稿箱",
+      "fontSize": "11px",
+      "color": "rgb(245, 241, 232)",
+      "rect": {
+        "x": 1379,
+        "y": 894,
+        "w": 85,
+        "h": 36,
+        "right": 1464,
+        "bottom": 930
+      }
+    }
+  ],
+  "lowContrast": [],
+  "lowContrastCount": 0,
+  "smallTargets": [],
+  "smallishTargets": 0,
+  "dock": {
+    "x": 798,
+    "y": 796,
+    "w": 652,
+    "h": 130,
+    "right": 1450,
+    "bottom": 926
+  },
+  "dockCoverage": {
+    "dock": {
+      "x": 798,
+      "y": 796,
+      "w": 652,
+      "h": 130,
+      "right": 1450,
+      "bottom": 926
+    },
+    "root": {
+      "x": 0,
+      "y": 54,
+      "w": 1500,
+      "h": 896,
+      "right": 1500,
+      "bottom": 950
+    },
+    "rootAreaCoveredPct": 6.3
+  },
+  "dockOverlaps": [
+    {
+      "el": "button._1Nd1VW_button._1Nd1VW_outline._1Nd1VW_md",
+      "text": "关闭草稿箱",
+      "rect": {
+        "x": 1379,
+        "y": 894,
+        "w": 85,
+        "h": 36,
+        "right": 1464,
+        "bottom": 930
+      },
+      "interArea": 2272,
+      "occludedAtCenter": false,
+      "hit": "button._1Nd1VW_button._1Nd1VW_outline._1Nd1VW_md"
+    }
+  ],
+  "dockOccluded": [],
+  "dialog": [
+    {
+      "x": 0,
+      "y": 54,
+      "w": 1500,
+      "h": 896,
+      "right": 1500,
+      "bottom": 950,
+      "aria": null,
+      "cls": "moo-object-fullscreen",
+      "text": "本体中心 本体创建草稿箱 继续未完成的本体创建，已移除的草稿可以恢复。 × 待完成 (0) 已移除 (0) + 创建本体 暂无待完成的创建草稿 创建本体后可在这里继续填写。 未完成的本体保存在草稿箱，完成后加入本体目录。 关闭草稿箱",
+      "sw": 1500,
+      "cw": 1500,
+      "sh": 896,
+      "ch": 896
+    }
+  ],
+  "bodyText": "HuntianOS\n新会话\nCtrl\n+\nAlt\n+\nN\n平台首页\n本体中心\n数据中心\nAI 中心\n应用中心\n共享配置\n插件\n自动化任务\n更多\n工作区\n个人工作区\n未分组\n工作台操作员\n官方网站\n退出登录\n设置\n本体中心\n/\n本体目录\n/\n生命周期验收对象\n返回本体列表\n刷新目录\n\n业务模型与本体\n本体中心\n\n本体目录\n本体图谱\n语义与口径\n动作与编排\n数据源绑定\n本体版本\n一体化建模\n\n围绕同一业务对象维护含义、结构、动作、来源和版本。\n\nONTOLOGY WORKBENCH\n\n本体工作台\n\n从业务对象出发，定义含义、结构、业务运转与数据对应。\n\n上传文档识别\n新建本体版本草稿\n保存草稿\n发布校验\n发布本体版本\n本体版本 1.0 · 草稿 · 已保存 · 内核修订 1\n定义摘要\n本体 1\n+ 创建\n查看草稿箱\n0\n\n父子组织层级\n\n生命周期验收对象\n草稿 · 未随本体版本发布\n1级\n\n父子归属不继承属性与动作。\n\nOBJECT DEFINITION\n\n生命周期验收对象\n\n草稿 · 未随本体版本发布\n\n生命周期端到端验收用对象类型\n\n技术标识\nactive\ninactive\n\n组织路径：生命周期验收对象\n\n创建子对象\n修改对象\n删除对象\n来源数据\n\n查看数据中心提供的对象数据与来源映射（只读）。\n\n查看数据摘要\n概览\n属性\n关联语义\n关系\n动作与编排\n数据源绑定\n规则与取值\n数据摘要\n版本\n4\n属性 →\n0\n关系 →\n0\n动作 →\n0\n来源绑定 →\n对象的业务含义\n\n生命周期端到端验收用对象类型\n\n关联语义\n\n暂无对象级语义关联。属性也可以单独引用语义与口径。\n\n维护关联语义\n业务运转与数据对应\n\n尚未定义动作；0 个编排。\n\n来源绑定 0 项。数据由数据中心提供；本体中心只维护对象与来源的对应定义。\n\n查看数据源绑定\n\n本体中心\n\n本体创建草稿箱\n\n继续未完成的本体创建，已移除的草稿可以恢复。\n\n×\n待完成 (0)\n已移除 (0)\n+ 创建本体\n暂无待完成的创建草稿\n\n创建本体后可在这里继续填写。\n\n未完成的本体保存在草稿箱，完成后加入本体目录。\n\n关闭草稿箱\n发消息或创建任务, / 调用指令, @ 文件或对话\n工作区内修改\n1214\nDeepSeek-V4.1-Flash\nHigh"
+}

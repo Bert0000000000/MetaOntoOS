@@ -1,0 +1,71 @@
+{
+  "desktopLanding": {
+    "viewport": [
+      1584,
+      949
+    ],
+    "dock": [
+      532,
+      795,
+      800,
+      130
+    ],
+    "center": [
+      280,
+      0,
+      1304,
+      949
+    ],
+    "centerPaddingBottom": "178px",
+    "workbenchBottom": 771,
+    "clearance": "178px",
+    "occludedInteractiveCount": 0,
+    "items": []
+  },
+  "desktopProperties": {
+    "viewport": [
+      1584,
+      949
+    ],
+    "dock": [
+      798,
+      795,
+      731,
+      130
+    ],
+    "center": [
+      280,
+      0,
+      1304,
+      949
+    ],
+    "centerPaddingBottom": "178px",
+    "workbenchBottom": 771,
+    "clearance": "178px",
+    "occludedInteractiveCount": 0,
+    "items": []
+  },
+  "mobileProperties": {
+    "viewport": [
+      390,
+      844
+    ],
+    "dock": [
+      26,
+      702,
+      333,
+      130
+    ],
+    "center": [
+      0,
+      48,
+      390,
+      796
+    ],
+    "centerPaddingBottom": "154px",
+    "workbenchBottom": 690,
+    "clearance": "154px",
+    "occludedInteractiveCount": 0,
+    "items": []
+  }
+}

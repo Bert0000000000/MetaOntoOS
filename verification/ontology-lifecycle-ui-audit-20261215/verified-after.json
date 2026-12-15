@@ -1,0 +1,38 @@
+{
+  "landingPagerStyle": {
+    "text": "下一页",
+    "appearance": "none",
+    "border": "1px solid rgb(113, 102, 80)",
+    "borderRadius": "8px",
+    "background": "rgb(23, 22, 20)",
+    "color": "rgb(245, 241, 232)",
+    "height": 32,
+    "width": 68,
+    "cursor": "pointer"
+  },
+  "mfgLandingPage": 20,
+  "versionPage": {
+    "summary": "本体版本记录\n刷新目录\n\n共 2 个版本 · 本页 2 个\n\n版本 1.0 · 内核修订 2\n已发布\n版本 1.1 · 内核修订 2\n已发布 · 当前版本\n上一页\n1 / 1\n下一页\n本体版本\n\n本体版本是该对象类型的不可变发布快照；发布后只读。数据服务与应用动作保持显式 pin 的版本，不自动升级。\n\n发布本体版本 v1.1\n\n选择或新建一个对话，即可在处理模块时继续交流。\n\n选择已有对话\n前往新建对话",
+    "versionButtonCount": 2,
+    "versionStyle": {
+      "background": "rgb(23, 22, 20)",
+      "border": "1px solid rgb(53, 49, 39)",
+      "borderRadius": "10px",
+      "color": "rgb(245, 241, 232)"
+    },
+    "pagerStyle": {
+      "background": "rgb(23, 22, 20)",
+      "border": "1px solid rgb(53, 49, 39)",
+      "borderRadius": "8px"
+    }
+  },
+  "dataSummary": {
+    "text": "数据摘要（数据中心只读）\n\n本体中心是定义面：定义与版本在这里维护，不展示消费面的行级事实。对象实例由内核对象图/数据中心消费面提供；本页只提供本体版本、实例总数、数据修订与样本来源。\n\n打开数据中心 · 业务对象\n本体版本：\nv1.1（已发布）\n实例总数：\n100 条\n数据修订：\n1687\n样本来源（仅首条，非统计口径）\n来源类型：\nfile-asset（文件资产）\n数据集：\n85461069cfbfc69cbfdc1e81b6544df34baf83ba57932db800d155a0237b4b7c\n资产：\na787cec66201e64c6a9f69de3d52510ce8a9ecbc3483395896ae113a431db1d2.t.Q1NW\n映射运行：\n38ba1b5a-73b1-440f-bb48-b066fac1917b\n数据批次：\nf8a3ae78c9a75aa218b04479302b1c87\n技术标识\n\n只读摘要不提供写入口：定义与版本在本体中心维护；实例、来源与批次由数据中心消费面提供。",
+    "loading": false
+  },
+  "fixCommits": [
+    "3ef8f90d",
+    "12c557d9"
+  ],
+  "environment": "local fixed instance http://127.0.0.1:3103, headless Chrome via CDP"
+}

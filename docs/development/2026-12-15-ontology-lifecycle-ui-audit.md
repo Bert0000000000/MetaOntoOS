@@ -1,0 +1,116 @@
+# 本体全生命周期管理与 UI 深度审视（本地固定实例，2026-12-15）
+
+## 0. 结论摘要
+
+- 这次不是再拿线上 9 个类型或单测代替真实使用。我们在本地固定实例 `http://127.0.0.1:3103` 上用真实 Chrome 打开实际页面，并用独立审视 Agent 交叉检查代码、组件和窄屏。
+- **上一轮“核心生命周期可用、条件放行”的结论说得过满。** 创建→编辑→校验→发布的 happy path 是通的，但“版本历史、数据摘要、草稿恢复/丢弃、退役、回滚、并发发布、跨类型关系”等生命周期闭环仍有多处缺失或风险，**全生命周期还不具备生产放行条件**。
+- 本轮先修了 6 处已实证问题（3 处生命周期/数据可见性、3 处 UI 样式与遮挡），均只在本地固定实例验证，**没有发布到线上**。
+- 仍然需要修改的功能按优先级分三组：**P0 数据完整性与发布权威（6 项）**、**P1 生命周期闭环（8 项）**、**UI 剩余问题（5 项）**。详见 §3–§5。
+
+### 本地实测规模与环境
+
+- 本地内核目录：**331 个 active 已发布类型 + 1 个用户草稿类型 = 332 个可见类型**；639 个模型版本、5 个草稿（4 个内部 `auto-reg-*` + 1 个用户草稿）。
+- 例如 `ot-mfg-0001`（制造·设备台账 0001）位于类型列表**第 20 页**，有 `1.0` 与 `1.1` 两个已发布版本（当前生效 1.1），并有 100 条对象实例；`ot-agr-0010`（农业·农场 0010）有 8 个属性、1 个关系定义，但对象实例 0 条。
+- 桌面视口实测 1584×949（另有 1500×950 的独立审查证据），窄屏 390×844；Docker Desktop 在会话重启后重新启动，`npm run dev:restart` 两次成功恢复/重建本地实例。
+
+---
+
+## 1. 已修复并实拍验证（提交 `3ef8f90d`、`12c557d9`）
+
+| 编号 | 原问题（修复前） | 修复 | 修复后本地实证 |
+| --- | --- | --- | --- |
+| F-01 | **版本历史只过滤全局目录第 1 页**：从落地页第 20 页打开 `ot-mfg-0001`，版本记录显示「共 0 个版本 · 本页 0 个」，明明有 1.0/1.1 两个已发布版本；分页永远锁 1/1。根因是 `ReleasesPage` 对 `session.snapshot.directory` 只做客户端 `ownModelDirectory` 过滤。 | `GET /api/ontology/kernel/models` 支持可选精确 `modelId` 过滤；内核 store/服务、宿主白名单、HTTP 客户端、`ModelWorkspaceSession.loadModelVersions` 贯通；版本页按当前类型独立读取并分页，返回其他类型时拒绝显示。 | 真实浏览器打开 `ot-mfg-0001` 版本页：**共 2 个版本 · 本页 2 个**；`版本 1.0 已发布`、`版本 1.1 已发布 · 当前版本`，翻页/刷新走类型限定查询。截图 [after/02](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/02-mfg-version-directory-after.png>)，修复前 [before/03](<../../verification/ontology-lifecycle-ui-audit-20261215/before/03-mfg-versions-empty.png>)。 |
+| F-02 | **已发布类型的“数据摘要”误报无生效版本**：`ot-mfg-0001@1.1` 是 active/published，数据页却说「当前工作区还没有生效本体版本，无法读取对象发布数据。」根因是默认走旧对象发布数据面 `ReleaseObjectDataPreview`，它依赖 ADR 0024 已取消的工作区级 `activeModel()`。 | 宿主向预览组件传入当前会话的 semantic service；`OntologyObjectDataPreview` 在提供 semantic 时优先用**类型作用域** `objects({modelId,version,typeId})` 摘要，仅在无 semantic 时保留旧 release plane 兼容入口。 | 真实浏览器打开 `ot-mfg-0001` 数据摘要：**本体版本 v1.1（已发布）、实例总数 100 条、数据修订 1687**，并显示首条样本来源。截图 [after/03](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/03-mfg-data-summary-after-ready.png>)，修复前 [before/04](<../../verification/ontology-lifecycle-ui-audit-20261215/before/04-mfg-data-summary-false-error.png>)，文本 [verified-after.json](<../../verification/ontology-lifecycle-ui-audit-20261215/verified-after.json>)。 |
+| F-03 | **读取“历史修订”输入当前已打开修订号，会错误切到只读历史**，并且不提供直接返回当前修订的入口。 | `readHistory` 比较输入与当前 `saved.revision`，相同则只提示“该编号是当前打开的修订，不是历史版本；无需切换为只读”，不调用 `open(revision)`；已在本地状态为历史时只提示无需重复读取。 | 新增组件回归“reading the already-open revision number never turns the editor into read-only history”通过；`frontend` 全量 839/839。 |
+| F-04 | **类型列表分页是浏览器原生灰按钮**：新 `.model-type-pager` 没有 CSS，默认系统外观，与整套深色主题割裂。 | 为 `.model-type-pager` 增加完整按钮、hover、focus-visible、disabled 和等宽数字样式。 | 真实浏览器计算样式：`appearance:none`、深色背景 `rgb(23,22,20)`、描边 `rgb(113,102,80)`、圆角 8px、高 32px、`cursor:pointer`。截图 [after/01](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/01-landing-pager-after.png>)，修复前 [before/01](<../../verification/ontology-lifecycle-ui-audit-20261215/before/01-landing-pager-native.png>)。 |
+| F-05 | **版本目录列表按钮也是原生灰块**：`.model-directory li button` 在内核工作台只有布局没有外观，版本卡片与分页控件显示成默认控件。 | 在内核工作台作用域内补 `.model-directory` 的卡片按钮、当前版本描边、hover/focus/disabled、分页按钮与内部副本 `summary` 样式。 | 真实浏览器：版本按钮为深色卡片、圆角 10px、描边与正文一致；版本页截图 [after/02](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/02-mfg-version-directory-after.png>)。 |
+| F-06 | **底部浮动对话输入区遮挡业务内容**：独立 UI 审查在 1500×950 实测 9–14 个可读/可点元素被固定对话卡压住（概览的语义/动作说明、属性表头、编辑/删除按钮）；用户从首屏看不到被压住的表格行。 | 让 `.ontology-center-page` 使用宿主已经发布的 `--metaontoos-composer-clearance` 预留底部空间（border-box），不改动宿主 DOM、不移动对话卡；仅作用于本体中心。 | 实测桌面 1584×949：`.moo-kernel-workbench` 底边 771px，对话卡顶边 795px；窄屏 390×844：工作台底边 690px，对话卡顶边 702px；裁剪后可见交互元素与对话卡交集 **0**。证据 [composer-clearance-verified.json](<../../verification/ontology-lifecycle-ui-audit-20261215/composer-clearance-verified.json>)，截图 [after/04](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/04-landing-with-composer-clearance.png>)、[after/05](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/05-properties-with-composer-clearance.png>)、[after/06](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/06-mobile-properties-with-composer-clearance.png>)，修复前 [before/02](<../../verification/ontology-lifecycle-ui-audit-20261215/before/02-published-properties-occluded.png>)。 |
+
+> 范围说明：F-06 只修正本体中心页面。其他中心/官方原生面板是否也被 compact composer 遮挡，未在本轮统一改动；宿主对原生面板已有自己的 spacer 机制，需要另行验证。
+
+### 本轮测试结果
+
+- `npm run typecheck --prefix backend`、`npm run typecheck --prefix integrations/dsh-workbench`、`npm run typecheck --prefix frontend/packages/workbench`：均通过。
+- 内核平台后端测试：`npm run test:ontology-kernel-platform`（backend）**138/138 通过**。
+- 前端工作台测试：`node --test frontend/packages/workbench/tests/*.test.mjs` **839/839 通过**（本轮新增类型限定版本目录、数据摘要优先级、当前修订 guard、HTTP `modelId` 序列化回归）。
+- 宿主：`ontology-model-host.test.mjs`、`ontology-orbit-model.test.mjs` 共 14/14 通过；`semantic-api-host.test.mjs` 中新增 `modelId` 转发/拒绝非法查询用例通过，整文件仍有**基线已有的** 256 KiB command `ECONNRESET` 失败（不是本轮引入）。
+- `npm run build --prefix frontend`：通过；`node scripts/quality-gate.mjs`：**29/29 通过**。
+- 本轮没有向本地内核写入新的测试模型/发布数据；验证路径以打开现有已发布类型、读取和浏览器内未保存草稿为主。
+
+---
+
+## 2. 为什么还不能说“全生命周期已经打通”
+
+当前能稳定完成的是：**打开已发布类型 → 查看定义/数据摘要/版本 → 创建下一版本草稿 → 编辑并保存 → 校验 → 发布**。但生命周期管理还包括“草稿的去向、多个版本间的并发冲突、退役、回滚、影响保护、类型间关系实例、内部草稿治理、审计”，这些环节仍有下表问题。以下为独立 `lifecycle-auditor` 对当前代码/内存内核的审查结论，**标注为待修，不代表已在本轮修复**。
+
+---
+
+## 3. 仍需修改——P0：数据完整性、类型独立性与发布权威
+
+| 编号 | 问题与代码证据 | 影响 / 建议 |
+| --- | --- | --- |
+| L-01 | **对象/关系主键没有类型命名空间**。`backend/src/ontology-kernel/neo4j/store.ts` 中对象以 `this.key('object', objectId)` 为工作区级唯一键（`getObject`、`appendObject`、`listEntityIds` 均只按 workspaceId + objectId），关系以 `this.key('relation', relationId)` 为键；写入只按 `objectId` 找旧记录，不核对旧 `typeId/modelId`。 | 两个类型使用相同 `objectId` 时，后写会覆盖先写对象并改变其 `typeId`；对象级 ACL 可能串用。这是全生命周期最底层的数据隔离缺口。建议键改为 `(workspaceId, typeId, objectId)` / `(workspaceId, ownerTypeId, relationId)`，先做碰撞检测与迁移，再上多类型数据。 |
+| L-02 | **跨类型关系、升级后的关系实例会被 `MODEL_MISMATCH` 拒绝；工作台 UI 根本不能选其他类型作为关系端点**。`backend/src/ontology-kernel/validation.ts` 的 `validateRelation` 要求所有参与对象 `model.digest` 与关系写入时携带的单个 `model` 完全相同；跨类型目标必然不在同一模型。`ObjectDirectoryPage`/`modeling-fields.ts` 关系表单端点只来自当前 `working.objects`（单类型模型只有自己）；`ontology-workbench-projection.ts` 又把完整角色/关系属性投影重写成简化 `from/to`，保存时丢失多允许类型、角色基数与关系属性。 | ADR 0024 只打通了“关系定义保存”，**关系实例传递、跨类型关系维护和知识图谱可用性并未打通**。建议关系表单从已发布类型目录加载库内所有类型；关系实例校验按参与对象的 `typeId` 对照角色 `objectTypeIds`，按 `typeId` 跨版本统计 `maxRelationsPerObject`；投影无损保留完整 `RelationType.roles/properties`。 |
+| L-03 | **发布不校验“基于当前生效版本”，旧草稿或旧已发布版本可把 active 指针静默回退**。`backend/src/ontology-kernel/service.ts` 的 `publishModel` 只对目标自身 `expectedRevision` 做 CAS，然后直接 `setActiveModel`；没有 `basedOn`/当前 active 版本前置条件。`workspace-state.ts` 创建下一版本也不记录基线；`OntologyWorkbenchEditor` 对非 active 的旧已发布版本仍开放“创建下一版本”。独立内存内核复现：1.0 active → 保存 1.1 草稿 → 发布 1.2 → 再发布旧 1.1 草稿成功，active 回退 1.1。 | 两个标签页并行编辑、或从旧版分叉，即可静默盖掉新版本全部修改。建议 `publishModel` 增加 `expectedActiveVersion/expectedActiveBaseRevision`（与草稿 `basedOn` 对应），不满足返回 409 并让用户明确基于当前生效版本重放/合并；UI 区分 active 与被取代历史版本。 |
+| L-04 | **已保存类型草稿可删除唯一对象；后端对“单对象但 id≠modelId”仍放行**。`ObjectDirectoryPage.tsx` 的“删除对象”只按 `readonly` 禁用，没有 `typeLocked`；`OntologyWorkbenchEditor.tsx` 直接 `withoutObject`；`workspace-state.ts` 的 `newTypeIdentity` 修正只在 `!editor.saved` 时进行；`validation.ts` 仅拒绝“多个对象且某对象 id=modelId”，放行 `{modelId:'A', objectTypes:[{id:'object-x'}]}`。 | 打开已保存草稿删唯一对象 → 保存失败 `EMPTY_MODEL`，但本地编辑器已清空并转成 `object-*` 创建入口，最终可保存/发布成 `modelId≠objectTypeId` 的畸形类型，数据面不再按类型跨版本读取。建议后端强制类型模型 `objectTypes.length===1 && objectTypes[0].id===modelId`；前端对唯一对象禁用“删除对象”并解释请走“退役类型”，不要先允许破坏再保存失败。 |
+| L-05 | **`auto-*` 内部草稿能走普通编辑/发布；用户又可自建 `auto-*` 版本从落地页隐身**。`ModelVersionDirectory.tsx` 把内部副本渲染为可点击按钮，点击走普通 `session.open`；`workspace-state.ts` 的 `check/publish` 不拒绝保留前缀；后端 `service.ts` 发布也不拒绝。反向：新版本标识仅 `identifier` 校验，可命名为 `auto-9`，保存/发布后 `model-directory.ts` 按 `auto-*` 把它当内部副本隐藏，落地页只显示旧 active。 | 识别采纳草稿可被直接发布成 active，内部版本与用户版本边界消失；用户版本可自隐身。建议把内部/用户版本判定与服务端权限绑定：普通 `saveModel/publishModel` 禁用 `auto-*` 版本（仅受信内部通道可写），通过显式 `promoteDraft` 生成用户版本号；内部副本只读展示，不允许进入普通发布通道。 |
+| L-06 | **类型发布绕过数据兼容/消费者影响守卫**。`platform-service.ts` 的命令守卫只对旧 `publishObjectRelease` 生效；`release-data-guard.ts` 的数据可用性、删除类型、状态 schema 检查服务旧对象发布。`publishModel` 只做 `validateModel`，不检查已有实例/跨类型引用/映射运行/应用动作/数据服务 pin。UI 仅提示性展示影响摘要，确认发布不校验 breaking。 | 已有实例的类型删除属性并同步改绑定/规则后可校验通过并发布；旧对象仍保留被删属性值，新数据页仍返回该值（另见 L-13），消费方无迁移阻断。建议把兼容检查抽成按 `typeId` 的 `publishModel` 前置守卫，返回可审阅 breaking 清单并要求显式确认/迁移。 |
+
+---
+
+## 4. 仍需修改——P1：生命周期闭环缺口
+
+| 编号 | 问题与代码证据 | 影响 / 建议 |
+| --- | --- | --- |
+| L-07 | **已保存草稿被 active 版本遮蔽，且内核没有“丢弃/删除草稿”命令**。`model-directory.ts` 的 `typeDirectoryRows` 每个 modelId 只保留 `published+active` 优先级最高的一行；`OntologyModelWorkspace` 行点击只打开这一行版本。`service.ts`/`controller.ts` 命令白名单无删除或丢弃草稿；`internal-model-writer.ts` 只处理内部草稿消耗。 | 对 active 1.0 保存 1.1 草稿后返回列表，只见“当前生效 1.0”，找不到 1.1，也没有“丢弃草稿”；草稿永久残留。建议类型行同时返回 `active` 与 `draft` 并可分别打开，界面显示“有草稿”徽标；新增受 CAS 与审计保护的软删除 `discardDraft`（只允许 draft、同步计数/列表/发布约束）。 |
+| L-08 | **无类型级退役/弃用/归档状态机**。模型只有 `draft|published`，`lifecycle` 只是对象上自由文本标签且不进 typed core；现有“归档”是旧建模快照只读页，不是类型退役。 | 多个已发布类型无法下架；唯一可点的“删除对象”是 L-04 死路。建议类型状态 `active/deprecated/retired/archived`，退役前影响检查与迁移指引，退役后从默认 active/识别去向过滤、保留历史只读、对新实例/发布 fail-closed；术语上区分“旧建模归档”与“类型退役”。 |
+| L-09 | **无产品化回滚入口与审计信息**。后端有 `activateModel`，但前端没有任何按钮/ `session` 方法调用；操作日志仅有 `operationId/principalId/digest/result`，无原因/时间/前后 active 指针；发布与回滚共用 `model:publish`。 | 用户无法从 UI 把历史版本恢复为当前生效；脚本可裸调命令却没有解释/审计。建议提供“从历史版本创建新草稿并重新发布”或显式的回滚流程，显示当前→目标差异与消费者影响、要求原因、记录操作者/时间/前后版本/operationId，并与发布权限分离或 maker-checker。 |
+| L-10 | **版本对比组件未挂载且只比较 typed core**。`ModelVersionCompare.tsx` 全仓无 import/挂载，`version-compare.ts` 忽略 `sections`；已发布 type 的版本页没有任何“对比”入口。 | 用户只能看版本列表，无法审阅变更；即使挂载，只改动作/流程/绑定/规则的版本也显示无差异。建议版本页提供“对比当前/选择版本”，diff 覆盖 actions/flows/bindings/rules/identityRules/valueRules/semantics；对暂不支持的分区明确标注“仅核心相同，非完整相同”。 |
+| L-11 | **识别采纳的“提升为正式版本”不是持久幂等事务**。`RecognitionToolPanel.tsx` 的 `publishDraft` 每次重试生成新 `operationId`，仅识别同内容 draft，不识别已发布成功的目标；响应丢失重试会递增发布重复版本（新类型路径则报版本已存在）。`pendingDraftMark` 仅组件内存，关闭面板即丢，promoted 标记失败警告消失，旧 `auto-*` 会再次成为 head。 | 网络抖动会造成重复版本或后续发布覆盖人工修改。建议服务端单一 `promoteDraft` 命令/持久状态机：稳定幂等键、发布后按内容 digest 认已成功、持久化 promotionPending 并在完成前阻塞同类型后续内部写入；不要靠组件内存维持警告/重试。 |
+| L-12 | **前端把明确 HTTP 4xx 拒绝一律吞成 `unknown`，pending 可能永久锁死**。`http-ontology-kernel-service.ts` 的 `command()` 用 `catch { return unknown(...) }`，连 `request()` 已解析的 401/403/422/413 都变成 unknown；`workspace-state.send` 随即进入 pending 并冻结编辑/提交；`reconcile()` 查不到 marker 时只提示“操作标记尚未确认”，无解除入口。 | 在会话过期、权限被收回、请求被入口拒绝时，用户看到“提交结果尚未确认”并锁死，刷新会丢失未保存输入。建议仅网络/超时/未知 5xx 视为 unknown；带可靠 JSON `code/status` 的 4xx 必须 rejected 并显示具体原因；`reconcile` 确认无 marker 且可读模型未生效时允许解除 pending；补 401/403/422 回归。 |
+| L-13 | **类型版本读取口径不统一**。`platform-service.ts` 的 `page` 对类型模型跨版本列实例后仅把 `item.model` 改成请求版本，不按请求类型版本裁剪 `values`（1.0 删除字段后 1.1 页仍返回旧字段）；`paths` 只筛 `relation.model.version===q.version`，1.0 创建关系在 1.1 路径查询丢失；`ObjectRecord/SourceRef` 无 `typeVersion` 写时溯源；`maxRelationsPerObject` 只统计相同写时模型版本。 | 升版后数据面/表/路径对同一事实的字段、关系与基数口径不一致，且无法判断对象按哪版类型写入。建议统一“按 typeId 读取 + 按请求类型版本投影”，保留不可覆盖的 `writtenTypeVersion` 溯源，page/table/detail/paths/基数统一按类型跨版本计算。 |
+| L-14 | **ADR 0024 旧层级仍可从产品 API 使用**。`publishObjectRelease` 仍在宿主白名单与内核命令集中执行，会合成 `snapshot-*` 整模型版本并移动 active；`OntologyModelWorkspace` 仍读工作区 `activeModel()`，若非空就渲染旧整库 `ObjectTypeDirectory` 与旧“整库发布批次”视图、创建入口也回到旧模型。旧 `ObjectTypeDirectory`/整库发布批次模型视图与单类型叙述冲突。 | 旧客户端或脚本仍可能制造整库 snapshot 版本；遗留 workspace active 指针出现时落地页绕过新类型列表。建议在宿主/内核命令层关闭或限制旧 `publishObjectRelease` 为仅迁移运维工具，移除 workspace-active 落地分支与旧视图，统一只读类型目录，并补普通用户命令无法再生成整库 snapshot 的契约测试。 |
+
+---
+
+## 5. 仍存在的 UI 问题（本轮未改动或只做部分缓解）
+
+| 编号 | 真实页面现象与证据 | 建议 |
+| --- | --- | --- |
+| U-01 | **窄屏导航层级太深、对象页签被挤出可视区**。390×844 实测：`.moo-object-tabs` 的 9 个 tab 中最后 3 个「规则与取值 / 数据摘要 / 版本」矩形延伸到 x=514（视口仅 390），依赖无提示的横向滑动；底层业务导航 6 项也只在横向滚动容器里部分可见；外层侧栏（280px）+ 内层业务导航 + 对象侧栏（320px 高）使对象属性 tab 到页面 y≈1217 才出现，首屏几乎只能看到标题、按钮与对象树。证据：[mobile-10](<../../verification/ontology-lifecycle-ui-audit-20261215/agent-evidence/mobile-10-published-editor-initial.json>)、[mobile-11](<../../verification/ontology-lifecycle-ui-audit-20261215/agent-evidence/mobile-11-published-editor-tabs-visible.json>)、窄屏修复后截图 [after/06](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/06-mobile-properties-with-composer-clearance.png>)。 | 移动端不应把三层导航都纵向堆叠：外层侧栏收抽屉；内层业务导航改下拉或可换行分段；对象树可折叠为“当前对象”卡片；对象页签改两行换行或下拉，并给出滚动提示；移动端默认直接显示主内容/页签。此项需要版式设计，不是一个小 CSS 补丁。 |
+| U-02 | **本体图谱节点名截断且关系端点显示技术 ID**。真实页面中唯一节点标签显示「农业·农场 00…」，右侧“关系定义”写「农业·农场 0010 → ot-anchor-agr · 1:1」；关系计数区「本体关系 1 / 1 类 · 0 关系」而右侧关系定义 1，业务上容易被读成矛盾。证据截图 [remaining/01](<../../verification/ontology-lifecycle-ui-audit-20261215/remaining/01-graph-truncated-node-and-raw-target-id.png>)。 | 节点按可用宽度自适应/悬浮完整名，图谱右栏将目标解析成业务名/类型名（技术 ID 放次级或浮层）；把“关系类型 1 / 已发布关系实例 0”口径写清楚。 |
+| U-03 | **版本页的“数据中心消费者影响摘要”直接把内部错误码、映射运行 UUID 和文件资产长散列铺在主阅读区**；例如 `NO_MAPPING_RUNS`、`APPLICATION_SCAN_UNAVAILABLE`、`38ba1b5a-…`、`a787cec…t.Q1NW`，在虚线大框里连续换行，重要结论（Breaking 0 项、分析范围）被淹没。证据截图 [remaining/02](<../../verification/ontology-lifecycle-ui-audit-20261215/remaining/02-version-impact-raw-codes-and-dense-layout.png>)，本地 `ot-mfg-0001` 版本页还展示大量影响消费者详情。 | 首要位置只显示业务结论与动作建议（是否可发布、需迁移/确认项），将错误码/UUID/散列收进可展开“技术详情”；长标识用省略号 + 复制/悬浮全文；空消费者状态用统一空态而不是多段免责声明。 |
+| U-04 | **“查看草稿箱 0”在已保存内核草稿页面也显示 0，实际它只统计浏览器本地未保存的“本体创建草稿箱”**（`ObjectDraftInbox` 的标题是“本体创建草稿箱”，为 `MemoryObjectDraftStore` 的创建草稿），不是服务端已保存草稿。打开 `ot-acpt-202612101752` 已保存草稿时，按钮仍为「查看草稿箱 0」，而用户正处在已保存草稿上，语言上暗示“草稿丢了”。独立 UI 审查截图 `.local/ui-audit-agent/screens/desktop-41-draft-inbox-inspect.png` 与 `agent-evidence/desktop-41-draft-inbox-inspect.json` 记录该弹层为空创建草稿箱。 | 改名为「未保存的创建草稿（N）」或放次级入口；在对象树/工具栏单独展示服务器 `草稿 1.1` 计数/草稿入口；不要用一个“草稿箱 0”同时暗示两种不同存储。与 L-07 一并做。 |
+| U-05 | **桌面端也偏拥挤**：1584px 视口中外层 HuntianOS 侧栏 280px + 内层业务导航 224px + 对象列表 230px + gap 后，定义面板正文实际约 658–780px；9 个页签需要一行排开，属性表与影响摘要大量信息被压缩换行。独立资深 UI 审查的 `desktop-all-tabs-summary.json` 显示概览/属性等 tab 下每屏多个内容块被对话卡遮挡（对话框遮挡已在 F-06 缓解）；多版本目录卡、统计数据和正文标题层级也偏弱。证据：[desktop-all-tabs-summary.json](<../../verification/ontology-lifecycle-ui-audit-20261215/agent-evidence/desktop-all-tabs-summary.json>)。 | 评估把“内层业务导航”折叠为图标/上下文菜单或合并入外层侧栏，对象树在已选中单类型时可收起；统一卡片、区块标题、标签和表格行高；宽屏优先给定义/版本页面更多横向空间。属于版式重构，建议出原型后统一做，不要继续零散加 padding。 |
+
+---
+
+## 6. 建议的下阶段顺序（先功能、后版式）
+
+1. **P0 数据与发布安全（先阻断不可逆损坏）**：L-01 对象/关系键类型命名空间 + 迁移；L-04 单类型后端不变量与删除锁定；L-05 保留 `auto-*` 前缀/内部草稿提升隔离；L-03 发布基线 CAS；L-06 类型级数据兼容守卫。
+2. **P0 关系闭环**：L-02 跨类型关系编辑、实例校验、完整角色/关系属性投影与版本跨读。
+3. **P1 生命周期闭环**：L-07 草稿可见/丢弃；L-08 退役/弃用；L-09 回滚/审计；L-10 版本对比入口；L-11 识别提升持久幂等；L-12 HTTP 已知 4xx 不进入 unknown 死锁；L-13 跨版本读取口径；L-14 关闭旧 snapshot/workspace fallback。
+4. **UI**：U-01 移动端导航与 9 个页签重排（最影响窄屏可用性）；U-04 草稿术语和入口统一；U-02 图谱标签/端点名；U-03 影响摘要分层展示；U-05 桌面三栏信息架构与组件统一。本轮已修的 F-04~F-06 可先保留，不建议用更多 CSS 局部补丁掩盖结构性拥挤。
+
+---
+
+## 7. 交付证据索引
+
+- 目录：`verification/ontology-lifecycle-ui-audit-20261215/`
+  - `verified-after.json`：类型限定版本历史（2 个版本、分页属该类型）、本地真实浏览器样式/数据摘要（v1.1 已发布、100 条、数据修订 1687）。
+  - `composer-clearance-verified.json`：1584×949 与 390×844 下工作台底边与对话卡顶边、裁剪后交互遮挡计数 0。
+  - `before/`：修复前实际截图（原生分页按钮、属性表被遮挡、远页类型版本为空、误报数据摘要、窄屏工作台）。
+  - `screens/`：修复后本地实际截图（分页、版本目录、数据摘要、清晰无遮挡的桌面/窄屏布局）。
+  - `remaining/`：仍待修的图谱截断/原始 endpoint ID、影响摘要原始错误码/密集版式截图。
+  - `agent-evidence/`：独立 UI 审查保存的 DOM 度量 JSON（desktop-all-tabs-summary、mobile-10/11、desktop-pagination、desktop-41 草稿箱）。
+- 交付代码：
+  - `3ef8f90d` `fix(ontology): make version history and data summary type-scoped`
+  - `12c557d9` `fix(workbench): style ontology directory controls and reserve composer space`
+- 相关旧记录：`docs/development/2026-12-15-ontology-lifecycle-review-remediation.md`、`docs/adr/` ADR 0024、`docs/api/2026-10-30-semantic-service-contract.md`。
+
+## 8. 边界声明
+
+- 以上“已修”结论只来自本地固定实例真实浏览器 + 本地测试，**尚未发布生产**；线上版本仍是 `c1c616da`（发布补丁前需按正常发布流程与生产浏览器复核再确认）。
+- L-01~L-14 中多数由独立代码审查与纯函数/内存内核验证得出，在真实本地库上未执行破坏性写入（例如故意覆盖另一类型对象、回滚 active 指针、删除唯一对象等）；它们是代码级待修项，不应写成“线上已发生事故”。
+- UI 问题 U-01~U-05 来自真实页面与独立 UI 审查；F-06 采用的预留视角机制依赖宿主 CSS 变量 `--metaontoos-composer-clearance`，升级官方 DSH 后需要回归该变量仍存在且语义一致。
+- 本地固定实例当前仍运行在 `http://127.0.0.1:3103`（Docker Desktop 于本次复验启动）；本轮仅改代码、文档与验证证据，未修改生产数据。
