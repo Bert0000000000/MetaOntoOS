@@ -95,6 +95,10 @@ test('direct type-version publication also enforces the draft publish baseline',
  draft=draftRecord();
  await assert.rejects(api.publishModelVersion(identity,'ot-warehouse','1.1'),{status:409,code:'PUBLISH_BASE_REQUIRED'});
 });
+test('the direct publish endpoint cannot promote an internal auto-* working copy',async()=>{
+ const f=fixture(),api=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j'}},f.authority,()=>f.store);
+ await assert.rejects(api.publishModelVersion(identity,'m','auto-7'),{status:409,code:'RESERVED_INTERNAL_VERSION'});
+});
 test('active overview returns every active published type at one pinned revision and rejects drift',async()=>{
  const f=fixture();
  const old={...model,definition:{...model.definition,version:'0'},digest:'0'.repeat(64),revision:1};

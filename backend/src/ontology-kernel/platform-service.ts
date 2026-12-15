@@ -73,6 +73,7 @@ export class PlatformKernelService {
   */
  async publishModelVersion(identity:Identity,modelId:string,version:string):Promise<{published:true;already:boolean;modelId:string;version:string;revision:number;digest:string}>{
   identifier(modelId);identifier(version);
+  if(version.startsWith('auto-'))throw new DomainError('以 auto- 开头的版本是内部工作副本，不能通过用户发布端点发布。',409,'RESERVED_INTERNAL_VERSION');
   return this.run(identity,async(lease,store,kernel)=>{
    const current=await store.transaction(lease.workspaceId,false,tx=>tx.getModel({modelId,version}));
    if(!current)throw new DomainError('语义内核中没有该模型版本，请先同步。',503,'KERNEL_NOT_READY');
