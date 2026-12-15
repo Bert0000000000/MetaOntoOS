@@ -2,7 +2,7 @@ import type {RuntimeConfig} from '../config.ts';
 import type {PersistedCurrentSessionEvidence} from '../identity/current-session.ts';
 import type {SemanticCatalog,SemanticPage,SemanticObject,SemanticRelation,SemanticQuery,SemanticStatus,SemanticPathQuery,SemanticPaths,SemanticPath} from '../../../frontend/packages/workbench/src/contracts/semantic-data.ts';
 import {DomainError} from '../ontology/domain.ts';
-import {KernelError,type AuthorizationRequest,type Command,type KernelStore,type KernelTransaction,type ModelDirectoryQuery,type ModelDirectory,type ModelCheck,type ModelRecord,type RecognitionAdoptionExecutor,type ActiveModelOverview,type ModelDefinition,type ObjectRecord} from './contracts.ts';
+import {KernelError,type AuthorizationRequest,type Command,type KernelStore,type KernelTransaction,type ModelDirectoryQuery,type ModelDirectory,type ModelCheck,type ModelRecord,type RecognitionAdoptionExecutor,type ActiveModelOverview,type ModelDefinition,type ObjectRecord,type RelationRecord} from './contracts.ts';
 import {identifier,revision,validateModel} from './validation.ts';
 import {PATH_LIMITS,findObjectPaths} from './path-query.ts';
 import {Neo4jKernelStore} from './neo4j/store.ts';
@@ -318,10 +318,12 @@ export class PlatformKernelService {
    if(!active||active.status!=='published'||active.digest!==ref.digest||!isCanonicalTypeModel(active.definition))return null;
    if(!tx.listEntityIds)return null;
    const page=await tx.listEntityIds('objects',{modelId:next.modelId,version:active.definition.version,typeId:next.modelId,allVersions:true,offset:0,limit:5001});
-   if(page.total===0)return null;
-   const ids=page.ids.slice(0,5000);
+   const relationPage=await tx.listEntityIds('relations',{modelId:next.modelId,version:active.definition.version,allVersions:true,offset:0,limit:5001});
+   if(page.total===0&&relationPage.total===0)return null;
+   const ids=page.ids.slice(0,5000),relationIds=relationPage.ids.slice(0,5000);
    const objects:ObjectRecord[]=tx.getObjects?await tx.getObjects(ids):(await Promise.all(ids.map(id=>tx.getObject(id)))).filter((entry):entry is ObjectRecord=>Boolean(entry));
-   return typePublishDataConflict(active.definition,next,objects,{truncated:page.total>ids.length});
+   const relations:RelationRecord[]=(await Promise.all(relationIds.map(id=>tx.getRelation(id)))).filter((entry):entry is RelationRecord=>Boolean(entry));
+   return typePublishDataConflict(active.definition,next,objects,relations,{truncated:page.total>ids.length||relationPage.total>relationIds.length});
   });
  }
  /** Compare a canonical type draft with the current active pointer, including stale/missing baselines. */

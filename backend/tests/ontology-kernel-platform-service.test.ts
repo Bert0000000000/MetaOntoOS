@@ -77,7 +77,7 @@ test('direct type-version publication is blocked when a property with instances 
  const draftRecord={definition:{modelId:'ot-warehouse',version:'1.1',objectTypes:[{id:'ot-warehouse',properties:[{id:'name',kind:'string',required:true}]}],relationTypes:[],sections:{publishBase:{version:'1.0',revision:1,digest:activeRecord.digest}}},digest:'b'.repeat(64),revision:1,status:'draft'};
  (f.tx as any).getModel=async(key:any)=>key.version==='1.0'?activeRecord:draftRecord;
  (f.tx as any).getActiveModel=async()=>({modelId:'ot-warehouse',version:'1.0',digest:activeRecord.digest});
- (f.tx as any).listEntityIds=async()=>({ids:['o1'],total:1});
+ (f.tx as any).listEntityIds=async(kind:string)=>kind==='relations'?{ids:[],total:0}:{ids:['o1'],total:1};
  (f.tx as any).getObject=async()=>({objectId:'o1',model:{modelId:'ot-warehouse',version:'1.0',digest:activeRecord.digest},typeId:'ot-warehouse',revision:1,values:{name:'一号仓',legacy:'old'}});
  const api=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j'}},f.authority,()=>f.store);
  await assert.rejects(api.publishModelVersion(identity,'ot-warehouse','1.1'),{status:409,code:'PUBLISH_PROPERTY_IN_USE'});

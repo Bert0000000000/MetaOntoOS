@@ -24,6 +24,7 @@ const messages:Record<string,string>={
  PUBLISH_BASE_REQUIRED:'该草稿创建较早，没有记录发布基线。为避免覆盖不确定的生效版本，请从当前生效版本重新创建下一版本后再发布。',
  PUBLISH_TYPE_IN_USE:'该版本要删除的对象类型仍有实例数据。请先迁移这些对象或走类型退役流程，不能直接发布。',
  PUBLISH_PROPERTY_IN_USE:'该版本要删除的属性仍被已有对象实例写入。请先迁移历史数据或保留只读字段，不能直接发布。',
+ PUBLISH_RELATION_TYPE_IN_USE:'该版本要删除的关系类型仍有关系实例。请先迁移或清理这些实例，不能直接发布。',
  PUBLISH_DATA_SCAN_TRUNCATED:'该类型实例数量超过发布前扫描上限，无法确认删除类型/属性是否会丢数据。请先迁移或缩小范围后再发布。',
 };
 export function modelIssue(code:string):string{return messages[code]??'本体操作未完成，请核对输入或重新读取。';}
