@@ -834,3 +834,19 @@ test('a single-object directory marks its workspace so narrow screens can hide t
   assert.ok(workspace);assert.equal(bareModel.working.objects.length,1);assert.equal(workspace.props['data-single-object'],'true');
  }finally{view.unmount();}
 });
+
+test('external relation endpoints use published type names in the relation tab and graph, falling back to technical ids only when unknown',()=>{
+ const model=structuredClone(bareModel);
+ model.working.relations=[{id:'rel-owner',name:'领域归属',from:'产品',to:'ot-anchor-agr',cardinality:'n:1',direction:'forward'}];
+ const names={'ot-anchor-agr':'农业·领域锚点'};
+ const directory=driver.mount(driver.ObjectDirectoryPage,objectPageProps({model,readonly:false,tab:'relations',typeNames:names}));
+ try{
+  let text=dataText(directory.tree);
+  assert.match(text,/产品 → 农业·领域锚点 · n:1/);
+  assert.doesNotMatch(text,/ot-anchor-agr/,'a known external endpoint is never shown as a raw type id');
+ }finally{directory.unmount();}
+ const unknown=driver.mount(driver.ObjectDirectoryPage,objectPageProps({model,readonly:false,tab:'relations'}));
+ try{assert.match(dataText(unknown.tree),/产品 → ot-anchor-agr · n:1/,'an unknown external id remains visible instead of being hidden or guessed');}finally{unknown.unmount();}
+ const graph=driver.mount(driver.DefinitionsPage,{model,typeNames:names,onObject(){}});
+ try{const text=dataText(graph.tree);assert.match(text,/产品 → 农业·领域锚点 · n:1/);assert.match(text,/发布归属：产品（起点）/);assert.doesNotMatch(text,/ot-anchor-agr/);}finally{graph.unmount();}
+});

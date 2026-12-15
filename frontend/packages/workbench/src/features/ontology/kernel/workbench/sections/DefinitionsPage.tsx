@@ -4,7 +4,10 @@ import {ModelingGraph} from '../../../ModelingGraph';
 import {recordLabel,recordOwnerId} from '../record-templates.ts';
 
 /** 本体图谱: the existing schema graph plus the relation contract list it always had. */
-export function DefinitionsPage({model,onObject}:{model:OntologyModel;onObject:(id:string)=>void}){
+export function DefinitionsPage({model,onObject,typeNames={}}:{model:OntologyModel;onObject:(id:string)=>void;typeNames?:Record<string,string>}){
+ const label=(id:unknown,fallback:string)=>model.working.objects.find(object=>object.id===id)?.name||typeNames[String(id??'')]||fallback;
+ const fromLabel=(id:unknown)=>label(id,'未选择起点');
+ const toLabel=(id:unknown)=>label(id,'未选择终点');
  return <div className="moo-ontology-graph-page">
   <ModelingGraph model={model} onObject={onObject}/>
   <section className="moo-modeling-panel moo-relation-panel">
@@ -13,8 +16,8 @@ export function DefinitionsPage({model,onObject}:{model:OntologyModel;onObject:(
    {model.working.relations.length===0&&<p className="moo-object-muted">尚无关系定义。可在本体目录的关系页签中创建。</p>}
    {model.working.relations.map((relation,index)=><article key={String(relation.id??index)} className="moo-modeling-card">
     <h4>{recordLabel(relation)}</h4>
-    <p>{model.working.objects.find(object=>object.id===relation.from)?.name||String(relation.from||'未选择起点')} → {model.working.objects.find(object=>object.id===relation.to)?.name||String(relation.to||'未选择终点')} · {String(relation.cardinality||'未定义数量约束')}</p>
-    <p className="moo-object-muted">发布归属：{model.working.objects.find(object=>object.id===relation.from)?.name||String(relation.from||'未选择起点')}（起点）</p>
+    <p>{fromLabel(relation.from)} → {toLabel(relation.to)} · {String(relation.cardinality||'未定义数量约束')}</p>
+    <p className="moo-object-muted">发布归属：{fromLabel(relation.from)}（起点）</p>
     <div className="moo-object-actions"><button type="button" className="model-secondary" onClick={()=>onObject(recordOwnerId(relation))}>查看起点对象</button></div>
    </article>)}
   </section>

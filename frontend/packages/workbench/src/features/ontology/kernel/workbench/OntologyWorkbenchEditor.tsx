@@ -61,6 +61,8 @@ export interface OntologyWorkbenchEditorProps{
  dataCenterImpact?:ModelImpactRender;
  /** False only when the current identity has no ontology write capability. */
  canWrite?:boolean;
+ /** Published object type display names keyed by type id, used to resolve external relation endpoints. */
+ typeNames?:Record<string,string>;
 }
 
 /**
@@ -70,7 +72,7 @@ export interface OntologyWorkbenchEditorProps{
  * own, so the only publication gate is the ontology version published from this header; the data
  * authority is the kernel session: every save/check/publish goes through `ModelWorkspaceSession`.
  */
-export function OntologyWorkbenchEditor({session,identityKey='workspace',initialPage='本体目录',initialTab='overview',initialObjectId='',onOpenArchive,onOpenDataCenter,onOpenRecognition,dataPreview,dataCenterImpact,canWrite}:OntologyWorkbenchEditorProps){
+export function OntologyWorkbenchEditor({session,identityKey='workspace',initialPage='本体目录',initialTab='overview',initialObjectId='',onOpenArchive,onOpenDataCenter,onOpenRecognition,dataPreview,dataCenterImpact,canWrite,typeNames={}}:OntologyWorkbenchEditorProps){
  const {Button,Modal}=useWorkbenchUI();
  const bufferKey=bufferKeyOf(identityKey);
  const [,redraw]=useState(0);
@@ -235,9 +237,9 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
    onRequestDelete={request=>request.kind==='object'?requestDeleteObject(request.object):requestDeleteProperty(request.property)}
    onCreateRecord={collection=>beginRecord(collection)} onEditRecord={(collection,value)=>beginRecord(collection,value)}
    onDeleteRecord={requestDeleteRecord}
-   onOpenDataCenter={onOpenDataCenter} dataPreview={dataPreview} modelKey={editor.key}
+   onOpenDataCenter={onOpenDataCenter} dataPreview={dataPreview} modelKey={editor.key} typeNames={typeNames}
    />;
-  if(page==='本体图谱')return <DefinitionsPage model={model} onObject={id=>{setSelectedId(id);setTab('overview');setPage('本体目录');}}/>;
+  if(page==='本体图谱')return <DefinitionsPage model={model} typeNames={typeNames} onObject={id=>{setSelectedId(id);setTab('overview');setPage('本体目录');}}/>;
   if(page==='语义与口径')return <SemanticsPage model={model} readonly={readonly} busy={busy}
    onCreate={()=>beginRecord('semantics')} onEdit={value=>beginRecord('semantics',value)}
    onDelete={(id,name)=>requestDeleteRecord('semantics',id,name)}

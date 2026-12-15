@@ -181,10 +181,11 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
   const draftTypeCount=typeRows.filter(row=>row.status==='draft').length;
   const typeTotalPages=currentListing?.listing?.totalPages??1;
   const clampedTypePage=Math.min(Math.max(1,typePage),typeTotalPages);
-  const visibleTypeRows=typeRows.slice((clampedTypePage-1)*TYPE_DIRECTORY_PAGE_SIZE,clampedTypePage*TYPE_DIRECTORY_PAGE_SIZE);
+ const visibleTypeRows=typeRows.slice((clampedTypePage-1)*TYPE_DIRECTORY_PAGE_SIZE,clampedTypePage*TYPE_DIRECTORY_PAGE_SIZE);
+ const typeNames=Object.fromEntries(typeRows.map(row=>[row.modelId,row.objectTypeName||row.modelId]));
   const reloadTypeListing=()=>{setTypeListing(current=>current?{...current,error:undefined,busy:true}:null);void session.loadDirectory(1,true);setTypeDirectoryEpoch(value=>value+1);};
  const content=editor
-  ?<OntologyWorkbenchEditor session={session} identityKey={identityKey} initialPage={initialPage} initialTab={initialTab} initialObjectId={pendingObjectId??initialObjectId} onOpenArchive={onOpenArchive} onOpenDataCenter={onOpenDataCenter} onOpenRecognition={openRecognition} dataPreview={dataPreview} dataCenterImpact={dataCenterImpact} canWrite={canWrite}/>
+ ?<OntologyWorkbenchEditor session={session} identityKey={identityKey} initialPage={initialPage} initialTab={initialTab} initialObjectId={pendingObjectId??initialObjectId} onOpenArchive={onOpenArchive} onOpenDataCenter={onOpenDataCenter} onOpenRecognition={openRecognition} dataPreview={dataPreview} dataCenterImpact={dataCenterImpact} canWrite={canWrite} typeNames={typeNames}/>
   :<section className="ontology-model-landing" aria-label="本体列表">
    <header className="model-landing-hero">
     <div className="model-landing-hero-copy"><p className="model-eyebrow">NEO4J · 本体库{activeSnapshot.record?` · ${ontologyDisplayName(activeSnapshot.record.definition.modelId)}`:''}</p><h1>本体列表</h1><p className="model-landing-lead">{activeSnapshot.record?'每个本体是一份独立的业务语义定义，包含自己的属性、语义、关系、动作与数据绑定。列表展示本体库中的对象类型；点开即可编辑，发布时生成本体自己的版本。':'每个对象类型是一份独立的本体，包含自己的属性、语义、关系、动作与数据绑定。列表按类型列出版本；点开即可编辑并发布该类型的新版本。'}</p></div>

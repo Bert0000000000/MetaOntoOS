@@ -43,3 +43,13 @@ test('a candidate without a workbench draft shows an explicit missing-draft stat
  assert.match(dataText(view.tree),/缺少当前模型草稿标识/);
  view.unmount();
 });
+
+test('readable impact labels lead with business meaning and keep raw codes in expandable technical details',async()=>{
+ const view=driver.mount(driver.DataCenterModelImpact,{service:{modelImpact:async()=>impact},modelId,version,candidateDefinition:definition});await view.flush();
+ const text=dataText(view.tree);
+ assert.match(text,/属性被移除/);assert.match(text,/技术详情/);assert.match(text,/property-removed/,'raw code stays available in the technical fold');
+ assert.match(text,/应用动作/);assert.match(text,/映射运行/);assert.match(text,/映射运行数量超过分析上限|映射运行超过/);
+ const details=findDataElement(view.tree,e=>e.type==='details'&&dataText(e).includes('property-removed'));
+ assert.ok(details,'the raw breaking code lives inside a details disclosure');
+ view.unmount();
+});

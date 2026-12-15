@@ -37,13 +37,16 @@ export interface ObjectDirectoryPageProps{
   onOpenVersionsPage?:()=>void;
   /** ADR 0024: the open draft is one object type, so it cannot author a second object. */
   typeLocked?:boolean;
+ /** Published object type display names for external relation endpoints. */
+ typeNames?:Record<string,string>;
 }
 const copy=<T,>(value:T):T=>structuredClone(value);
 
 export function ObjectDirectoryPage(props:ObjectDirectoryPageProps){
- const {model,revision,selectedId,tab,query,readonly,busy,draftCount,onSelect,onTab,onQuery,onCreate,onOpenInbox,onBeginObject,onBeginProperty,onRequestDelete,onCreateRecord,onEditRecord,onDeleteRecord,onOpenDataCenter,dataPreview,modelKey,published,modelVersion,historical=false,onOpenVersionsPage,typeLocked}=props;
+ const {model,revision,selectedId,tab,query,readonly,busy,draftCount,onSelect,onTab,onQuery,onCreate,onOpenInbox,onBeginObject,onBeginProperty,onRequestDelete,onCreateRecord,onEditRecord,onDeleteRecord,onOpenDataCenter,dataPreview,modelKey,published,modelVersion,historical=false,onOpenVersionsPage,typeLocked,typeNames={}}=props;
  const {Button,Input}=useWorkbenchUI();
  const objects=model.working.objects;
+ const objectLabel=(id:string)=>objects.find(object=>object.id===id)?.name||typeNames[id]||id||'未选择对象';
  const createLockTitle=typeLocked?TYPE_MODEL_SINGLE_OBJECT:undefined;
  const deleteLockTitle=typeLocked?TYPE_MODEL_DELETE_LOCKED:undefined;
  const selected=objects.find(object=>object.id===selectedId);
@@ -65,7 +68,7 @@ export function ObjectDirectoryPage(props:ObjectDirectoryPageProps){
  const recordCard=(collection:RecordCollection,record:FormRecord)=><article className="moo-modeling-card" key={String(record.id)}>
   <h4>{recordLabel(record)}</h4>
   <p>{String(record.description||'尚未填写业务说明')}</p>
-  {collection==='relations'&&<p className="moo-object-muted">{objects.find(object=>object.id===record.from)?.name||String(record.from)} → {objects.find(object=>object.id===record.to)?.name||String(record.to)} · {String(record.cardinality||'未定义数量约束')}</p>}
+  {collection==='relations'&&<p className="moo-object-muted">{objectLabel(String(record.from??''))} → {objectLabel(String(record.to??''))} · {String(record.cardinality||'未定义数量约束')}</p>}
   <div className="moo-object-actions"><Button variant="outline" size="sm" disabled={readonly||busy} onClick={()=>onEditRecord(collection,record)}>编辑</Button><Button size="sm" disabled={readonly||busy} onClick={()=>onDeleteRecord(collection,String(record.id),recordLabel(record))}>删除</Button></div>
  </article>;
 
@@ -148,7 +151,7 @@ export function ObjectDirectoryPage(props:ObjectDirectoryPageProps){
   <aside className="moo-object-sidebar">
    <div className="moo-object-sidebar-heading"><h2>本体 <span>{objects.length}</span></h2><Button size="sm" variant="primary" onClick={onCreate} disabled={readonly||busy||typeLocked} title={createLockTitle}>+ 创建</Button></div>
    <div className="moo-object-sidebar-actions" aria-label="本体目录操作">
-    <Button size="sm" variant="outline" onClick={onOpenInbox} disabled={busy}><span className="moo-object-action-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M4 6h16v12H4z"/><path d="M4 8l8 5 8-5"/></svg></span>查看草稿箱 <span className="moo-object-action-count">{draftCount}</span></Button>
+    <Button size="sm" variant="outline" onClick={onOpenInbox} disabled={busy} title="只包含当前浏览器尚未保存的本体创建草稿；已保存到内核的版本草稿请到「本体版本」页查看。"><span className="moo-object-action-icon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M4 6h16v12H4z"/><path d="M4 8l8 5 8-5"/></svg></span>查看草稿箱·未保存创建 <span className="moo-object-action-count">{draftCount}</span></Button>
    </div>
     <div className="moo-object-list-body"><Input placeholder="搜索本体" aria-label="搜索本体" value={query} onChange={event=>onQuery(event.target.value)} /><p className="moo-object-muted">父子组织层级</p><ObjectTree objects={objects} model={model} selectedId={selectedId} query={query} onSelect={onSelect} context={versionContext}/></div>
    <p className="moo-object-sidebar-note">父子归属不继承属性与动作。</p>
