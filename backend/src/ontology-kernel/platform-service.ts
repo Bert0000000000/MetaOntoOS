@@ -77,6 +77,10 @@ export class PlatformKernelService {
    const current=await store.transaction(lease.workspaceId,false,tx=>tx.getModel({modelId,version}));
    if(!current)throw new DomainError('语义内核中没有该模型版本，请先同步。',503,'KERNEL_NOT_READY');
    if(current.status==='published')return {published:true as const,already:true,modelId,version,revision:current.revision,digest:current.digest};
+   if(current.status==='draft'&&isCanonicalTypeModel(current.definition)){
+    const baselineFailure=await this.verifyTypePublishBaseline(lease,store,current);
+    if(baselineFailure)throw new DomainError(baselineFailure==='PUBLISH_BASE_REQUIRED'?'该草稿缺少创建时的生效版本基线，请从当前生效版本重新创建后再发布。':'草稿基于较早的生效版本，请从当前生效版本重新创建后再发布。',409,baselineFailure);
+   }
    const dataConflict=await this.verifyTypePublishData(lease,store,current.definition);
    if(dataConflict)throw new DomainError(dataConflict.message,409,dataConflict.code);
    const result=await kernel.execute(lease,{workspaceId:lease.workspaceId,operationId:'publish-model:'+modelId+':'+version,expectedRevision:current.revision,kind:'publishModel',payload:{modelId,version}});
@@ -320,6 +324,19 @@ export class PlatformKernelService {
    return typePublishDataConflict(active.definition,next,objects,{truncated:page.total>ids.length});
   });
  }
+ /** Compare a canonical type draft with the current active pointer, including stale/missing baselines. */
+ private async verifyTypePublishBaseline(lease:AuthorizationLease,store:InitializableStore,prior:ModelRecord):Promise<'PUBLISH_BASE_REQUIRED'|'PUBLISH_BASE_CONFLICT'|null>{
+  if(prior.status!=='draft'||!isCanonicalTypeModel(prior.definition))return null;
+  return store.transaction(lease.workspaceId,false,async tx=>{
+   const ref=await tx.getActiveModel(prior.definition.modelId);if(!ref)return null;
+   const active=await tx.getModel({modelId:ref.modelId,version:ref.version});
+   if(!active||active.status!=='published'||active.digest!==ref.digest)return null;
+   const baseline=readPublishBase(prior.definition);
+   if(!baseline)return 'PUBLISH_BASE_REQUIRED' as const;
+   if(active.definition.version!==baseline.version||active.revision!==baseline.revision||active.digest!==baseline.digest)return 'PUBLISH_BASE_CONFLICT' as const;
+   return null;
+  });
+ }
  private async rollbackPublication(lease:AuthorizationLease,store:InitializableStore,kernel:OntologyKernelService,before:NonNullable<Awaited<ReturnType<PlatformKernelService['activePublication']>>>,operationId:string):Promise<boolean>{
   try{
    const current=await this.activePublication(lease,store);
@@ -376,12 +393,8 @@ export class PlatformKernelService {
         if(baseline)effectiveInput={...input,payload:withPublishBase(incoming,baseline)};
        }
       }else if(prior?.status==='draft'&&isCanonicalTypeModel(prior.definition)){
-       const active=await readActive();
-       if(active){
-        const baseline=readPublishBase(prior.definition);
-       if(!baseline)return {state:'rejected' as const,operationId:input.operationId,code:'PUBLISH_BASE_REQUIRED'};
-       if(active.version!==baseline.version||active.revision!==baseline.revision||active.digest!==baseline.digest)return {state:'rejected' as const,operationId:input.operationId,code:'PUBLISH_BASE_CONFLICT'};
-       }
+       const baselineFailure=await this.verifyTypePublishBaseline(lease,store,prior);
+       if(baselineFailure)return {state:'rejected' as const,operationId:input.operationId,code:baselineFailure};
       }
       if(input.kind==='publishModel'&&prior?.status==='draft'){
        const conflict=await this.verifyTypePublishData(lease,store,prior.definition);
