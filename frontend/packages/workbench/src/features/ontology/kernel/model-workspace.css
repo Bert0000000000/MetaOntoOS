@@ -325,3 +325,14 @@
  .moo-kernel-workbench .moo-object-tabs button{font-size:12px;padding:8px 0 10px;line-height:1.4;white-space:nowrap;flex:none}
  .moo-kernel-workbench .moo-object-content{padding-left:14px;padding-right:14px}
 }
+
+
+/* Landing cards may have both an active version and a saved user draft. The draft is surfaced as a
+   separate action instead of being collapsed into the active row, so authors can recover their work. */
+.model-object-item{display:flex;flex-direction:column;min-width:0}
+.model-object-draft-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;padding:0 2px;font-size:11.5px;line-height:1.5;color:var(--moo-color-text-secondary,#5c5142)}
+.model-object-draft-row>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.model-object-draft-open{flex:none;min-height:30px;padding:0 10px;border:1px dashed var(--moo-color-accent-line,#c9ac74);border-radius:8px;background:var(--moo-color-surface-soft,#f7f1e6);color:var(--moo-color-accent,#8a6a2f);font:inherit;font-size:11.5px;font-weight:600;cursor:pointer}
+.model-object-draft-open:hover:not(:disabled){border-style:solid;background:var(--moo-color-surface,#fff)}
+.model-object-draft-open:focus-visible{outline:2px solid var(--moo-color-accent-line,#c9ac74);outline-offset:2px}
+.model-object-draft-open:disabled{opacity:.55;cursor:not-allowed}

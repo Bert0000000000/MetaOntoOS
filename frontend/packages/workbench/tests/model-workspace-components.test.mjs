@@ -613,7 +613,7 @@ test('the type-first landing hides internal working copies and uses objectTypeNa
   await view.flush();
   const text=dataText(view.tree);
   assert.match(text,/本页 3 个对象类型/);
-  assert.match(text,/共 3 个（生效 2 个 · 草稿 1 个）/,'the directory summary separates active published types from user drafts');
+  assert.match(text,/共 3 个（生效 2 个 · 含草稿 1 个）/,'the directory summary separates active published types from user drafts');
   assert.match(text,/已隐藏 2 个内部工作副本/);
   assert.match(text,/制造设备台账/);
   assert.match(text,/演示设备台账/);
@@ -849,4 +849,23 @@ test('external relation endpoints use published type names in the relation tab a
  try{assert.match(dataText(unknown.tree),/产品 → ot-anchor-agr · n:1/,'an unknown external id remains visible instead of being hidden or guessed');}finally{unknown.unmount();}
  const graph=driver.mount(driver.DefinitionsPage,{model,typeNames:names,onObject(){}});
  try{const text=dataText(graph.tree);assert.match(text,/产品 → 农业·领域锚点 · n:1/);assert.match(text,/发布归属：产品（起点）/);assert.doesNotMatch(text,/ot-anchor-agr/);}finally{graph.unmount();}
+});
+
+test('a landing card with an active version and a saved draft offers both entry points without hiding the draft',async()=>{
+ const activeDefinition={modelId:'ot-mix-0001',version:'1.0',objectTypes:[{id:'ot-mix-0001',name:'混合类型',properties:[]}],relationTypes:[]};
+ const draftDefinition={...structuredClone(activeDefinition),version:'1.1',objectTypes:[{id:'ot-mix-0001',name:'混合类型',properties:[{id:'draft-field',kind:'string',required:false}]}]};
+ const activeRecord=await record(2,'published',activeDefinition),draftRecord=await record(1,'draft',draftDefinition);
+ const items=[{modelId:'ot-mix-0001',version:'1.0',digest:activeRecord.digest,revision:2,status:'published',active:true,objectTypeId:'ot-mix-0001',objectTypeName:'混合类型'},{modelId:'ot-mix-0001',version:'1.1',digest:draftRecord.digest,revision:1,status:'draft',active:false,objectTypeId:'ot-mix-0001',objectTypeName:'混合类型'}];
+ const api={models:async()=>dir(items),activeModel:async()=>{throw Object.assign(Error('no workspace-wide model'),{status:404});},model:async(_id,version)=>version==='1.1'?draftRecord:activeRecord,checkModel:async()=>null,command:async()=>{throw Error('not used');},operation:async()=>null};
+ const session=new ModelWorkspaceSession(api),view=driver.mount(driver.OntologyModelWorkspace,{service:api,session});
+ try{
+  await view.waitFor(tree=>/打开草稿 1\.1/.test(dataText(tree))&&/共 1 个（生效 1 个 · 含草稿 1 个）/.test(dataText(tree)),{label:'active type with saved draft'});
+  const main=findDataElement(view.tree,e=>e.type==='button'&&e.props.className==='model-object-row');
+  assert.ok(main);assert.match(dataText(main),/当前生效/);
+  assert.match(dataText(view.tree),/已保存草稿 1\.1 · 修订 1/);
+  dataButton(view.tree,'打开草稿 1.1').props.onClick();
+  await view.waitFor(()=>session.snapshot.editor?.key.version==='1.1',{label:'saved draft opened directly'});
+  assert.equal(session.snapshot.editor.saved.status,'draft');
+
+ }finally{view.unmount();session.dispose();}
 });

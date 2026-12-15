@@ -43,6 +43,8 @@ export function splitInternalVersions<T extends { version?: unknown }>(items: T[
 export interface TypeDirectoryRow{
  modelId:string;version:string;revision:number;status:'draft'|'published';active:boolean;
  objectTypeId?:string;objectTypeName?:string;
+ /** Newest saved user draft when a published row is the primary (active) entry for this type. */
+ draftVersion?:string;draftRevision?:number;
 }
 
 /** Legacy workspace containers are storage identities, never user-visible object types. */
@@ -57,15 +59,21 @@ const isInternalWorkspaceContainer=(item:ModelDirectoryItem):boolean=>
 export function typeDirectoryRows(items: readonly ModelDirectoryItem[]): {rows:TypeDirectoryRow[];hiddenInternal:number} {
  let hiddenInternal=0;
  const byModel=new Map<string,ModelDirectoryItem>();
+ const draftByModel=new Map<string,ModelDirectoryItem>();
  const rank=(item:ModelDirectoryItem)=> (item.status==='published'?4:0)+(item.active?2:0);
  for(const item of items){
   if(isInternalWorkingCopy(item)||isInternalWorkspaceContainer(item)){hiddenInternal++;continue;}
+  if(item.status==='draft'){const existing=draftByModel.get(item.modelId);if(!existing||item.revision>existing.revision)draftByModel.set(item.modelId,item);}
   const current=byModel.get(item.modelId);
   if(!current||rank(item)>rank(current))byModel.set(item.modelId,item);
  }
- const rows=[...byModel.values()].map((item):TypeDirectoryRow=>({modelId:item.modelId,version:item.version,revision:item.revision,status:item.status,active:item.active,
-  ...(typeof item.objectTypeId==='string'&&item.objectTypeId.trim()?{objectTypeId:item.objectTypeId}:{}),
-  ...(typeof item.objectTypeName==='string'&&item.objectTypeName.trim()?{objectTypeName:item.objectTypeName.trim()}:{})}))
+ const rows=[...byModel.values()].map((item):TypeDirectoryRow=>{
+  const draft=item.status==='published'?draftByModel.get(item.modelId):undefined;
+  return {modelId:item.modelId,version:item.version,revision:item.revision,status:item.status,active:item.active,
+   ...(typeof item.objectTypeId==='string'&&item.objectTypeId.trim()?{objectTypeId:item.objectTypeId}:{}),
+   ...(typeof item.objectTypeName==='string'&&item.objectTypeName.trim()?{objectTypeName:item.objectTypeName.trim()}:{}),
+   ...(draft?{draftVersion:draft.version,draftRevision:draft.revision}:{})};
+ })
   .sort((left,right)=>left.modelId.localeCompare(right.modelId,'zh-CN'));
  return {rows,hiddenInternal};
 }

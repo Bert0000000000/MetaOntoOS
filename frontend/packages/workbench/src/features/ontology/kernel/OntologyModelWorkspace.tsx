@@ -178,7 +178,7 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
   const hiddenInternal=currentListing?.listing?.hiddenInternal??0;
   const totalTypes=currentListing?.listing?.rows.length??0;
   const activeTypeCount=typeRows.filter(row=>row.status==='published'&&row.active).length;
-  const draftTypeCount=typeRows.filter(row=>row.status==='draft').length;
+  const draftTypeCount=typeRows.filter(row=>row.status==='draft'||Boolean(row.draftVersion)).length;
   const typeTotalPages=currentListing?.listing?.totalPages??1;
   const clampedTypePage=Math.min(Math.max(1,typePage),typeTotalPages);
  const visibleTypeRows=typeRows.slice((clampedTypePage-1)*TYPE_DIRECTORY_PAGE_SIZE,clampedTypePage*TYPE_DIRECTORY_PAGE_SIZE);
@@ -204,13 +204,13 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
       {!currentListing?.error&&session.snapshot.directoryError&&<p role="alert" className="model-error">{session.snapshot.directoryError}<button type="button" onClick={reloadTypeListing}>重新读取</button></p>}
       {currentListing?.listing
        ?<>
-        <p className="moo-object-muted" role="status">本页 {visibleTypeRows.length} 个对象类型 · 共 {totalTypes} 个{totalTypes>0?`（生效 ${activeTypeCount} 个${draftTypeCount>0?` · 草稿 ${draftTypeCount} 个`:''}）`:''}{hiddenInternal>0?` · 已隐藏 ${hiddenInternal} 个内部工作副本`:''}</p>
+        <p className="moo-object-muted" role="status">本页 {visibleTypeRows.length} 个对象类型 · 共 {totalTypes} 个{totalTypes>0?`（生效 ${activeTypeCount} 个${draftTypeCount>0?` · 含草稿 ${draftTypeCount} 个`:''}）`:''}{hiddenInternal>0?` · 已隐藏 ${hiddenInternal} 个内部工作副本`:''}</p>
         {visibleTypeRows.length?<ul className="model-object-list" aria-label="可管理的对象类型">{visibleTypeRows.map(row=>{
          const displayName=row.objectTypeName||objectTypeDisplayName(row.modelId),stateLabel=row.status==='published'?(row.active?'当前生效':'已发布'):'草稿';
-         return <li key={row.modelId}><button type="button" className="model-object-row" title={`${displayName}（${row.modelId}）`} disabled={!!session.snapshot.pending} onClick={()=>void session.open({modelId:row.modelId,version:row.version})}>
+         return <li key={row.modelId} className="model-object-item"><button type="button" className="model-object-row" title={`${displayName}（${row.modelId}）`} disabled={!!session.snapshot.pending} onClick={()=>void session.open({modelId:row.modelId,version:row.version})}>
           <span className="model-object-name">{displayName}</span>
           <span className="model-object-meta"><span>{stateLabel}</span><span>版本 {row.version} · 内核修订 {row.revision}</span>{displayName!==row.modelId&&<code title="对象类型标识">{row.modelId}</code>}</span>
-         </button></li>;
+         </button>{row.draftVersion&&<div className="model-object-draft-row"><span>已保存草稿 {row.draftVersion} · 修订 {row.draftRevision??0}</span><button type="button" className="model-object-draft-open" disabled={!!session.snapshot.pending} onClick={()=>void session.open({modelId:row.modelId,version:row.draftVersion as string})}>打开草稿 {row.draftVersion}</button></div>}</li>;
         })}</ul>:<p role="status">{hiddenInternal>0?'目录中只有内部工作副本，已隐藏；请刷新或检查内核目录。':'目录中没有对象类型。'}</p>}
         {typeTotalPages>1&&<div className="model-type-pager"><button type="button" disabled={currentListing.busy||clampedTypePage<=1} onClick={()=>setTypePage(Math.max(1,clampedTypePage-1))}>上一页</button><span>第 {clampedTypePage} / {typeTotalPages} 页</span><button type="button" disabled={currentListing.busy||clampedTypePage>=typeTotalPages} onClick={()=>setTypePage(Math.min(typeTotalPages,clampedTypePage+1))}>下一页</button></div>}
         </>
