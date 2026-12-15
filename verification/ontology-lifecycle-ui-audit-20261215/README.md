@@ -79,3 +79,8 @@
 
 - 本地真实浏览器打开 `ot-agr-0010` 图谱：节点文字为「农业·农场 0010」不再截断；副标题为「显示 1 / 共 1 个对象类型 · 0 条关系」；关系卡仍显示业务端点「农业·领域锚点」，无 `ot-anchor-agr`。
 - 回归：`node --test frontend/packages/workbench/tests/ontology-graph-labels.test.mjs`；前端全量 853/853；工作台 typecheck。登记 `docs/quality/recurrence-register.md` UI-GRAPH-01；未发布生产。
+
+## 单对象桌面侧栏收敛（提交 032f007e，实拍待补）
+
+- 草稿箱入口移至工作台 header；`data-single-object="true"` 的桌面 workspace 隐藏 230px 对象树并改单列，定义区预期吃回该宽度；多对象 legacy 保留树。组件回归通过，前端全量 854/854、typecheck。
+- 本地 `dev:restart` 构建成功，但个人运行时启动页 3+ 分钟未就绪，真实浏览器宽度测量/截图未完成；不能把此项写成已实拍验证。登记 `docs/quality/recurrence-register.md` UI-SIDEBAR-01。

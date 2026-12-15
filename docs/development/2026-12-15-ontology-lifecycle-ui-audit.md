@@ -4,7 +4,7 @@
 
 - 这次不是再拿线上 9 个类型或单测代替真实使用。我们在本地固定实例 `http://127.0.0.1:3103` 上用真实 Chrome 打开实际页面，并用独立审视 Agent 交叉检查代码、组件和窄屏。
 - **上一轮“核心生命周期可用、条件放行”的结论说得过满。** 创建→编辑→校验→发布的 happy path 是通的，但“版本历史、数据摘要、草稿恢复/丢弃、退役、回滚、并发发布、跨类型关系”等生命周期闭环仍有多处缺失或风险，**全生命周期还不具备生产放行条件**。
-- 初轮先修了 6 处已实证问题（3 处生命周期/数据可见性、3 处 UI 样式与遮挡）；随后在目标续做轮又追加 3 项 P0 防线（F-07~F-09，见 §1.1），并完成三项 P1 可靠性/一致性修复（F-10 见 §1.2；F-11 发布基线见 §1.3；F-12 识别提升重试/标记持久化见 §1.4），修复了窄屏工作台页签/导航的可用性（F-13，见 §1.5），统一了关系端点/影响摘要/草稿入口的业务语言（F-14，见 §1.6），让已保存内核草稿在类型列表可见可直达（F-15，见 §1.7），封堵对象/关系跨类型 ID 静默改写（F-16，见 §1.8），为类型发布加数据兼容前置守卫（F-17，见 §1.9），补齐直发发布端点的基线检查（F-18，见 §1.10），并修复本体图谱节点名截断/计数口径（F-19，见 §1.11），均只在本地固定实例验证，**没有发布到线上**。
+- 初轮先修了 6 处已实证问题（3 处生命周期/数据可见性、3 处 UI 样式与遮挡）；随后在目标续做轮又追加 3 项 P0 防线（F-07~F-09，见 §1.1），并完成三项 P1 可靠性/一致性修复（F-10 见 §1.2；F-11 发布基线见 §1.3；F-12 识别提升重试/标记持久化见 §1.4），修复了窄屏工作台页签/导航的可用性（F-13，见 §1.5），统一了关系端点/影响摘要/草稿入口的业务语言（F-14，见 §1.6），让已保存内核草稿在类型列表可见可直达（F-15，见 §1.7），封堵对象/关系跨类型 ID 静默改写（F-16，见 §1.8），为类型发布加数据兼容前置守卫（F-17，见 §1.9），补齐直发发布端点的基线检查（F-18，见 §1.10），修复本体图谱节点名截断/计数口径（F-19，见 §1.11），并对 U-05 做单对象桌面侧栏收敛（F-20，见 §1.12），均只在本地固定实例验证，**没有发布到线上**。
 - 仍然需要修改的功能按优先级分三组：**P0 数据完整性与发布权威（6 项）**、**P1 生命周期闭环（8 项）**、**UI 剩余问题（5 项）**。详见 §3–§5。
 
 ### 本地实测规模与环境
@@ -134,6 +134,16 @@
 - **U-02 关系计数口径澄清**：图谱标题副文案由「1 / 1 类 · 0 关系」改为 **「显示 1 / 共 1 个对象类型 · 0 条关系」**，明确这是“对象类型数 / 关系实例数”，不再和右侧「关系定义 1」读成矛盾。
 - **回归**：新增 `ontology-graph-labels.test.mjs` 2 条（10 字完整、14 字截断、计数文案）；真实浏览器证据 [p1-graph-label-local.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-graph-label-local.json>)、[screens/16](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/16-graph-full-label-after.png>)；前端全量 **853/853**，工作台 typecheck 通过。U-02 的节点名/端点/计数三项已完成，桌面三栏密度 U-05 仍未处理。
 
+### 1.12 续做：单对象类型桌面侧栏收敛（提交 `032f007e`，组件回归通过；真实浏览器探测受运行时启动阻塞）
+
+- **U-05 部分改善**：canonical 类型模型只有 1 个对象，但桌面仍渲染 230px 宽的对象树/搜索侧栏。现在：
+  - “查看草稿箱·未保存创建 N”从对象侧栏移到工作台 header 操作区，任何业务页面都可达；
+  - `ObjectDirectoryPage` 不再接收 `draftCount/onOpenInbox`（inbox 由编辑器统一拥有）；
+  - `@media(min-width:701px)` 下 `data-single-object="true"` 的 workspace 隐藏对象侧栏并改为单列 `grid-template-columns:minmax(0,1fr)`，定义区可吃回约 230px 宽度；
+  - 多对象 legacy 模型仍显示对象树。
+- **回归**：新增组件断言“draft inbox 位于 `moo-workbench-heading` 操作区”；全量前端 **854/854** 通过、workbench typecheck 通过。
+- **未完成实拍**：本地 `dev:restart` 构建成功（`runningRevision=032f007e`），但个人运行时启动页在 3+ 分钟内持续显示“正在启动”，浏览器无法进入工作台，因此本项**没有像前几项一样的桌面实拍/宽度测量**。这属于本地运行时启动环境问题，不是 UI 代码异常；下次运行时就绪后需补拍“侧栏消失、定义区变宽、header 草稿箱可打开”的证据。U-05 的桌面三栏密度因此只能标注为部分改善，不能写完整关闭。
+
 ### 本轮测试结果
 
 - `npm run typecheck --prefix backend`、`npm run typecheck --prefix integrations/dsh-workbench`、`npm run typecheck --prefix frontend/packages/workbench`：均通过。
@@ -189,6 +199,8 @@
 
 > **状态更新（`370a4f0a`，详见 §1.5）**：U-01 的关键窄屏问题已修——顶部栏换行不重叠、业务导航换行在 390px 内、9 个页签两行全部可见可点、单对象类型隐藏冗余对象树；桌面不变。首屏仍需向下滚动才看到页签，深度压缩属于后续版式优化。
 
+> **状态更新（`032f007e`，详见 §1.12）**：U-05 单对象桌面侧栏收敛已落地（header 草稿箱、隐藏单对象树、定义区单列），组件全量通过；本地真实浏览器实拍因个人运行时启动页阻塞未完成，U-05 仍不能完整关闭。
+>
 > **状态更新（`f50c0b7c`，详见 §1.11）**：U-02 的节点名截断、外部端点技术 ID、关系计数口径三项已修；U-05 桌面三栏密度仍未处理。
 >
 > **状态更新（`c605ff70`，详见 §1.7）**：L-07 前半段已修——类型列表显示已保存内核草稿并提供「打开草稿」直达；摘要覆盖 active+draft；草稿丢弃/删除/多草稿审计仍未实现。
@@ -239,6 +251,7 @@
 - UI 问题 U-01~U-05 来自真实页面与独立 UI 审查；F-06 采用的预留视角机制依赖宿主 CSS 变量 `--metaontoos-composer-clearance`，升级官方 DSH 后需要回归该变量仍存在且语义一致。
 - 本地固定实例当前仍运行在 `http://127.0.0.1:3103`（Docker Desktop 于本次复验启动）；本轮仅改代码、文档与验证证据，未修改生产数据。P0 探针均为应被拒绝的公开命令，已核对类型修订/digest 未变、探针自动版本不存在。发布基线 E2E 探针在**本地**创建了一次性类型 `ot-p3-baseline-probe-20261215`（active 1.2 + 草稿 1.1 留存；生产无此数据）。
 - 追加提交：`33ef65ed` `fix(ontology): protect publication with persisted draft baseline`；[p1-publish-baseline-local-api.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-publish-baseline-local-api.json>)。
+- 追加提交与证据：`032f007e` `fix(workbench): reclaim the redundant sidebar for single-object type models`；组件回归 `node --test frontend/packages/workbench/tests/model-workspace-editor.test.mjs`（真实浏览器实拍待运行时启动完成）。
 - 追加提交与证据：`f50c0b7c` `fix(workbench): show ordinary object names in full on the ontology graph`；[p1-graph-label-local.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-graph-label-local.json>)、[screens/16](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/16-graph-full-label-after.png>)。
 - 追加提交与证据：`e3963d1a` `fix(kernel): block relation type removal while instances still exist`；回归 `npx tsx --test backend/tests/ontology-type-publish-guard.test.ts backend/tests/ontology-kernel-platform-service.test.ts`（23/23）。
 - 追加提交与证据：`92b34d32` `fix(kernel): enforce type publish baseline on direct publish endpoint`；回归 `npx tsx --test backend/tests/ontology-kernel-platform-service.test.ts`。

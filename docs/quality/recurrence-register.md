@@ -37,6 +37,8 @@
 
 | UI-GRAPH-01 | P1 UI 可读性 | 本体图谱将所有 >9 字符对象名截成 8 字+省略号，正常十字业务名「农业·农场 0010」也显示为「农业·农场 00…」；副标题「1 / 1 类 · 0 关系」与关系定义数读成矛盾 | 节点标题硬编码 `slice(0,8)`；计数文案混用类型/关系量词 | 已修复（本地 main，f50c0b7c）：`schemaNodeTitle` 允许 ≤13 字完整显示，仅超长才截断；副标题改为「显示 N / 共 M 个对象类型 · K 条关系」；保留完整 title/aria | `node --test frontend/packages/workbench/tests/ontology-graph-labels.test.mjs` | Lead | 已修复待生产验证 | 2026-12-15 |
 
+| UI-SIDEBAR-01 | P1 UI 密度 | 单对象 canonical 类型仍渲染 230px 对象树/搜索侧栏，定义区被压缩；草稿箱入口只存在于该侧栏 | 单类型模型仍沿用多对象三栏布局；draft inbox 归属 ObjectDirectoryPage | 已改（本地 main，032f007e）：草稿箱移至工作台 header；≤1 对象时桌面隐藏对象树并改单列网格，多对象仍保留；组件回归通过。真实浏览器实拍因个人运行时启动阻塞待补 | `node --test frontend/packages/workbench/tests/model-workspace-editor.test.mjs` | Lead | 已修复待生产验证 | 2026-12-16 |
+
 ## 每轮验收必须复跑的回归集
 
 ```bash
