@@ -22,3 +22,9 @@
 - `p0-guards-local-api.json`：真实本地账号调用公开 commands 的只读式拒绝探针——`saveModel(auto-kf-probe)`、`publishModel(auto-kf-probe)`、`activateModel(auto-probe)` 均返回 rejected / `RESERVED_INTERNAL_VERSION`；对 `ot-agr-0010@1.1` 发送非自身形状 saveModel 返回 rejected / `TYPE_MODEL_IDENTITY_LOCKED`；探针前后该类型 revision=2、digest 不变，探针自动版本仍为 404（无写库副作用）。
 - 追加回归：前端 841/841；后端 `ontology-lifecycle-public-guard.test.ts` 4/4（含 PlatformKernelService 内存内核集成：规范保存/发布成功、规范类型不能被外部对象保存替换、auto save/publish/activate 被拒且不产生记录/不动 active）；`npm run test:ontology-kernel-platform` 138/138；backend/workbench/host typecheck 与 frontend 构建通过。
 - 本地边界：只修正普通账号公开命令与前端路径；受信 InternalModelWriter 仍可创建 `auto-*` 草稿；全局 validation/service 类型血缘根治、内部副本只读 UI、历史异常草稿迁移与幂等提升（L-11）仍待后续。
+
+## P1 可靠性追加证据（提交 91f1ffbc）
+
+- `p1-definite-rejection-local-probe.json`：通过真实前端 HTTP 客户端模块访问本地固定实例，未带会话调用公开 `/commands` 收到真实 HTTP 401，客户端返回 rejected / UNAUTHORIZED；将 fetch 模拟为 ECONNREFUSED 时保持 unknown / reconciliationRequired:true。两次探针均无数据写入。
+- 回归：前端全量 843/843；新增结构化 4xx 确定拒绝与 408/425/5xx/非 JSON/网络异常保持 unknown 的 HTTP 客户端测试，以及 HTTP 403 确定拒绝后 WorkbenchSession 清除 pending、保留未保存输入、按钮恢复可操作、提示“服务已明确拒绝此操作，输入已保留”的组件回归。
+- 边界：仅本地验证，未发布生产。

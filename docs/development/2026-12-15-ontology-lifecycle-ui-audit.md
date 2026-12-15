@@ -4,7 +4,7 @@
 
 - 这次不是再拿线上 9 个类型或单测代替真实使用。我们在本地固定实例 `http://127.0.0.1:3103` 上用真实 Chrome 打开实际页面，并用独立审视 Agent 交叉检查代码、组件和窄屏。
 - **上一轮“核心生命周期可用、条件放行”的结论说得过满。** 创建→编辑→校验→发布的 happy path 是通的，但“版本历史、数据摘要、草稿恢复/丢弃、退役、回滚、并发发布、跨类型关系”等生命周期闭环仍有多处缺失或风险，**全生命周期还不具备生产放行条件**。
-- 初轮先修了 6 处已实证问题（3 处生命周期/数据可见性、3 处 UI 样式与遮挡）；随后在目标续做轮又追加 3 项 P0 防线（F-07~F-09，见 §1.1），均只在本地固定实例验证，**没有发布到线上**。
+- 初轮先修了 6 处已实证问题（3 处生命周期/数据可见性、3 处 UI 样式与遮挡）；随后在目标续做轮又追加 3 项 P0 防线（F-07~F-09，见 §1.1），并完成一项 P1 可靠性修复（F-10，见 §1.2），均只在本地固定实例验证，**没有发布到线上**。
 - 仍然需要修改的功能按优先级分三组：**P0 数据完整性与发布权威（6 项）**、**P1 生命周期闭环（8 项）**、**UI 剩余问题（5 项）**。详见 §3–§5。
 
 ### 本地实测规模与环境
@@ -37,6 +37,14 @@
 - **F-09 既有规范类型不能在公开保存中被换成非自身对象形状**：`public-model-guard.ts` 在公开 `saveModel` 发现该 `(modelId,version)` 既有定义是规范类型模型（唯一对象 `id===modelId`）而新定义不是时，返回 `TYPE_MODEL_IDENTITY_LOCKED`，阻断“删除唯一对象后换成 `object-*` 再保存”的链路。旧多对象 legacy library 与旧单对象工作区（如 `publishObjectRelease` 数据守卫夹具）仍保持兼容，内核平台 138/138 无回归。**边界**：该守卫不替代全局 validation/service 层彻底根治；直接受信的内部内核写入、历史异常草稿迁移、内部副本只读 UI 仍需后续处理。普通前端路径与公开命令路径已阻断。
 - **本地真实 API 探针**（[p0-guards-local-api.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p0-guards-local-api.json>)；基于 `4c5a8de1` + 已提交为 `a29ff3e9` 的工作树重建本地实例）：真实本地账号 POST 公开 commands：`saveModel(auto-kf-probe)`、`publishModel(auto-kf-probe)`、`activateModel(auto-probe)` 均返回 `state:'rejected', code:'RESERVED_INTERNAL_VERSION'`；对已发布 `ot-agr-0010@1.1` 发送非自身对象形状 `saveModel`（expectedRevision=0）返回 `rejected + TYPE_MODEL_IDENTITY_LOCKED`；探针后 `ot-agr-0010@1.1` 的 revision=2、digest `20383d…`、status=published 完全不变，探针 auto 版本 GET 404。**四个探针均无写库副作用**，不构成破坏性测试。
 - **追加回归**：前端全量 **841/841**（新增 delete-lock、reserved-prefix 两条组件/会话回归）；后端新增 `ontology-lifecycle-public-guard.test.ts` **4/4**（3 条纯策略边界 + 1 条 PlatformKernelService 内存内核集成：规范保存/发布成功、外部对象保存被拒且 revision 不增加、auto 的 save/publish/activate 被拒且无记录/active 不动）；`npm run test:ontology-kernel-platform` **138/138**；backend/workbench/host typecheck 通过；frontend 构建通过。
+
+### 1.2 续做：P1 命令已知拒绝解除 pending 死锁（提交 `91f1ffbc`，本地验证）
+
+- **F-10 明确 4xx 不再被吞成 unknown**：`http-ontology-kernel-service.command` 之前对所有 `request()` 异常一律返回 `unknown`，连宿主/后端结构化 JSON 的 401/403/422 等也变成“提交结果尚未确认”，导致 `ModelWorkspaceSession` 的 pending 永远无法核对解除。现在带数字 `status` + 合法 `code` 的确定客户端拒绝（状态码 400/401/403/404/405/409/411/413/414/415/422/429）返回 `{state:'rejected',operationId,code}`；无 code 的结构化 4xx 使用 `MODEL_API_UNAVAILABLE`。 
+- **仍保持未知的情况**：网络异常、非 JSON/损坏的 2xx、非结构化 HTML 网关拒绝、`408/425`、5xx（500/502/503/504）继续返回 `unknown`，避免把“可能已提交但回执丢失”的情况误报为失败。
+- **会话行为**：确定 rejected 走既有 `acceptResult` 分支清除 `pending`、显示具体错误并保留未保存输入，`保存草稿` 恢复可继续操作，不再出现永久“提交结果尚未确认”。新增组件回归验证 HTTP 403 → 解除 pending、未保存对象名保留、按钮恢复 enabled、提示“服务已明确拒绝此操作，输入已保留”。 
+- **真实本地探针**（[p1-definite-rejection-local-probe.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-definite-rejection-local-probe.json>)，通过真实前端 HTTP 客户端模块访问本地固定实例）：未带会话调用公开 `/commands` 真实收到 **HTTP 401**，客户端结果 **`rejected / UNAUTHORIZED`**；把 fetch 模拟为 `ECONNREFUSED` 时客户端保持 **`unknown / reconciliationRequired:true`**。两次探针均未写入数据。 
+- **测试**：前端全量 **843/843**；新增/更新 HTTP 客户端测试覆盖 12 个确定 4xx 状态码、6 个不确定状态码、非 JSON 403 保持 unknown、无 code 403 映射 `MODEL_API_UNAVAILABLE`；`frontend/packages/workbench` typecheck 与前端构建通过。
 
 ### 本轮测试结果
 
@@ -85,6 +93,8 @@
 | L-13 | **类型版本读取口径不统一**。`platform-service.ts` 的 `page` 对类型模型跨版本列实例后仅把 `item.model` 改成请求版本，不按请求类型版本裁剪 `values`（1.0 删除字段后 1.1 页仍返回旧字段）；`paths` 只筛 `relation.model.version===q.version`，1.0 创建关系在 1.1 路径查询丢失；`ObjectRecord/SourceRef` 无 `typeVersion` 写时溯源；`maxRelationsPerObject` 只统计相同写时模型版本。 | 升版后数据面/表/路径对同一事实的字段、关系与基数口径不一致，且无法判断对象按哪版类型写入。建议统一“按 typeId 读取 + 按请求类型版本投影”，保留不可覆盖的 `writtenTypeVersion` 溯源，page/table/detail/paths/基数统一按类型跨版本计算。 |
 | L-14 | **ADR 0024 旧层级仍可从产品 API 使用**。`publishObjectRelease` 仍在宿主白名单与内核命令集中执行，会合成 `snapshot-*` 整模型版本并移动 active；`OntologyModelWorkspace` 仍读工作区 `activeModel()`，若非空就渲染旧整库 `ObjectTypeDirectory` 与旧“整库发布批次”视图、创建入口也回到旧模型。旧 `ObjectTypeDirectory`/整库发布批次模型视图与单类型叙述冲突。 | 旧客户端或脚本仍可能制造整库 snapshot 版本；遗留 workspace active 指针出现时落地页绕过新类型列表。建议在宿主/内核命令层关闭或限制旧 `publishObjectRelease` 为仅迁移运维工具，移除 workspace-active 落地分支与旧视图，统一只读类型目录，并补普通用户命令无法再生成整库 snapshot 的契约测试。 |
 
+> **状态更新（`91f1ffbc`，详见 §1.2）**：L-12 已修——带 status/code 的确定 4xx 命令拒绝返回 rejected 并解除 pending，保留未保存输入；网络/超时/网关非结构化失败与 5xx 仍保持 unknown。
+
 ---
 
 ## 5. 仍存在的 UI 问题（本轮未改动或只做部分缓解）
@@ -128,4 +138,5 @@
 - L-01~L-14 中多数由独立代码审查与纯函数/内存内核验证得出，在真实本地库上未执行破坏性写入（例如故意覆盖另一类型对象、回滚 active 指针、删除唯一对象等）；它们是代码级待修项，不应写成“线上已发生事故”。
 - UI 问题 U-01~U-05 来自真实页面与独立 UI 审查；F-06 采用的预留视角机制依赖宿主 CSS 变量 `--metaontoos-composer-clearance`，升级官方 DSH 后需要回归该变量仍存在且语义一致。
 - 本地固定实例当前仍运行在 `http://127.0.0.1:3103`（Docker Desktop 于本次复验启动）；本轮仅改代码、文档与验证证据，未修改生产数据。P0 探针均为应被拒绝的公开命令，已核对类型修订/digest 未变、探针自动版本不存在。
+- 追加提交与证据：`91f1ffbc` `fix(workbench): unlock editor on definitive HTTP command refusals`；[p1-definite-rejection-local-probe.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-definite-rejection-local-probe.json>)。
 - 追加提交与证据：`a29ff3e9` `fix(ontology): lock sole type object and reserve internal version channel`；[p0-guards-local-api.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p0-guards-local-api.json>)、[p0-delete-lock-local-ui.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p0-delete-lock-local-ui.json>)、[screens/07](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/07-saved-draft-delete-locked.png>)。

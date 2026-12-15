@@ -1,0 +1,26 @@
+{
+  "origin": "http://127.0.0.1:3103",
+  "recordedAt": "2026-12-15T14:00:32.497Z",
+  "unauthenticatedLocalResponse": [
+    {
+      "url": "/metaontoos-platform/ontology-kernel-api/commands",
+      "status": 401
+    }
+  ],
+  "clientResultOnReal401": {
+    "state": "rejected",
+    "operationId": "p1-auth-reject-probe",
+    "code": "UNAUTHORIZED"
+  },
+  "offlineClientResult": {
+    "state": "unknown",
+    "operationId": "p1-offline-probe",
+    "reconciliationRequired": true
+  },
+  "assertions": {
+    "realLocal401BecameRejected": true,
+    "networkFailureStaysUnknown": true
+  },
+  "ok": true,
+  "fixCommit": "91f1ffbc"
+}
