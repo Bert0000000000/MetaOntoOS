@@ -72,3 +72,5 @@
 
 - `publishModelVersion` 直接端点对 canonical 类型草稿补齐 `publishBase` 检查：缺基线 409 `PUBLISH_BASE_REQUIRED`，基线 version/revision/digest 不匹配 409 `PUBLISH_BASE_CONFLICT`；与公开 `command(publishModel)` 共用 `verifyTypePublishBaseline`。
 - 回归：平台服务文件 19/19，定向（含 type publish guard 纯函数）22/22，内核平台套件 141/141，backend typecheck 通过；登记 `docs/quality/recurrence-register.md` LIFE-03。未发布生产。
+
+- 追加：同一守卫也扫描关系实例，删除仍有关联的关系类型返回 `PUBLISH_RELATION_TYPE_IN_USE`（提交 e3963d1a）；定向测试 23/23、内核平台 141/141。

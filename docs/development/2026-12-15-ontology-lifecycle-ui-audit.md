@@ -114,9 +114,9 @@
   - 扫描超过 5,000 条实例上限时返回 `PUBLISH_DATA_SCAN_TRUNCATED`，不把“没扫完”当“没有数据”。
   - 两个入口都加守卫：公开 `command(publishModel)` 与 `publishModelVersion()` 直发端点；后者此前绕过所有命令 guard。非 canonical/legacy 模型保持旧行为，避免误伤历史容器。
   - 前端 `model-messages.ts` 为三个新码提供中文可操作说明（先迁移/退役、保留只读字段、缩小扫描范围）。
-- **验证**：新增纯函数测试 3 条（属性删除、类型删除、扫描截断）和平台服务直发端点回归 1 条；`ontology-kernel-platform-service.test.ts` + 纯函数测试 **21/21**，内核平台套件 **140/140**，backend/workbench typecheck 通过。
+- **验证**：新增纯函数测试 4 条（属性删除、对象类型删除、关系类型删除、扫描截断）和平台服务直发端点回归 1 条；`ontology-kernel-platform-service.test.ts` + 纯函数测试 **21/21**，内核平台套件 **140/140**，backend/workbench typecheck 通过。
   - 回归命令：`npx tsx --test backend/tests/ontology-type-publish-guard.test.ts backend/tests/ontology-kernel-platform-service.test.ts`。
-- **仍然保留的边界**：本守卫只覆盖**本类型已有对象实例的字段/类型删除**；关系类型删除、映射运行、应用动作、数据服务 pin、breaking 消费方迁移仍未在发布事务中硬阻断，影响摘要仍只是提示性展示。不自动迁移数据，也没有“确认风险后发布”的审计确认流程；非 canonical/legacy 模型不扫描；扫描上限 5,000 实例。完整 L-06 仍需按类型接入数据中心影响分析与迁移确认。回归登记见 `docs/quality/recurrence-register.md` LIFE-06。
+- **仍然保留的边界**：本守卫只覆盖**本类型已有对象实例的字段/类型删除**；对象/关系实例的删除已覆盖；映射运行、应用动作、数据服务 pin、breaking 消费方迁移仍未在发布事务中硬阻断，影响摘要仍只是提示性展示。不自动迁移数据，也没有“确认风险后发布”的审计确认流程；非 canonical/legacy 模型不扫描；扫描上限 5,000 实例。完整 L-06 仍需按类型接入数据中心影响分析与迁移确认。回归登记见 `docs/quality/recurrence-register.md` LIFE-06。
 
 ### 1.10 续做：直发发布端点补齐草稿基线（提交 `92b34d32`，平台服务单测验证）
 
@@ -230,6 +230,7 @@
 - UI 问题 U-01~U-05 来自真实页面与独立 UI 审查；F-06 采用的预留视角机制依赖宿主 CSS 变量 `--metaontoos-composer-clearance`，升级官方 DSH 后需要回归该变量仍存在且语义一致。
 - 本地固定实例当前仍运行在 `http://127.0.0.1:3103`（Docker Desktop 于本次复验启动）；本轮仅改代码、文档与验证证据，未修改生产数据。P0 探针均为应被拒绝的公开命令，已核对类型修订/digest 未变、探针自动版本不存在。发布基线 E2E 探针在**本地**创建了一次性类型 `ot-p3-baseline-probe-20261215`（active 1.2 + 草稿 1.1 留存；生产无此数据）。
 - 追加提交：`33ef65ed` `fix(ontology): protect publication with persisted draft baseline`；[p1-publish-baseline-local-api.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-publish-baseline-local-api.json>)。
+- 追加提交与证据：`e3963d1a` `fix(kernel): block relation type removal while instances still exist`；回归 `npx tsx --test backend/tests/ontology-type-publish-guard.test.ts backend/tests/ontology-kernel-platform-service.test.ts`（23/23）。
 - 追加提交与证据：`92b34d32` `fix(kernel): enforce type publish baseline on direct publish endpoint`；回归 `npx tsx --test backend/tests/ontology-kernel-platform-service.test.ts`。
 - 追加提交与证据：`7622b123` `fix(kernel): block type publication that would orphan existing instance data`；回归 `npx tsx --test backend/tests/ontology-type-publish-guard.test.ts backend/tests/ontology-kernel-platform-service.test.ts`。
 - 追加提交与证据：`fbb794b4` `fix(kernel): reject silent object and relation type switches on id reuse`；回归 `npx tsx --test backend/tests/ontology-kernel-service.test.ts`。
