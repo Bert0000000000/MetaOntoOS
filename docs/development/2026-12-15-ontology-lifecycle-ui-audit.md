@@ -4,7 +4,7 @@
 
 - 这次不是再拿线上 9 个类型或单测代替真实使用。我们在本地固定实例 `http://127.0.0.1:3103` 上用真实 Chrome 打开实际页面，并用独立审视 Agent 交叉检查代码、组件和窄屏。
 - **上一轮“核心生命周期可用、条件放行”的结论说得过满。** 创建→编辑→校验→发布的 happy path 是通的，但“版本历史、数据摘要、草稿恢复/丢弃、退役、回滚、并发发布、跨类型关系”等生命周期闭环仍有多处缺失或风险，**全生命周期还不具备生产放行条件**。
-- 初轮先修了 6 处已实证问题（3 处生命周期/数据可见性、3 处 UI 样式与遮挡）；随后在目标续做轮又追加 3 项 P0 防线（F-07~F-09，见 §1.1），并完成三项 P1 可靠性/一致性修复（F-10 见 §1.2；F-11 发布基线见 §1.3；F-12 识别提升重试/标记持久化见 §1.4），修复了窄屏工作台页签/导航的可用性（F-13，见 §1.5），并统一了关系端点/影响摘要/草稿入口的业务语言（F-14，见 §1.6），均只在本地固定实例验证，**没有发布到线上**。
+- 初轮先修了 6 处已实证问题（3 处生命周期/数据可见性、3 处 UI 样式与遮挡）；随后在目标续做轮又追加 3 项 P0 防线（F-07~F-09，见 §1.1），并完成三项 P1 可靠性/一致性修复（F-10 见 §1.2；F-11 发布基线见 §1.3；F-12 识别提升重试/标记持久化见 §1.4），修复了窄屏工作台页签/导航的可用性（F-13，见 §1.5），统一了关系端点/影响摘要/草稿入口的业务语言（F-14，见 §1.6），并让已保存内核草稿在类型列表可见可直达（F-15，见 §1.7），均只在本地固定实例验证，**没有发布到线上**。
 - 仍然需要修改的功能按优先级分三组：**P0 数据完整性与发布权威（6 项）**、**P1 生命周期闭环（8 项）**、**UI 剩余问题（5 项）**。详见 §3–§5。
 
 ### 本地实测规模与环境
@@ -88,6 +88,16 @@
 - **U-04 草稿入口措辞澄清**：对象目录工具栏按钮由「查看草稿箱 0」改为 **「查看草稿箱·未保存创建 0」**，并补 title：「只包含当前浏览器尚未保存的本体创建草稿；已保存到内核的版本草稿请到「本体版本」页查看。」仍以「查看草稿箱」开头，兼容现有持久化浏览器脚本定位；打开后的入口仍是创建草稿箱。已保存内核版本草稿仍需 L-07 的可见/丢弃闭环（尚未实现）。
 - **回归**：新增关系端点业务名/未知回退组件回归，以及影响摘要可读标签/技术详情回归；前端全量 **850/850** 通过，工作台 typecheck、质量门禁 29/29 通过。本地真实浏览器证据：[p1-ui-readability-local.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-ui-readability-local.json>)、[screens/12](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/12-relations-business-names-after.png>)、[screens/12b](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/12b-graph-relations-business-names-after.png>)、[screens/13](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/13-impact-human-summary-after.png>)。桌面布局/窄屏修复保留不变；本地固定实例已重启到该构建，未发布生产。
 
+### 1.7 续做：已保存内核草稿在类型列表可见并可直达（提交 `c605ff70`，本地真实浏览器验证）
+
+- **L-07 前半段修复（草稿发现/恢复）**：此前 `typeDirectoryRows` 对每个 `modelId` 只保留 rank 最高的版本（active published），同类型已保存的 user draft 被完全隐藏，用户只能从「已知版本」入口重进，实际上无法从本体列表发现草稿。
+  - 现在每个类型行保留 `draftVersion` / `draftRevision`（同类型最新 revision 的用户草稿），active 卡片下方显示「已保存草稿 1.1 · 修订 1」和 **打开草稿 1.1** 按钮；主卡片仍打开当前生效版本。
+  - 列表摘要把重叠草稿计入「含草稿」：本地实测 `共 333 个（生效 332 个 · 含草稿 2 个）`，不再像旧版只统计 draft-only 行而漏掉 active+draft 类型。
+  - 本地真实浏览器第 22 页定位 `ot-p3-baseline-probe-20261215`（active 1.2 + draft 1.1）：卡片显示当前生效 1.2 与「已保存草稿 1.1 · 修订 1」，点击「打开草稿 1.1」进入 **本体版本 1.1 · 草稿 · 已保存 · 内核修订 1** 的编辑器；[screens/14](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/14-landing-saved-draft-visible-after.png>)、[screens/15](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/15-opened-saved-draft-after.png>)、[p1-saved-draft-visibility-local.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-saved-draft-visibility-local.json>)。
+  - 组件回归覆盖 active+draft 混合卡片、草稿摘要与直接打开；前端全量 **851/851**、工作台 typecheck 通过，本地实例已重建到该构建。
+- **仍未闭环**：草稿的**丢弃/删除/归档**仍无 UI 或命令入口（当前只能打开并继续编辑/发布）；历史多个非最新草稿也仍只保留最新一个展示。需要服务端草稿状态机（草稿列表、删除/归档、并发/审计）后再补齐，不能把“能看见”当成 L-07 完整闭环。
+- **回归登记**：`docs/quality/recurrence-register.md` LIFE-07，执行命令 `node --test frontend/packages/workbench/tests/model-workspace-components.test.mjs`。
+
 ### 本轮测试结果
 
 - `npm run typecheck --prefix backend`、`npm run typecheck --prefix integrations/dsh-workbench`、`npm run typecheck --prefix frontend/packages/workbench`：均通过。
@@ -143,9 +153,13 @@
 
 > **状态更新（`370a4f0a`，详见 §1.5）**：U-01 的关键窄屏问题已修——顶部栏换行不重叠、业务导航换行在 390px 内、9 个页签两行全部可见可点、单对象类型隐藏冗余对象树；桌面不变。首屏仍需向下滚动才看到页签，深度压缩属于后续版式优化。
 
+> **状态更新（`c605ff70`，详见 §1.7）**：L-07 前半段已修——类型列表显示已保存内核草稿并提供「打开草稿」直达；摘要覆盖 active+draft；草稿丢弃/删除/多草稿审计仍未实现。
+>
 > **状态更新（`4f7691ec`，详见 §1.6）**：U-02 的关系端点/图谱右栏已改用业务名（未知 ID 才回退；节点文字截断仍在）；U-03 影响摘要主层已业务化并将原始码移入可展开技术详情；U-04 草稿按钮改为「查看草稿箱·未保存创建」并说明已保存草稿去「本体版本」页查看。
 >
-> **状态更新（`370a4f0a`，详见 §1.5）**：U-01 的关键窄屏问题已修
+> **状态更新（`370a4f0a`，详见 §1.5）**：U-01 的关键窄屏问题已修——顶部栏换行不重叠、业务导航换行在 390px 内、9 个页签两行全部可见可点、单对象类型隐藏冗余对象树；桌面不变。首屏仍需向下滚动才看到页签，深度压缩属于后续版式优化。
+
+## 5. 仍存在的 UI 问题（本轮未改动或只做部分缓解）
 
 | 编号 | 真实页面现象与证据 | 建议 |
 | --- | --- | --- |
@@ -187,6 +201,7 @@
 - UI 问题 U-01~U-05 来自真实页面与独立 UI 审查；F-06 采用的预留视角机制依赖宿主 CSS 变量 `--metaontoos-composer-clearance`，升级官方 DSH 后需要回归该变量仍存在且语义一致。
 - 本地固定实例当前仍运行在 `http://127.0.0.1:3103`（Docker Desktop 于本次复验启动）；本轮仅改代码、文档与验证证据，未修改生产数据。P0 探针均为应被拒绝的公开命令，已核对类型修订/digest 未变、探针自动版本不存在。发布基线 E2E 探针在**本地**创建了一次性类型 `ot-p3-baseline-probe-20261215`（active 1.2 + 草稿 1.1 留存；生产无此数据）。
 - 追加提交：`33ef65ed` `fix(ontology): protect publication with persisted draft baseline`；[p1-publish-baseline-local-api.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-publish-baseline-local-api.json>)。
+- 追加提交与证据：`c605ff70` `fix(workbench): surface saved kernel drafts on the object type landing`；[p1-saved-draft-visibility-local.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-saved-draft-visibility-local.json>)、[screens/14](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/14-landing-saved-draft-visible-after.png>)、[screens/15](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/15-opened-saved-draft-after.png>)。
 - 追加提交与证据：`4f7691ec` `fix(workbench): present relation endpoints, impact findings and draft inbox in business language`；[p1-ui-readability-local.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-ui-readability-local.json>)、[screens/12](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/12-relations-business-names-after.png>)、[screens/12b](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/12b-graph-relations-business-names-after.png>)、[screens/13](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/13-impact-human-summary-after.png>)。
 - 追加提交与证据：`370a4f0a` `fix(workbench): wrap narrow ontology tabs and compact single-object layout`；[p1-mobile-responsive-local-ui.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-mobile-responsive-local-ui.json>)、[screens/09](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/09-mobile-workbench-after-responsive-fix.png>)、[screens/10](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/10-mobile-tabs-all-visible-after-fix.png>)、[screens/11](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/11-mobile-version-tab-selected-after-fix.png>)。
 - 追加提交与证据：`b4eed462` `fix(recognition): make adoption promotion retries idempotent and recoverable`；[p1-recognition-retry-local-ui-smoke.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-recognition-retry-local-ui-smoke.json>)、[screens/08](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/08-recognition-panel-after-retry-fix.png>)。

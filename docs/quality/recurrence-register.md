@@ -27,6 +27,8 @@
 | PROD-02 | P1 数据正确性 | 生产 633 行库存 `avg(property-inventory-available-qty)` → 422 `QUERY_DECIMAL_OVERFLOW`；sum/min+max/count 正常 | `divideDecimal` 固定按 `coefficient × 10^100` 放大，超过 `sumDigits`（110）预算 | 已修复（本地 main）：按实际 scale 做十进制除法，只在整数部分超预算时报 `QUERY_DECIMAL_OVERFLOW` | `npx tsx --test backend/tests/object-query-decimal.test.ts`（实测 8/8 通过，含「inventory avg over large raw values returns an exact decimal instead of a 422 overflow」） | Keel | 已修复待生产验证 | 2026-12-02 |
 | LB-02 | P2 数据读取 | published 对象查询 422（partner published 4/4）；`snapshot-5` 独有的正式发布读不到；draft 查询正常 | `kernelModel()` 优先 `internalDraft()`，`bound-data` 在草稿上找 `formalObjectReleases` | 已修复（本地 main，#94）：published 路径只读 active published record，缺失报 `MODEL_NOT_ACTIVE`，不回落到草稿或冻结快照 | `npx tsx --test backend/tests/ontology-published-read.test.ts`（实测 5/5 通过，含「published never falls back to the draft head」） | Keel | 已修复待生产验证 | 2026-12-02 |
 
+| LIFE-07 | P1 生命周期 | 已保存的用户版本草稿在选择 active 发布版本的 landing 卡片中不可见；用户只能从"已知版本"入口重新打开，实际无法从本体列表发现/恢复草稿 | `typeDirectoryRows` 每个 modelId 只保留 rank 最高的一行，同类型的 draft 被隐藏；摘要也只统计 draft-only 行 | 已修复（本地 main，c605ff70）：行保留 `draftVersion/draftRevision`，卡片显示"已保存草稿"并提供"打开草稿"；摘要按含草稿类型计数；新增 active+draft 混合卡片回归 | `node --test frontend/packages/workbench/tests/model-workspace-components.test.mjs` | Lead | 已修复待生产验证 | 2026-12-15 |
+
 ## 每轮验收必须复跑的回归集
 
 ```bash

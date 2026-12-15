@@ -1,0 +1,31 @@
+{
+  "origin": "http://127.0.0.1:3103",
+  "recordedAt": "2026-12-15T15:33:52.405Z",
+  "foundOnPage": 22,
+  "probe": {
+    "pageTitle": "第 22 / 28 页",
+    "title": "基线守卫本地探针（ot-p3-baseline-probe-20261215）",
+    "rowText": "基线守卫本地探针\n当前生效\n版本 1.2 · 内核修订 2\not-p3-baseline-probe-20261215",
+    "draftAction": "打开草稿 1.1",
+    "draftNote": "已保存草稿 1.1 · 修订 1\n打开草稿 1.1"
+  },
+  "summary": "本页 12 个对象类型 · 共 333 个（生效 332 个 · 含草稿 2 个） · 已隐藏 4 个内部工作副本",
+  "normal": {
+    "checked": false,
+    "reason": "The probe lives on page 22; navigating back one page reached page 21, not page 1 where ot-agr-0010 lives. The conditional UI has a component regression too."
+  },
+  "editor": {
+    "present": true,
+    "text": "本体中心\n/\n本体目录\n/\n基线守卫本地探针\n返回本体列表\n刷新目录\n\n业务模型与本体\n本体中心\n\n本体目录\n本体图谱\n语义与口径\n动作与编排\n数据源绑定\n本体版本\n一体化建模\n\n围绕同一业务对象维护含义、结构、动作、来源和版本。\n\nONTOLOGY WORKBENCH\n\n本体工作台\n\n从业务对象出发，定义含义、结构、业务运转与数据对应。\n\n上传文档识别\n新建本体版本草稿\n保存草稿\n发布校验\n发布本体版本\n本体版本 1.1 · 草稿 · 已保存 · 内核修订 1\n定义摘要\n本体 1\n+ 创建\n查看草稿箱·未保存创建\n0\n\n父子组织层级\n\n基线守卫本地探针\n草稿 · 未随本体版本发布\n1级\n\n父",
+    "hasVersion11": true,
+    "hasDraft": true
+  },
+  "assertions": {
+    "summaryCountsDraftsInsteadOfOnlyDraftOnlyRows": true,
+    "probeCardShowsSavedDraft": true,
+    "probeOffersDraftAction": true,
+    "openedDraftEditor": true
+  },
+  "ok": true,
+  "fixCommit": "c605ff70"
+}
