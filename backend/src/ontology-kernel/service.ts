@@ -144,6 +144,9 @@ export class OntologyKernelService {
         }else if(command.kind==='putObject'){
           const model=await this.published(tx,command.payload.model);validateObject(command.payload,model);
           const previous=await tx.getObject(entityId);if(previous?.source)fail('SOURCE_OBJECT_READ_ONLY');this.expected(command.expectedRevision,previous?.revision??0);
+          // Object identifiers are workspace-scoped in the current kernel key layout. Refuse to let
+          // a write under another type silently overwrite that object and change its typeId.
+          if(previous&&previous.typeId!==command.payload.typeId)fail('OBJECT_TYPE_CONFLICT');
           for(const field of Object.keys(previous?.values??{})){if(!Object.hasOwn(command.payload.values,field))await auth.check('object:write',entityId,field);}
           const next={...command.payload,revision:(previous?.revision??0)+1};await tx.appendObject(next);receipt={kind:command.kind,entityId,revision:next.revision};
         }else{
@@ -152,6 +155,7 @@ export class OntologyKernelService {
           for(const objectId of affectedObjects)await auth.check('object:read',objectId);
           const objects:ObjectRecord[]=[];for(const id of new Set(command.payload.participants.map(p=>p.objectId))){const object=await tx.getObject(id);if(object)objects.push(object);}
           const participants=validateRelation(command.payload,model,objects,await tx.listRelations());
+          if(previous&&previous.typeId!==command.payload.typeId)fail('RELATION_TYPE_CONFLICT');
           const next={...command.payload,participants,revision:(previous?.revision??0)+1};await tx.appendRelation(next);receipt={kind:command.kind,entityId,revision:next.revision};
         }
         const result:Extract<CommandResult,{state:'committed'}>={state:'committed',operationId:command.operationId,receipt,...(already?{already}:{})};

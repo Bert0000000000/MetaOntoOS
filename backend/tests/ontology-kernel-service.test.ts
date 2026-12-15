@@ -192,3 +192,25 @@ test('activateModel requires model:publish and cannot write without authorizatio
   assert.equal(await denied.readOperation(actor,{workspaceId:'w',operationId:'activate-denied'}),null);
   assert.deepEqual(store.activeOf('w','m'),{modelId:'m',version:'2',digest:canonicalDigest(second)});
 });
+test('workspace-scoped object and relation ids cannot silently switch type under another type model',async()=>{
+  const m={...definition,relationTypes:[{id:'optional',roles:[{id:'member',objectTypeIds:['thing'],min:0,max:1}]}]};
+  const n={modelId:'n',version:'1',objectTypes:[{id:'thing',properties:[]},{id:'other',properties:[{id:'name',kind:'string' as const,required:true},{id:'secret',kind:'string' as const,required:false}]}],relationTypes:[{id:'link',roles:[{id:'member',objectTypeIds:['thing'],min:0,max:1}]},{id:'link2',roles:[{id:'member',objectTypeIds:['thing'],min:0,max:1}]}]};
+  const store=memoryStore(),service=new OntologyKernelService(store,allow);
+  for(const model of [m,n]){
+    assert.equal((await service.execute(actor,command('save-'+model.modelId,'saveModel',model))).state,'committed');
+    assert.equal((await service.execute(actor,command('publish-'+model.modelId,'publishModel',{modelId:model.modelId,version:model.version},1))).state,'committed');
+  }
+  const mref={...object.model,digest:canonicalDigest(m)},nref={modelId:'n',version:'1',digest:canonicalDigest(n)};
+  assert.equal((await service.execute(actor,command('object','putObject',{...object,model:mref}))).state,'committed');
+  assert.equal((await service.execute(actor,command('relation','putRelation',{relationId:'r',model:mref,typeId:'optional',authority:{kind:'platform'},participants:[{roleId:'member',objectId:'o'}]}))).state,'committed');
+  assert.deepEqual(await service.execute(actor,command('object-type-switch','putObject',{...object,typeId:'other',model:nref,values:{name:'two'}},1)),{state:'rejected',operationId:'object-type-switch',code:'OBJECT_TYPE_CONFLICT'});
+  const unchangedObject=await service.readObject(actor,{workspaceId:'w',objectId:'o'});
+  assert.equal(unchangedObject?.typeId,'thing');assert.equal(unchangedObject?.revision,1);
+  // A relation type switch is only a collision when the new relation payload itself validates;
+  // use an object and relation declared by the same target model, then switch type in place.
+  assert.equal((await service.execute(actor,command('object-n','putObject',{objectId:'o2',typeId:'thing',model:nref,values:{}}))).state,'committed');
+  assert.equal((await service.execute(actor,command('relation-n','putRelation',{relationId:'r2',model:nref,typeId:'link',authority:{kind:'platform'},participants:[{roleId:'member',objectId:'o2'}]}))).state,'committed');
+  assert.deepEqual(await service.execute(actor,command('relation-type-switch','putRelation',{relationId:'r2',model:nref,typeId:'link2',authority:{kind:'platform'},participants:[{roleId:'member',objectId:'o2'}]},1)),{state:'rejected',operationId:'relation-type-switch',code:'RELATION_TYPE_CONFLICT'});
+  const unchangedRelation=await service.readRelation(actor,{workspaceId:'w',relationId:'r'});
+  assert.equal(unchangedRelation?.typeId,'optional');assert.equal(unchangedRelation?.revision,1);
+});
