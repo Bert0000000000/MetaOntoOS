@@ -4,7 +4,7 @@
 
 - 这次不是再拿线上 9 个类型或单测代替真实使用。我们在本地固定实例 `http://127.0.0.1:3103` 上用真实 Chrome 打开实际页面，并用独立审视 Agent 交叉检查代码、组件和窄屏。
 - **上一轮“核心生命周期可用、条件放行”的结论说得过满。** 创建→编辑→校验→发布的 happy path 是通的，但“版本历史、数据摘要、草稿恢复/丢弃、退役、回滚、并发发布、跨类型关系”等生命周期闭环仍有多处缺失或风险，**全生命周期还不具备生产放行条件**。
-- 初轮先修了 6 处已实证问题（3 处生命周期/数据可见性、3 处 UI 样式与遮挡）；随后在目标续做轮又追加 3 项 P0 防线（F-07~F-09，见 §1.1），并完成两项 P1 可靠性/一致性修复（F-10 见 §1.2；F-11 发布基线见 §1.3），均只在本地固定实例验证，**没有发布到线上**。
+- 初轮先修了 6 处已实证问题（3 处生命周期/数据可见性、3 处 UI 样式与遮挡）；随后在目标续做轮又追加 3 项 P0 防线（F-07~F-09，见 §1.1），并完成三项 P1 可靠性/一致性修复（F-10 见 §1.2；F-11 发布基线见 §1.3；F-12 识别提升重试/标记持久化见 §1.4），均只在本地固定实例验证，**没有发布到线上**。
 - 仍然需要修改的功能按优先级分三组：**P0 数据完整性与发布权威（6 项）**、**P1 生命周期闭环（8 项）**、**UI 剩余问题（5 项）**。详见 §3–§5。
 
 ### 本地实测规模与环境
@@ -57,6 +57,18 @@
 - **本地固定实例真实 API 全链路探针**（[p1-publish-baseline-local-api.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-publish-baseline-local-api.json>)，提交 `33ef65ed`）：在本地新建一次性探针类型 `ot-p3-baseline-probe-20261215`，1.0 首次发布无基线；随后保存 1.1/1.2 草稿，读取两者 `definition.sections.publishBase` 均为 `{version:'1.0', revision:2, digest:'5982b43d…f10b1f7'}`；先发布 1.2（active=1.2、revision=2、digest `e704aeda…c305`），再发布旧草稿 1.1 → **HTTP 200 / rejected / PUBLISH_BASE_CONFLICT**；随后 active 仍为 1.2 且 digest 不变，1.1 仍是 draft/revision1；类型目录返回 1.0、1.1、1.2 三个版本。探针断言 **9/9 通过**。
 - **本地测试残留**：该探针类型是本地真机写入，保留 active 1.2 与未发布草稿 1.1（内核无删除命令）；仅存在于本地固定实例，**不在生产**。
 
+### 1.4 续做：识别采纳提升的幂等重试与未确认标记持久化（提交 `b4eed462`，前端全量验证）
+
+- **F-12 发布响应丢失后的重试不再重复产生版本**：原先 `RecognitionToolPanel.publishAdoptionNow` 每次重试都新建 `operationId`，在已提交但响应未知时重新读取目标版本，因已发布版本不等于“draft 同内容”而继续找下一个版本号：已有类型会把 2.1 成功发布后再发布重复的 2.2，新类型则报“已存在用户版本 1.0”。现在：
+  - 重试读取目标版本时，对“draft 且内容相同 → 继续发布该草稿”“published 且内容相同 → 认定发布已成功，仅补做旧内部草稿 promoted 标记”分别处理；不再分配下一个版本号。
+  - 内容比较用 `promotion-state.ts` 的 `promotedDefinitionMatches`，忽略服务端保存时注入的 `sections.publishBase` 以及目标版本号，其余对象类型/关系/动作/绑定/规则/来源快照/内部标记必须完全一致。该比较也修复了 F-11 基线注入后“已保存目标草稿被误判为不同内容而跳过版本号”的隐患。
+  - 新类型首个版本固定 `baseVersion`（1.0），已存在同内容 published 1.0 时只补标记，绝不回退/跳到 1.1；内容真正不同的已存在 1.0 仍明确拒绝并提示核对。
+- **未确认的 promoted 标记跨面板卸载/切换任务保留**：标记命令失败/未知时，把 `{command（冻结的 saveModel）, draftVersion, targetVersion, warning}` 按账号键持久化到浏览器 tab 的 `sessionStorage`；重新打开识别面板或切换任务后恢复告警、“重试标记旧内部草稿”按钮与原始 expectedRevision，继续禁用新的采纳/登记，避免旧 auto-* 草稿被当作 live head 复用。取得成功（或 fresh read 已看到同目标版本 promoted 标记）后清除持久化并恢复采纳入口。持久化不可用或被 deny 时仍保留内存告警，不放宽阻塞。
+- **与 P0-05 的边界修复**：F-08 封堵公开账号编辑/发布/激活 `auto-*` 后，合法的“发布成功后仅写 promoted 标记”也需保留。`public-model-guard.ts` 现在只允许公开 `saveModel` 在既有 auto-* draft 上做**内容完全不变、仅把 sections.internalDraft 标为 promoted(promotedVersion,promotedAt)** 的消费标记；修改任何定义内容、创建新 auto 草稿、发布或激活 auto-* 仍一律 `RESERVED_INTERNAL_VERSION`。受信 `InternalModelWriter` 写入内部草稿的路径不变。
+- **回归**：前端识别相关 `recognition-new-type-adoption.test.mjs` **16/16**；前端全量 **847/847**（新增4条：发布基线元数据比较、已有类型响应丢失幂等重试、新类型响应丢失幂等完成标记、未确认标记按账号跨卸载恢复且成功后清除）；backend/public guard 加测试覆盖 promoted 内容不变标记可写、promoted+内容改动拒绝、创建 auto draft/发布/激活仍拒绝；后端内核平台 138/138、public guard 6/6（含 baseline）通过；backend/workbench/host typecheck 通过；本地固定实例已重新构建启动。
+- **本地真实 UI 烟雾**（[p1-recognition-retry-local-ui-smoke.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-recognition-retry-local-ui-smoke.json>)，提交 `b4eed462`）：本地浏览器打开识别候选审核面板成功，识别任务/候选文本正常，未出现发布块——表明新构建的识别面板在无待发布草稿时正常展示且未误触发发布。
+- **仍待补的边界**：幂等重试依赖读取目标版本/草稿完整内容来判定“已成功”；若目录被截断或同名版本被手工改成完全不同内容，会明确失败而不是猜测覆盖；未确认标记持久化仅在当前浏览器 tab 的 `sessionStorage` 内，关闭 tab/换浏览器后仍需在服务端目录审计（建议后续做服务端 `promoteDraft` 持久状态机，把发布+消耗合并为单事务命令）。
+
 ### 本轮测试结果
 
 - `npm run typecheck --prefix backend`、`npm run typecheck --prefix integrations/dsh-workbench`、`npm run typecheck --prefix frontend/packages/workbench`：均通过。
@@ -108,6 +120,8 @@
 
 > **状态更新（`91f1ffbc`，详见 §1.2）**：L-12 已修——带 status/code 的确定 4xx 命令拒绝返回 rejected 并解除 pending，保留未保存输入；网络/超时/网关非结构化失败与 5xx 仍保持 unknown。
 
+> **状态更新（`b4eed462`，详见 §1.4）**：L-11 已加幂等重试与未确认 promoted 标记的按账号持久化——发布响应丢失后重试识别已保存/已发布的同内容用户版本，只补标记不重复分配版本；未确认标记跨面板卸载/切换任务仍告警并阻塞新采纳，成功后清除。F-08 的保留前缀边界同时允许“内容不变、仅 promoted 标记”的合法消费写入，仍拒绝编辑/创建/发布/激活 auto-*。完整服务端提升状态机仍作为后续建议。
+
 ---
 
 ## 5. 仍存在的 UI 问题（本轮未改动或只做部分缓解）
@@ -152,5 +166,6 @@
 - UI 问题 U-01~U-05 来自真实页面与独立 UI 审查；F-06 采用的预留视角机制依赖宿主 CSS 变量 `--metaontoos-composer-clearance`，升级官方 DSH 后需要回归该变量仍存在且语义一致。
 - 本地固定实例当前仍运行在 `http://127.0.0.1:3103`（Docker Desktop 于本次复验启动）；本轮仅改代码、文档与验证证据，未修改生产数据。P0 探针均为应被拒绝的公开命令，已核对类型修订/digest 未变、探针自动版本不存在。发布基线 E2E 探针在**本地**创建了一次性类型 `ot-p3-baseline-probe-20261215`（active 1.2 + 草稿 1.1 留存；生产无此数据）。
 - 追加提交：`33ef65ed` `fix(ontology): protect publication with persisted draft baseline`；[p1-publish-baseline-local-api.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-publish-baseline-local-api.json>)。
+- 追加提交与证据：`b4eed462` `fix(recognition): make adoption promotion retries idempotent and recoverable`；[p1-recognition-retry-local-ui-smoke.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-recognition-retry-local-ui-smoke.json>)、[screens/08](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/08-recognition-panel-after-retry-fix.png>)。
 - 追加提交与证据：`91f1ffbc` `fix(workbench): unlock editor on definitive HTTP command refusals`；[p1-definite-rejection-local-probe.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-definite-rejection-local-probe.json>)。
 - 追加提交与证据：`a29ff3e9` `fix(ontology): lock sole type object and reserve internal version channel`；[p0-guards-local-api.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p0-guards-local-api.json>)、[p0-delete-lock-local-ui.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p0-delete-lock-local-ui.json>)、[screens/07](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/07-saved-draft-delete-locked.png>)。

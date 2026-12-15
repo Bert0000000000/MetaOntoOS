@@ -34,3 +34,10 @@
 - `p1-publish-baseline-local-api.json`：本地固定实例真实 commands 全链路（一次性探针类型 `ot-p3-baseline-probe-20261215`，仅本地保留）——1.0 首次发布无基线；1.1/1.2 草稿保存后均带 `sections.publishBase={version:'1.0',revision:2,digest:'5982b43d…f10b1f7'}`；先发布 1.2 后尝试发布旧 1.1 返回 rejected / `PUBLISH_BASE_CONFLICT`；active 仍为 1.2 且 revision/digest 不变，1.1 仍为 draft revision1；9 项断言全通过。
 - 回归：新增后端 `ontology-publish-baseline.test.ts` 2/2；`npm run test:ontology-kernel-platform` 138/138；`ontology-lifecycle-public-guard.test.ts` 4/4；前端发布基线错误码中文文案断言已加入。
 - 边界：探针写入仅限本地固定实例，生产无该类型；旧工作区/多对象 legacy 发布路径未改变；上线前保存的规范类型草稿若无 `publishBase`，发布返回 `PUBLISH_BASE_REQUIRED`，需从当前生效版本重建下一版本草稿。
+
+## P1 识别采纳提升幂等与标记恢复追加证据（提交 b4eed462）
+
+- `p1-recognition-retry-local-ui-smoke.json` + `screens/08-recognition-panel-after-retry-fix.png`：本地固定实例重建后，真实浏览器打开识别候选审核面板成功，任务/候选文本正常且无待发布块；新构建 UI 无回归。
+- 前端识别提升回归：`recognition-new-type-adoption.test.mjs` 16/16（新增4条：publishBase 元数据被比较忽略且内容仍须精确相等；已有类型发布响应丢失后重试不创建 2.2，只对已发布 2.1 补 promoted 标记；新类型发布响应丢失后重试只补标记，不回退/跳到 1.1；未确认 promoted 标记按账号跨卸载恢复、阻止新采纳、成功后清除且不再出现）。前端全量 847/847。
+- 后端 public guard：promoted 内容不变标记在既有 auto-* draft 上允许提交；promoted+内容改动、无 prior 的 promoted payload、auto 发布/激活仍拒绝为 RESERVED_INTERNAL_VERSION；public guard + baseline 测试 6/6、内核平台 138/138。
+- 边界：幂等判定依赖读回目标版本/草稿完整内容；未确认标记仅保存在当前浏览器 tab sessionStorage（按账号键），关闭 tab/换浏览器后仍需服务端目录审计；建议后续将发布+消耗合并为服务端单事务 promoteDraft 状态机。

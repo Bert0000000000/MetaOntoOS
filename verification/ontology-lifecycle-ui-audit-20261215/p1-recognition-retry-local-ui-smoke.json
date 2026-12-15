@@ -1,0 +1,14 @@
+{
+  "origin": "http://127.0.0.1:3103",
+  "fixBaseRevision": "7c4b3f93 + working-tree promotion retry changes",
+  "recordedAt": "2026-12-15T14:34:37.590Z",
+  "opened": true,
+  "info": {
+    "panelPresent": true,
+    "hasRecognitionText": true,
+    "text": "本体中心 · 文件辅助建模\n\n识别候选审核\n\n读取识别任务的文件、候选定义与来源证据；采纳只经内核模型变更命令写入内部 draft，不自动发布。可把单个对象候选新建为独立本体，或选择已有类型关联已有对象；采纳后在本面板显式发布为新版本。\n\n×\n识别任务\n\n任务与候选数据来自识别服务，模型写入走内核命令。\n\n上传文档识别\n从文件开始建模\n选择或拖拽识别文件\n支持 .xlsx/.csv/.docx/.pdf\n1–4 个文件 · 单文件 ≤8 MiB · 合计 ≤16 MiB\n上传并解析\n\n上传后自动解析并生成识别任务；",
+    "publishBlockVisible": false
+  },
+  "ok": true,
+  "fixCommit": "b4eed462"
+}
