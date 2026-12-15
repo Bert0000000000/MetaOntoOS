@@ -307,3 +307,21 @@
    published clearance inside the ontology center so tabs, table rows and summary values are never
    painted underneath it; no host DOM is moved. Without a host (component tests) the fallback is 0. */
 .ontology-center-page{padding-bottom:var(--metaontoos-composer-clearance,0px)}
+
+
+/* Narrow ontology workbench: keep the topbar and all object tabs visible without hidden horizontal
+   scrolling. In a single-object type model the object tree is redundant on phones; hiding it lets
+   the current object definition and tabs begin immediately after the business navigation. */
+@media(max-width:700px){
+ .moo-kernel-workbench .moo-object-topbar{height:auto;min-height:0;padding:10px 14px;flex-wrap:wrap;gap:8px;align-items:center}
+ .moo-kernel-workbench .moo-object-topbar nav{flex:1 1 100%;min-width:0;overflow:hidden}
+ .moo-kernel-workbench .moo-object-topbar>.moo-object-actions{flex:1 1 100%;justify-content:flex-end;gap:6px}
+ .moo-kernel-workbench .moo-object-topbar>.moo-object-actions button{font-size:11px;padding:6px 9px;min-height:30px}
+ .moo-kernel-workbench .moo-ontology-business-nav{padding:6px 10px}
+ .moo-kernel-workbench .moo-ontology-business-nav nav{flex-wrap:wrap;overflow:visible;row-gap:4px}
+ .moo-kernel-workbench .moo-ontology-business-nav nav button{min-height:0;padding:6px 8px;font-size:11px}
+ .moo-kernel-workbench .moo-object-workspace[data-single-object="true"] .moo-object-sidebar{display:none}
+ .moo-kernel-workbench .moo-object-tabs{flex-wrap:wrap;gap:2px 14px;overflow-x:visible;margin:0 -2px 16px;padding:0 2px}
+ .moo-kernel-workbench .moo-object-tabs button{font-size:12px;padding:8px 0 10px;line-height:1.4;white-space:nowrap;flex:none}
+ .moo-kernel-workbench .moo-object-content{padding-left:14px;padding-right:14px}
+}

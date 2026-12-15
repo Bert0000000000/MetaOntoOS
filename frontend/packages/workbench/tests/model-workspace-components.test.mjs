@@ -826,3 +826,11 @@ test('a definitive HTTP 4xx command rejection unlocks the workbench and retains 
   assert.equal(buttonStartingWith(view.tree,'保存草稿').props.disabled,false,'editing can continue instead of a permanent unknown lock');
  }finally{view.unmount();session.dispose();}
 });
+
+test('a single-object directory marks its workspace so narrow screens can hide the redundant object tree',()=>{
+ const view=driver.mount(driver.ObjectDirectoryPage,objectPageProps({readonly:false}));
+ try{
+  const workspace=findDataElement(view.tree,e=>e.props.className==='moo-object-workspace');
+  assert.ok(workspace);assert.equal(bareModel.working.objects.length,1);assert.equal(workspace.props['data-single-object'],'true');
+ }finally{view.unmount();}
+});

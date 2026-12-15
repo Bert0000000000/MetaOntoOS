@@ -144,7 +144,7 @@ export function ObjectDirectoryPage(props:ObjectDirectoryPageProps){
  };
 
  const tabName=(id:ObjectTab)=>objectTabs.find(([key])=>key===id)?.[1]??id;
- return <div className="moo-object-workspace">
+ return <div className="moo-object-workspace" data-single-object={objects.length===1?'true':'false'}>
   <aside className="moo-object-sidebar">
    <div className="moo-object-sidebar-heading"><h2>本体 <span>{objects.length}</span></h2><Button size="sm" variant="primary" onClick={onCreate} disabled={readonly||busy||typeLocked} title={createLockTitle}>+ 创建</Button></div>
    <div className="moo-object-sidebar-actions" aria-label="本体目录操作">
