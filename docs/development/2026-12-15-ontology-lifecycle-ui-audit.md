@@ -4,7 +4,7 @@
 
 - 这次不是再拿线上 9 个类型或单测代替真实使用。我们在本地固定实例 `http://127.0.0.1:3103` 上用真实 Chrome 打开实际页面，并用独立审视 Agent 交叉检查代码、组件和窄屏。
 - **上一轮“核心生命周期可用、条件放行”的结论说得过满。** 创建→编辑→校验→发布的 happy path 是通的，但“版本历史、数据摘要、草稿恢复/丢弃、退役、回滚、并发发布、跨类型关系”等生命周期闭环仍有多处缺失或风险，**全生命周期还不具备生产放行条件**。
-- 本轮先修了 6 处已实证问题（3 处生命周期/数据可见性、3 处 UI 样式与遮挡），均只在本地固定实例验证，**没有发布到线上**。
+- 初轮先修了 6 处已实证问题（3 处生命周期/数据可见性、3 处 UI 样式与遮挡）；随后在目标续做轮又追加 3 项 P0 防线（F-07~F-09，见 §1.1），均只在本地固定实例验证，**没有发布到线上**。
 - 仍然需要修改的功能按优先级分三组：**P0 数据完整性与发布权威（6 项）**、**P1 生命周期闭环（8 项）**、**UI 剩余问题（5 项）**。详见 §3–§5。
 
 ### 本地实测规模与环境
@@ -27,6 +27,16 @@
 | F-06 | **底部浮动对话输入区遮挡业务内容**：独立 UI 审查在 1500×950 实测 9–14 个可读/可点元素被固定对话卡压住（概览的语义/动作说明、属性表头、编辑/删除按钮）；用户从首屏看不到被压住的表格行。 | 让 `.ontology-center-page` 使用宿主已经发布的 `--metaontoos-composer-clearance` 预留底部空间（border-box），不改动宿主 DOM、不移动对话卡；仅作用于本体中心。 | 实测桌面 1584×949：`.moo-kernel-workbench` 底边 771px，对话卡顶边 795px；窄屏 390×844：工作台底边 690px，对话卡顶边 702px；裁剪后可见交互元素与对话卡交集 **0**。证据 [composer-clearance-verified.json](<../../verification/ontology-lifecycle-ui-audit-20261215/composer-clearance-verified.json>)，截图 [after/04](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/04-landing-with-composer-clearance.png>)、[after/05](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/05-properties-with-composer-clearance.png>)、[after/06](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/06-mobile-properties-with-composer-clearance.png>)，修复前 [before/02](<../../verification/ontology-lifecycle-ui-audit-20261215/before/02-published-properties-occluded.png>)。 |
 
 > 范围说明：F-06 只修正本体中心页面。其他中心/官方原生面板是否也被 compact composer 遮挡，未在本轮统一改动；宿主对原生面板已有自己的 spacer 机制，需要另行验证。
+
+### 1.1 续做：P0 防线第一组（提交 `a29ff3e9`，本地验证）
+
+第一轮报告形成后，继续对 L-04/L-05 的公开入口做了分层加固，仍未发布生产：
+
+- **F-07 类型模型唯一对象删除锁定**：`ObjectDirectoryPage` 的「删除对象」在 `typeLocked` 时禁用，并给出 title「一个本体只包含一个对象类型，不能删除唯一对象；如需下架类型，请通过类型退役流程。」；`OntologyWorkbenchEditor` 的 `requestDeleteObject` 与 `commitDelete` 都拒绝 `typeModel` 删除，不再先改脏本地草稿再保存失败。前端组件回归验证按钮 disabled、拒绝回调不改变 dirty/对象列表、不弹确认框、保留解释。本地真实浏览器打开已保存规范类型草稿 `ot-acpt-202612101752`：唯一「删除对象」按钮 **disabled=true**、title 文案正确，见 [screens/07](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/07-saved-draft-delete-locked.png>)、[p0-delete-lock-local-ui.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p0-delete-lock-local-ui.json>)。
+- **F-08 公开命令封堵 `auto-*` 保留版本标识**：新增 `backend/src/ontology-kernel/public-model-guard.ts`，在 `PlatformKernelService.command` 下发内核前拒绝公开账号对 `saveModel / publishModel / activateModel` 使用 `auto-*` 版本，返回 `{state:'rejected',code:'RESERVED_INTERNAL_VERSION'}`；内部 `InternalModelWriter` 仍直连 `OntologyKernelService`，识别采纳/数据登记的 `auto-kf-*`/`auto-reg-*` 写入路径不被破坏（内核平台 138/138 含内部 writer 测试继续通过）。前端 `createVersion / copyVersion / setKey` 提前拒绝同样的保留前缀，`model-messages` 补 `RESERVED_INTERNAL_VERSION` 与 `TYPE_MODEL_IDENTITY_LOCKED` 的中文文案。**注意**：这是公开入口边界，不是内部提升状态机；L-11 的幂等提升仍待做。
+- **F-09 既有规范类型不能在公开保存中被换成非自身对象形状**：`public-model-guard.ts` 在公开 `saveModel` 发现该 `(modelId,version)` 既有定义是规范类型模型（唯一对象 `id===modelId`）而新定义不是时，返回 `TYPE_MODEL_IDENTITY_LOCKED`，阻断“删除唯一对象后换成 `object-*` 再保存”的链路。旧多对象 legacy library 与旧单对象工作区（如 `publishObjectRelease` 数据守卫夹具）仍保持兼容，内核平台 138/138 无回归。**边界**：该守卫不替代全局 validation/service 层彻底根治；直接受信的内部内核写入、历史异常草稿迁移、内部副本只读 UI 仍需后续处理。普通前端路径与公开命令路径已阻断。
+- **本地真实 API 探针**（[p0-guards-local-api.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p0-guards-local-api.json>)；基于 `4c5a8de1` + 已提交为 `a29ff3e9` 的工作树重建本地实例）：真实本地账号 POST 公开 commands：`saveModel(auto-kf-probe)`、`publishModel(auto-kf-probe)`、`activateModel(auto-probe)` 均返回 `state:'rejected', code:'RESERVED_INTERNAL_VERSION'`；对已发布 `ot-agr-0010@1.1` 发送非自身对象形状 `saveModel`（expectedRevision=0）返回 `rejected + TYPE_MODEL_IDENTITY_LOCKED`；探针后 `ot-agr-0010@1.1` 的 revision=2、digest `20383d…`、status=published 完全不变，探针 auto 版本 GET 404。**四个探针均无写库副作用**，不构成破坏性测试。
+- **追加回归**：前端全量 **841/841**（新增 delete-lock、reserved-prefix 两条组件/会话回归）；后端新增 `ontology-lifecycle-public-guard.test.ts` **4/4**（3 条纯策略边界 + 1 条 PlatformKernelService 内存内核集成：规范保存/发布成功、外部对象保存被拒且 revision 不增加、auto 的 save/publish/activate 被拒且无记录/active 不动）；`npm run test:ontology-kernel-platform` **138/138**；backend/workbench/host typecheck 通过；frontend 构建通过。
 
 ### 本轮测试结果
 
@@ -55,6 +65,10 @@
 | L-04 | **已保存类型草稿可删除唯一对象；后端对“单对象但 id≠modelId”仍放行**。`ObjectDirectoryPage.tsx` 的“删除对象”只按 `readonly` 禁用，没有 `typeLocked`；`OntologyWorkbenchEditor.tsx` 直接 `withoutObject`；`workspace-state.ts` 的 `newTypeIdentity` 修正只在 `!editor.saved` 时进行；`validation.ts` 仅拒绝“多个对象且某对象 id=modelId”，放行 `{modelId:'A', objectTypes:[{id:'object-x'}]}`。 | 打开已保存草稿删唯一对象 → 保存失败 `EMPTY_MODEL`，但本地编辑器已清空并转成 `object-*` 创建入口，最终可保存/发布成 `modelId≠objectTypeId` 的畸形类型，数据面不再按类型跨版本读取。建议后端强制类型模型 `objectTypes.length===1 && objectTypes[0].id===modelId`；前端对唯一对象禁用“删除对象”并解释请走“退役类型”，不要先允许破坏再保存失败。 |
 | L-05 | **`auto-*` 内部草稿能走普通编辑/发布；用户又可自建 `auto-*` 版本从落地页隐身**。`ModelVersionDirectory.tsx` 把内部副本渲染为可点击按钮，点击走普通 `session.open`；`workspace-state.ts` 的 `check/publish` 不拒绝保留前缀；后端 `service.ts` 发布也不拒绝。反向：新版本标识仅 `identifier` 校验，可命名为 `auto-9`，保存/发布后 `model-directory.ts` 按 `auto-*` 把它当内部副本隐藏，落地页只显示旧 active。 | 识别采纳草稿可被直接发布成 active，内部版本与用户版本边界消失；用户版本可自隐身。建议把内部/用户版本判定与服务端权限绑定：普通 `saveModel/publishModel` 禁用 `auto-*` 版本（仅受信内部通道可写），通过显式 `promoteDraft` 生成用户版本号；内部副本只读展示，不允许进入普通发布通道。 |
 | L-06 | **类型发布绕过数据兼容/消费者影响守卫**。`platform-service.ts` 的命令守卫只对旧 `publishObjectRelease` 生效；`release-data-guard.ts` 的数据可用性、删除类型、状态 schema 检查服务旧对象发布。`publishModel` 只做 `validateModel`，不检查已有实例/跨类型引用/映射运行/应用动作/数据服务 pin。UI 仅提示性展示影响摘要，确认发布不校验 breaking。 | 已有实例的类型删除属性并同步改绑定/规则后可校验通过并发布；旧对象仍保留被删属性值，新数据页仍返回该值（另见 L-13），消费方无迁移阻断。建议把兼容检查抽成按 `typeId` 的 `publishModel` 前置守卫，返回可审阅 breaking 清单并要求显式确认/迁移。 |
+
+---
+
+> **状态更新（`a29ff3e9`，详见 §1.1）**：L-04 已加前端唯一对象删除锁定与公开 `saveModel` 的规范类型身份守卫；L-05 已在公开命令路径和前端版本入口封堵 `auto-*`。这不等于 L-04/L-05 全局后端根治——受信内部写路径、历史异常草稿/版本迁移、内部草稿只读 UI 与 L-11 幂等提升仍需继续。
 
 ---
 
@@ -113,4 +127,5 @@
 - 以上“已修”结论只来自本地固定实例真实浏览器 + 本地测试，**尚未发布生产**；线上版本仍是 `c1c616da`（发布补丁前需按正常发布流程与生产浏览器复核再确认）。
 - L-01~L-14 中多数由独立代码审查与纯函数/内存内核验证得出，在真实本地库上未执行破坏性写入（例如故意覆盖另一类型对象、回滚 active 指针、删除唯一对象等）；它们是代码级待修项，不应写成“线上已发生事故”。
 - UI 问题 U-01~U-05 来自真实页面与独立 UI 审查；F-06 采用的预留视角机制依赖宿主 CSS 变量 `--metaontoos-composer-clearance`，升级官方 DSH 后需要回归该变量仍存在且语义一致。
-- 本地固定实例当前仍运行在 `http://127.0.0.1:3103`（Docker Desktop 于本次复验启动）；本轮仅改代码、文档与验证证据，未修改生产数据。
+- 本地固定实例当前仍运行在 `http://127.0.0.1:3103`（Docker Desktop 于本次复验启动）；本轮仅改代码、文档与验证证据，未修改生产数据。P0 探针均为应被拒绝的公开命令，已核对类型修订/digest 未变、探针自动版本不存在。
+- 追加提交与证据：`a29ff3e9` `fix(ontology): lock sole type object and reserve internal version channel`；[p0-guards-local-api.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p0-guards-local-api.json>)、[p0-delete-lock-local-ui.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p0-delete-lock-local-ui.json>)、[screens/07](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/07-saved-draft-delete-locked.png>)。

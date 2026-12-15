@@ -15,3 +15,10 @@
 - `12c557d9` fix(workbench): style ontology directory controls and reserve composer space——补 `.model-type-pager`、内核工作台版本目录样式，使用宿主 `--metaontoos-composer-clearance` 预留底部空间。
 - 本地验证：前端 839/839；内核平台后端 138/138；宿主 `ontology-model-host` + `ontology-orbit-model` 14/14、新增 `modelId` 转发用例通过（宿主整文件仍有基线 256 KiB `ECONNRESET`）；三处 typecheck 0 error；`frontend` 构建通过；质量门禁 29/29。
 - 边界：仅本地固定实例验证，**未发布线上**；未向本地内核新增/修改测试数据；L-01~L-14 为代码级待修结论，详见报告，不是在真实库做破坏性写入后的线上事故。
+
+## P0 防线第一组追加证据（提交 a29ff3e9）
+
+- `p0-delete-lock-local-ui.json`：本地真实浏览器打开已保存规范类型草稿 `ot-acpt-202612101752`，唯一「删除对象」按钮 disabled=true，title 说明“不能删除唯一对象；如需下架类型请走类型退役流程”；截图 `screens/07-saved-draft-delete-locked.png`。
+- `p0-guards-local-api.json`：真实本地账号调用公开 commands 的只读式拒绝探针——`saveModel(auto-kf-probe)`、`publishModel(auto-kf-probe)`、`activateModel(auto-probe)` 均返回 rejected / `RESERVED_INTERNAL_VERSION`；对 `ot-agr-0010@1.1` 发送非自身形状 saveModel 返回 rejected / `TYPE_MODEL_IDENTITY_LOCKED`；探针前后该类型 revision=2、digest 不变，探针自动版本仍为 404（无写库副作用）。
+- 追加回归：前端 841/841；后端 `ontology-lifecycle-public-guard.test.ts` 4/4（含 PlatformKernelService 内存内核集成：规范保存/发布成功、规范类型不能被外部对象保存替换、auto save/publish/activate 被拒且不产生记录/不动 active）；`npm run test:ontology-kernel-platform` 138/138；backend/workbench/host typecheck 与 frontend 构建通过。
+- 本地边界：只修正普通账号公开命令与前端路径；受信 InternalModelWriter 仍可创建 `auto-*` 草稿；全局 validation/service 类型血缘根治、内部副本只读 UI、历史异常草稿迁移与幂等提升（L-11）仍待后续。

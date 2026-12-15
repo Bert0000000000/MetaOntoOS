@@ -1,0 +1,10 @@
+{
+  "opened": true,
+  "isDraft": true,
+  "deleteButtonCount": 1,
+  "disabled": true,
+  "title": "一个本体只包含一个对象类型，不能删除唯一对象；如需下架类型，请通过类型退役流程。",
+  "text": "OBJECT DEFINITION\n\n生命周期验收对象\n\n草稿 · 未随本体版本发布\n\n生命周期端到端验收用对象类型\n\n技术标识\nactive\ninactive\n\n组织路径：生命周期验收对象\n\n创建子对象\n修改对象\n删除对象\n来源数据\n\n查看数据中心提供的对象数据与来源映射（只读）。\n\n查看数据摘要\n概览\n属性\n关联语义\n关系\n动作与编排\n数据源绑定\n规则与取值\n数据摘要\n版本\n4\n属性 →\n0\n关系 →\n0\n动作 →\n0\n来源绑定 →\n对象的业务含义\n\n生命周期端到端验收用对象类型\n\n关联语义\n\n暂无对象级语义关",
+  "ok": true,
+  "fixCommit": "a29ff3e9"
+}

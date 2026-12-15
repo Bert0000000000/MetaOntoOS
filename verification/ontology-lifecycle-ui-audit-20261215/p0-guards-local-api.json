@@ -1,0 +1,66 @@
+{
+  "origin": "http://127.0.0.1:3103",
+  "sourceRevision": "4c5a8de162880608a04e099555f7d2dd36e37966",
+  "recordedAt": "2026-12-15T13:52:49.156Z",
+  "checks": {
+    "reservedSave": {
+      "status": 200,
+      "body": {
+        "state": "rejected",
+        "operationId": "p0-probe-save-auto",
+        "code": "RESERVED_INTERNAL_VERSION"
+      }
+    },
+    "reservedPublish": {
+      "status": 200,
+      "body": {
+        "state": "rejected",
+        "operationId": "p0-probe-publish-auto",
+        "code": "RESERVED_INTERNAL_VERSION"
+      }
+    },
+    "reservedActivate": {
+      "status": 200,
+      "body": {
+        "state": "rejected",
+        "operationId": "p0-probe-activate-auto",
+        "code": "RESERVED_INTERNAL_VERSION"
+      }
+    },
+    "foreignSave": {
+      "status": 200,
+      "body": {
+        "state": "rejected",
+        "operationId": "p0-probe-foreign-save",
+        "code": "TYPE_MODEL_IDENTITY_LOCKED"
+      }
+    }
+  },
+  "before": {
+    "status": 200,
+    "model": "ot-agr-0010",
+    "version": "1.1",
+    "revision": 2,
+    "digest": "20383d2f40ad5d85adb8f35eccca358dfd462ac8d9fdf3ab77044a78fe26348d"
+  },
+  "after": {
+    "status": 200,
+    "version": "1.1",
+    "revision": 2,
+    "digest": "20383d2f40ad5d85adb8f35eccca358dfd462ac8d9fdf3ab77044a78fe26348d"
+  },
+  "probeAutoVersionAfter": {
+    "status": 404
+  },
+  "assertions": {
+    "reservedSaveRejected": true,
+    "reservedPublishRejected": true,
+    "reservedActivateRejected": true,
+    "foreignSaveRejected": true,
+    "typeUnchanged": true,
+    "autoProbeNotCreated": true
+  },
+  "ok": true,
+  "fixCommit": "a29ff3e9",
+  "sourceRevisionNote": "local instance rebuilt from working tree containing the P0 changes committed as a29ff3e9; base revision was 4c5a8de1"
+}
