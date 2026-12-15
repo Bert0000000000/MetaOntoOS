@@ -4,7 +4,7 @@
 
 - 这次不是再拿线上 9 个类型或单测代替真实使用。我们在本地固定实例 `http://127.0.0.1:3103` 上用真实 Chrome 打开实际页面，并用独立审视 Agent 交叉检查代码、组件和窄屏。
 - **上一轮“核心生命周期可用、条件放行”的结论说得过满。** 创建→编辑→校验→发布的 happy path 是通的，但“版本历史、数据摘要、草稿恢复/丢弃、退役、回滚、并发发布、跨类型关系”等生命周期闭环仍有多处缺失或风险，**全生命周期还不具备生产放行条件**。
-- 初轮先修了 6 处已实证问题（3 处生命周期/数据可见性、3 处 UI 样式与遮挡）；随后在目标续做轮又追加 3 项 P0 防线（F-07~F-09，见 §1.1），并完成三项 P1 可靠性/一致性修复（F-10 见 §1.2；F-11 发布基线见 §1.3；F-12 识别提升重试/标记持久化见 §1.4），修复了窄屏工作台页签/导航的可用性（F-13，见 §1.5），统一了关系端点/影响摘要/草稿入口的业务语言（F-14，见 §1.6），让已保存内核草稿在类型列表可见可直达（F-15，见 §1.7），封堵对象/关系跨类型 ID 静默改写（F-16，见 §1.8），并为类型发布加数据兼容前置守卫（F-17，见 §1.9），均只在本地固定实例验证，**没有发布到线上**。
+- 初轮先修了 6 处已实证问题（3 处生命周期/数据可见性、3 处 UI 样式与遮挡）；随后在目标续做轮又追加 3 项 P0 防线（F-07~F-09，见 §1.1），并完成三项 P1 可靠性/一致性修复（F-10 见 §1.2；F-11 发布基线见 §1.3；F-12 识别提升重试/标记持久化见 §1.4），修复了窄屏工作台页签/导航的可用性（F-13，见 §1.5），统一了关系端点/影响摘要/草稿入口的业务语言（F-14，见 §1.6），让已保存内核草稿在类型列表可见可直达（F-15，见 §1.7），封堵对象/关系跨类型 ID 静默改写（F-16，见 §1.8），为类型发布加数据兼容前置守卫（F-17，见 §1.9），并补齐直发发布端点的基线检查（F-18，见 §1.10），均只在本地固定实例验证，**没有发布到线上**。
 - 仍然需要修改的功能按优先级分三组：**P0 数据完整性与发布权威（6 项）**、**P1 生命周期闭环（8 项）**、**UI 剩余问题（5 项）**。详见 §3–§5。
 
 ### 本地实测规模与环境
@@ -118,6 +118,15 @@
   - 回归命令：`npx tsx --test backend/tests/ontology-type-publish-guard.test.ts backend/tests/ontology-kernel-platform-service.test.ts`。
 - **仍然保留的边界**：本守卫只覆盖**本类型已有对象实例的字段/类型删除**；关系类型删除、映射运行、应用动作、数据服务 pin、breaking 消费方迁移仍未在发布事务中硬阻断，影响摘要仍只是提示性展示。不自动迁移数据，也没有“确认风险后发布”的审计确认流程；非 canonical/legacy 模型不扫描；扫描上限 5,000 实例。完整 L-06 仍需按类型接入数据中心影响分析与迁移确认。回归登记见 `docs/quality/recurrence-register.md` LIFE-06。
 
+### 1.10 续做：直发发布端点补齐草稿基线（提交 `92b34d32`，平台服务单测验证）
+
+- **L-03 的直发端点旁路已封堵**：`publishModelVersion()` 是宿主直接发布的入口，过去只检查目标是否存在/已发布，完全不核对草稿的 `publishBase`；旧草稿可通过该端点把 active 指针移回旧版本。现在 canonical 类型草稿必须：
+  - 有持久化 `sections.publishBase`，否则返回 409 `PUBLISH_BASE_REQUIRED`；
+  - 基线的 version/revision/digest 与当前 active 完全一致，否则返回 409 `PUBLISH_BASE_CONFLICT`。
+- 把该检查抽成 `verifyTypePublishBaseline`，公开 `command(publishModel)` 与直发端点共用同一实现，避免两条路径再次漂移；无 active 的首个版本发布仍允许（没有可回退指针），非 canonical/legacy 容器保持旧行为。
+- **验证**：平台服务新增直发端点“旧基线/无基线”两条回归；平台服务文件 **19/19**、定向（含纯函数守卫）**22/22**、内核平台套件 **141/141**、backend typecheck 通过。前端本轮无改动。
+- **残留边界**：直发端点仍未对 `auto-*` 版本做保留前缀拒绝（该端点主要服务旧 workspace 直发；canonical 类型走公开命令）；基线只比较 active 指针，不重新计算消费者影响或迁移数据。L-03 的整体并发/标签页 UX 仍以“从当前生效版本重建”处理，未提供自动合并。
+
 ### 本轮测试结果
 
 - `npm run typecheck --prefix backend`、`npm run typecheck --prefix integrations/dsh-workbench`、`npm run typecheck --prefix frontend/packages/workbench`：均通过。
@@ -221,6 +230,7 @@
 - UI 问题 U-01~U-05 来自真实页面与独立 UI 审查；F-06 采用的预留视角机制依赖宿主 CSS 变量 `--metaontoos-composer-clearance`，升级官方 DSH 后需要回归该变量仍存在且语义一致。
 - 本地固定实例当前仍运行在 `http://127.0.0.1:3103`（Docker Desktop 于本次复验启动）；本轮仅改代码、文档与验证证据，未修改生产数据。P0 探针均为应被拒绝的公开命令，已核对类型修订/digest 未变、探针自动版本不存在。发布基线 E2E 探针在**本地**创建了一次性类型 `ot-p3-baseline-probe-20261215`（active 1.2 + 草稿 1.1 留存；生产无此数据）。
 - 追加提交：`33ef65ed` `fix(ontology): protect publication with persisted draft baseline`；[p1-publish-baseline-local-api.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-publish-baseline-local-api.json>)。
+- 追加提交与证据：`92b34d32` `fix(kernel): enforce type publish baseline on direct publish endpoint`；回归 `npx tsx --test backend/tests/ontology-kernel-platform-service.test.ts`。
 - 追加提交与证据：`7622b123` `fix(kernel): block type publication that would orphan existing instance data`；回归 `npx tsx --test backend/tests/ontology-type-publish-guard.test.ts backend/tests/ontology-kernel-platform-service.test.ts`。
 - 追加提交与证据：`fbb794b4` `fix(kernel): reject silent object and relation type switches on id reuse`；回归 `npx tsx --test backend/tests/ontology-kernel-service.test.ts`。
 - 追加提交与证据：`c605ff70` `fix(workbench): surface saved kernel drafts on the object type landing`；[p1-saved-draft-visibility-local.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-saved-draft-visibility-local.json>)、[screens/14](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/14-landing-saved-draft-visible-after.png>)、[screens/15](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/15-opened-saved-draft-after.png>)。

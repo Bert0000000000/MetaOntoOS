@@ -33,6 +33,8 @@
 
 | LIFE-06 | P0 数据完整性 | 类型发布删除仍有实例的对象类型或属性时可以直接成功；旧对象值失去可读定义，消费方无迁移阻断 | `publishModel` 只做结构校验，没有按 typeId 扫描已有实例；`publishModelVersion` 直发端点还绕过平台命令守卫 | 已修复（本地 main，7622b123）：canonical 类型发布前扫描所有版本实例；删除仍有实例的类型/属性返回 `PUBLISH_TYPE_IN_USE`/`PUBLISH_PROPERTY_IN_USE`，扫描超限返回 `PUBLISH_DATA_SCAN_TRUNCATED`；两个发布入口均接入。关系类型/消费者影响仍待完整 L-06 | `npx tsx --test backend/tests/ontology-type-publish-guard.test.ts backend/tests/ontology-kernel-platform-service.test.ts` | Lead | 已修复待生产验证 | 2026-12-15 |
 
+| LIFE-03 | P0 发布权威 | `publishModelVersion` 直发端点只检查目标存在/已发布，不核对草稿 `publishBase`；旧草稿可经该端点把 active 指针移回旧版本 | 直发端点直接调用 kernel.execute，未复用公开命令路径的发布基线检查 | 已修复（本地 main，92b34d32）：抽取 `verifyTypePublishBaseline`，canonical 草稿缺基线返回 `PUBLISH_BASE_REQUIRED`，基线不匹配返回 `PUBLISH_BASE_CONFLICT`；公开命令与直发端点共用 | `npx tsx --test backend/tests/ontology-kernel-platform-service.test.ts` | Lead | 已修复待生产验证 | 2026-12-15 |
+
 ## 每轮验收必须复跑的回归集
 
 ```bash
