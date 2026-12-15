@@ -4,7 +4,7 @@
 
 - 这次不是再拿线上 9 个类型或单测代替真实使用。我们在本地固定实例 `http://127.0.0.1:3103` 上用真实 Chrome 打开实际页面，并用独立审视 Agent 交叉检查代码、组件和窄屏。
 - **上一轮“核心生命周期可用、条件放行”的结论说得过满。** 创建→编辑→校验→发布的 happy path 是通的，但“版本历史、数据摘要、草稿恢复/丢弃、退役、回滚、并发发布、跨类型关系”等生命周期闭环仍有多处缺失或风险，**全生命周期还不具备生产放行条件**。
-- 初轮先修了 6 处已实证问题（3 处生命周期/数据可见性、3 处 UI 样式与遮挡）；随后在目标续做轮又追加 3 项 P0 防线（F-07~F-09，见 §1.1），并完成三项 P1 可靠性/一致性修复（F-10 见 §1.2；F-11 发布基线见 §1.3；F-12 识别提升重试/标记持久化见 §1.4），均只在本地固定实例验证，**没有发布到线上**。
+- 初轮先修了 6 处已实证问题（3 处生命周期/数据可见性、3 处 UI 样式与遮挡）；随后在目标续做轮又追加 3 项 P0 防线（F-07~F-09，见 §1.1），并完成三项 P1 可靠性/一致性修复（F-10 见 §1.2；F-11 发布基线见 §1.3；F-12 识别提升重试/标记持久化见 §1.4），并修复了窄屏工作台页签/导航的可用性（F-13，见 §1.5），均只在本地固定实例验证，**没有发布到线上**。
 - 仍然需要修改的功能按优先级分三组：**P0 数据完整性与发布权威（6 项）**、**P1 生命周期闭环（8 项）**、**UI 剩余问题（5 项）**。详见 §3–§5。
 
 ### 本地实测规模与环境
@@ -69,6 +69,16 @@
 - **本地真实 UI 烟雾**（[p1-recognition-retry-local-ui-smoke.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-recognition-retry-local-ui-smoke.json>)，提交 `b4eed462`）：本地浏览器打开识别候选审核面板成功，识别任务/候选文本正常，未出现发布块——表明新构建的识别面板在无待发布草稿时正常展示且未误触发发布。
 - **仍待补的边界**：幂等重试依赖读取目标版本/草稿完整内容来判定“已成功”；若目录被截断或同名版本被手工改成完全不同内容，会明确失败而不是猜测覆盖；未确认标记持久化仅在当前浏览器 tab 的 `sessionStorage` 内，关闭 tab/换浏览器后仍需在服务端目录审计（建议后续做服务端 `promoteDraft` 持久状态机，把发布+消耗合并为单事务命令）。
 
+### 1.5 续做：窄屏工作台导航与 9 个对象页签重排（提交 `370a4f0a`，本地真实浏览器 390×844）
+
+- **F-13 修复 U-01 中已验证的窄屏溢出/重叠**：`model-workspace.css` 在 ≤700px 视口下——(.1) 顶部面包屑占满一行、操作按钮换到下一行，避免「本体中心 / 本体目录 / 农业·农场 0010」与返回/刷新按钮互相挤压；(2) 业务导航按钮允许换行，6 项全部落在 390px 内而不是进入无提示横向滚动；(3) 9 个对象页签 `.moo-object-tabs` 由横向滚动改为换行布局，实测两行全部可见、最后一个「版本」可直接点击切换；(4) 单对象类型模型（`ObjectDirectoryPage` 根节点 `data-single-object="true"`）在窄屏隐藏冗余的对象树侧栏，让当前对象定义更早出现。桌面布局与原有 ≥701px 规则不变；多对象 legacy 目录仍保留对象树。
+- **本地 390×844 真实浏览器实测**（[p1-mobile-responsive-local-ui.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-mobile-responsive-local-ui.json>)）：
+  - 顶部面包屑 y=58–76、操作按钮 y=84–114，**不再重叠**；业务导航 6 项均在 x=10–369 内，分两行（第二行仅本体版本）；单对象侧栏 `display:none`。
+  - 9 个页签全部在 x=29–339 内（修复前最后 3 个延伸到 x=514 的视口外），分 2 行：第一行 6 个、第二行 3 个（y=935/974 相对初始视口；滚动 scrollTop=716 后全部位于可见的 `.moo-object-content` y=205–690 范围内）。点击「版本」后 `aria-selected=true`，面板正常进入版本页。
+  - 首屏仍需向下滚动才能看到页签（tabs 相对内容区顶部偏移 730px；相比修复前页签绝对 y≈1217 与隐藏滚动已有明显改善），说明**短屏首屏信息密度仍有继续压缩空间**（可后续考虑移动端折叠工作台副标题/发布操作或摘要卡），但不再有不可发现的对象页签或顶部/导航重叠。
+- **回归**：新增组件断言单对象目录带 `data-single-object="true"`（`model-workspace-components.test.mjs`）；本地重建后真实浏览器实拍 [screens/09](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/09-mobile-workbench-after-responsive-fix.png>)、[screens/10](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/10-mobile-tabs-all-visible-after-fix.png>)、[screens/11](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/11-mobile-version-tab-selected-after-fix.png>)。
+- **对照**：修复前 390px 的隐藏页签/首屏拥挤证据保存在 `agent-evidence/mobile-10-published-editor-initial.json`、`before/05-mobile-workbench-occluded.png`。
+
 ### 本轮测试结果
 
 - `npm run typecheck --prefix backend`、`npm run typecheck --prefix integrations/dsh-workbench`、`npm run typecheck --prefix frontend/packages/workbench`：均通过。
@@ -122,6 +132,8 @@
 
 > **状态更新（`b4eed462`，详见 §1.4）**：L-11 已加幂等重试与未确认 promoted 标记的按账号持久化——发布响应丢失后重试识别已保存/已发布的同内容用户版本，只补标记不重复分配版本；未确认标记跨面板卸载/切换任务仍告警并阻塞新采纳，成功后清除。F-08 的保留前缀边界同时允许“内容不变、仅 promoted 标记”的合法消费写入，仍拒绝编辑/创建/发布/激活 auto-*。完整服务端提升状态机仍作为后续建议。
 
+> **状态更新（`370a4f0a`，详见 §1.5）**：U-01 的关键窄屏问题已修——顶部栏换行不重叠、业务导航换行在 390px 内、9 个页签两行全部可见可点、单对象类型隐藏冗余对象树；桌面不变。首屏仍需向下滚动才看到页签，深度压缩属于后续版式优化。
+
 ---
 
 ## 5. 仍存在的 UI 问题（本轮未改动或只做部分缓解）
@@ -166,6 +178,7 @@
 - UI 问题 U-01~U-05 来自真实页面与独立 UI 审查；F-06 采用的预留视角机制依赖宿主 CSS 变量 `--metaontoos-composer-clearance`，升级官方 DSH 后需要回归该变量仍存在且语义一致。
 - 本地固定实例当前仍运行在 `http://127.0.0.1:3103`（Docker Desktop 于本次复验启动）；本轮仅改代码、文档与验证证据，未修改生产数据。P0 探针均为应被拒绝的公开命令，已核对类型修订/digest 未变、探针自动版本不存在。发布基线 E2E 探针在**本地**创建了一次性类型 `ot-p3-baseline-probe-20261215`（active 1.2 + 草稿 1.1 留存；生产无此数据）。
 - 追加提交：`33ef65ed` `fix(ontology): protect publication with persisted draft baseline`；[p1-publish-baseline-local-api.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-publish-baseline-local-api.json>)。
+- 追加提交与证据：`370a4f0a` `fix(workbench): wrap narrow ontology tabs and compact single-object layout`；[p1-mobile-responsive-local-ui.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-mobile-responsive-local-ui.json>)、[screens/09](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/09-mobile-workbench-after-responsive-fix.png>)、[screens/10](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/10-mobile-tabs-all-visible-after-fix.png>)、[screens/11](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/11-mobile-version-tab-selected-after-fix.png>)。
 - 追加提交与证据：`b4eed462` `fix(recognition): make adoption promotion retries idempotent and recoverable`；[p1-recognition-retry-local-ui-smoke.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-recognition-retry-local-ui-smoke.json>)、[screens/08](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/08-recognition-panel-after-retry-fix.png>)。
 - 追加提交与证据：`91f1ffbc` `fix(workbench): unlock editor on definitive HTTP command refusals`；[p1-definite-rejection-local-probe.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-definite-rejection-local-probe.json>)。
 - 追加提交与证据：`a29ff3e9` `fix(ontology): lock sole type object and reserve internal version channel`；[p0-guards-local-api.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p0-guards-local-api.json>)、[p0-delete-lock-local-ui.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p0-delete-lock-local-ui.json>)、[screens/07](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/07-saved-draft-delete-locked.png>)。

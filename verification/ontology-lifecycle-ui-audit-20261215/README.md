@@ -41,3 +41,9 @@
 - 前端识别提升回归：`recognition-new-type-adoption.test.mjs` 16/16（新增4条：publishBase 元数据被比较忽略且内容仍须精确相等；已有类型发布响应丢失后重试不创建 2.2，只对已发布 2.1 补 promoted 标记；新类型发布响应丢失后重试只补标记，不回退/跳到 1.1；未确认 promoted 标记按账号跨卸载恢复、阻止新采纳、成功后清除且不再出现）。前端全量 847/847。
 - 后端 public guard：promoted 内容不变标记在既有 auto-* draft 上允许提交；promoted+内容改动、无 prior 的 promoted payload、auto 发布/激活仍拒绝为 RESERVED_INTERNAL_VERSION；public guard + baseline 测试 6/6、内核平台 138/138。
 - 边界：幂等判定依赖读回目标版本/草稿完整内容；未确认标记仅保存在当前浏览器 tab sessionStorage（按账号键），关闭 tab/换浏览器后仍需服务端目录审计；建议后续将发布+消耗合并为服务端单事务 promoteDraft 状态机。
+
+## UI 窄屏导航与页签重排追加证据（提交 370a4f0a）
+
+- `p1-mobile-responsive-local-ui.json` + `screens/09-11`：本地真实浏览器 390×844，顶部栏两行不重叠，业务导航 6 项两行均在视口内，单对象侧栏隐藏；9 个对象页签由隐藏横向滚动改为两行全部可见，滚动到页签后均位于内容可见区（y=219–294），点击「版本」可切换并显示对应面板（lastTabSelected=版本）。所有断言通过。
+- 首屏仍需要一次向下滚动才能到页签（初始页签相对内容区顶部偏移 730px），属于后续可压缩的移动端信息密度问题；桌面布局未改变。
+- 回归：组件断言单对象目录 `data-single-object="true"` 通过；本地实例重建后实测。未发布生产。

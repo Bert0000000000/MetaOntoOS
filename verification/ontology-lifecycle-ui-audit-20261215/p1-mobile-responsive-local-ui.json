@@ -1,0 +1,144 @@
+{
+  "origin": "http://127.0.0.1:3103",
+  "viewport": [
+    390,
+    844
+  ],
+  "recordedAt": "2026-12-15T14:44:59.013Z",
+  "initial": {
+    "contentTop": 205,
+    "contentBottom": 690,
+    "tabsTop": 935,
+    "tabsOffsetFromContentTop": 730,
+    "scrollTop": 0,
+    "dockTop": 702
+  },
+  "after": {
+    "scrollTop": 716,
+    "content": {
+      "x": 0,
+      "y": 205,
+      "w": 390,
+      "h": 485,
+      "right": 390,
+      "bottom": 690
+    },
+    "dock": {
+      "x": 26,
+      "y": 702,
+      "w": 333,
+      "h": 130,
+      "right": 359,
+      "bottom": 832
+    },
+    "tabs": [
+      {
+        "text": "概览",
+        "x": 29,
+        "y": 219,
+        "w": 24,
+        "h": 37,
+        "right": 53,
+        "bottom": 256,
+        "visible": true
+      },
+      {
+        "text": "属性",
+        "x": 67,
+        "y": 219,
+        "w": 24,
+        "h": 37,
+        "right": 91,
+        "bottom": 256,
+        "visible": true
+      },
+      {
+        "text": "关联语义",
+        "x": 105,
+        "y": 219,
+        "w": 48,
+        "h": 37,
+        "right": 153,
+        "bottom": 256,
+        "visible": true
+      },
+      {
+        "text": "关系",
+        "x": 167,
+        "y": 219,
+        "w": 24,
+        "h": 37,
+        "right": 191,
+        "bottom": 256,
+        "visible": true
+      },
+      {
+        "text": "动作与编排",
+        "x": 205,
+        "y": 219,
+        "w": 60,
+        "h": 37,
+        "right": 265,
+        "bottom": 256,
+        "visible": true
+      },
+      {
+        "text": "数据源绑定",
+        "x": 279,
+        "y": 219,
+        "w": 60,
+        "h": 37,
+        "right": 339,
+        "bottom": 256,
+        "visible": true
+      },
+      {
+        "text": "规则与取值",
+        "x": 29,
+        "y": 258,
+        "w": 60,
+        "h": 37,
+        "right": 89,
+        "bottom": 294,
+        "visible": true
+      },
+      {
+        "text": "数据摘要",
+        "x": 103,
+        "y": 258,
+        "w": 48,
+        "h": 37,
+        "right": 151,
+        "bottom": 294,
+        "visible": true
+      },
+      {
+        "text": "版本",
+        "x": 165,
+        "y": 258,
+        "w": 24,
+        "h": 37,
+        "right": 189,
+        "bottom": 294,
+        "visible": true
+      }
+    ],
+    "allTabsVisibleInsideContent": true,
+    "tabRows": 2
+  },
+  "lastTabSelected": "版本",
+  "assertions": {
+    "singleObjectSidebarHidden": true,
+    "allNineTabsLaidOut": true,
+    "tabsUseTwoWrappedRows": true,
+    "allTabsInsideHorizontalAndVisibleContentBounds": true,
+    "lastTabSelectable": true
+  },
+  "screenshots": [
+    "screens/09-mobile-workbench-after-responsive-fix.png",
+    "screens/10-mobile-tabs-all-visible-after-fix.png",
+    "screens/11-mobile-version-tab-selected-after-fix.png"
+  ],
+  "ok": true,
+  "fixCommit": "370a4f0a"
+}
