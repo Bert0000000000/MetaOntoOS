@@ -1,0 +1,51 @@
+{
+  "origin": "http://127.0.0.1:3103",
+  "recordedAt": "2026-12-15T17:08:08.274Z",
+  "metrics": {
+    "viewport": 1584,
+    "content": {
+      "x": 504,
+      "w": 1080,
+      "right": 1584
+    },
+    "workspace": {
+      "x": 530,
+      "w": 1023,
+      "right": 1553
+    },
+    "sidebar": {
+      "x": 0,
+      "w": 0,
+      "right": 0
+    },
+    "sidebarDisplay": "none",
+    "definition": {
+      "x": 530,
+      "w": 1023,
+      "right": 1553
+    },
+    "headerInbox": {
+      "text": "查看草稿箱·未保存创建 0",
+      "title": "只包含当前浏览器尚未保存的本体创建草稿；已保存到内核的版本草稿请到「本体版本」页查看。",
+      "visible": true
+    }
+  },
+  "inboxOpen": {
+    "present": true,
+    "text": "本体中心\n\n本体创建草稿箱\n\n继续未完成的本体创建，已移除的草稿可以恢复。\n\n×\n待完成 (0)\n已移除 (0)\n+ 创建本体\n\n当前为只读模式，创建、继续、移除和恢复操作不可用。\n\n暂无待完成的创建草稿\n\n创建本体后可在这里继续填写。\n\n未完成的本体保存在草稿箱，完成后加入本体目录。\n\n关闭草稿箱"
+  },
+  "assertions": {
+    "sidebarHidden": true,
+    "definitionUsesReclaimedWidth": true,
+    "headerInboxVisible": true,
+    "headerInboxExplainsUnsaved": true,
+    "inboxModalOpens": true
+  },
+  "fixCommit": "032f007e",
+  "ok": true,
+  "screenshots": [
+    "screens/17-desktop-single-object-reclaimed-after.png",
+    "screens/18-desktop-header-draft-inbox-after.png"
+  ],
+  "verifiedAt": "2026-12-15T17:09:32.834Z"
+}

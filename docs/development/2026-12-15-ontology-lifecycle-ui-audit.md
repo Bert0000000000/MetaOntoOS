@@ -134,7 +134,7 @@
 - **U-02 关系计数口径澄清**：图谱标题副文案由「1 / 1 类 · 0 关系」改为 **「显示 1 / 共 1 个对象类型 · 0 条关系」**，明确这是“对象类型数 / 关系实例数”，不再和右侧「关系定义 1」读成矛盾。
 - **回归**：新增 `ontology-graph-labels.test.mjs` 2 条（10 字完整、14 字截断、计数文案）；真实浏览器证据 [p1-graph-label-local.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-graph-label-local.json>)、[screens/16](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/16-graph-full-label-after.png>)；前端全量 **853/853**，工作台 typecheck 通过。U-02 的节点名/端点/计数三项已完成，桌面三栏密度 U-05 仍未处理。
 
-### 1.12 续做：单对象类型桌面侧栏收敛（提交 `032f007e`，组件回归通过；真实浏览器探测受运行时启动阻塞）
+### 1.12 续做：单对象类型桌面侧栏收敛（提交 `032f007e`，本地真实浏览器实测完成）
 
 - **U-05 部分改善**：canonical 类型模型只有 1 个对象，但桌面仍渲染 230px 宽的对象树/搜索侧栏。现在：
   - “查看草稿箱·未保存创建 N”从对象侧栏移到工作台 header 操作区，任何业务页面都可达；
@@ -142,7 +142,7 @@
   - `@media(min-width:701px)` 下 `data-single-object="true"` 的 workspace 隐藏对象侧栏并改为单列 `grid-template-columns:minmax(0,1fr)`，定义区可吃回约 230px 宽度；
   - 多对象 legacy 模型仍显示对象树。
 - **回归**：新增组件断言“draft inbox 位于 `moo-workbench-heading` 操作区”；全量前端 **854/854** 通过、workbench typecheck 通过。
-- **未完成实拍**：本地 `dev:restart` 构建成功（`runningRevision=032f007e`），但个人运行时启动页在 3+ 分钟内持续显示“正在启动”，浏览器无法进入工作台，因此本项**没有像前几项一样的桌面实拍/宽度测量**。这属于本地运行时启动环境问题，不是 UI 代码异常；下次运行时就绪后需补拍“侧栏消失、定义区变宽、header 草稿箱可打开”的证据。U-05 的桌面三栏密度因此只能标注为部分改善，不能写完整关闭。
+- **本地桌面实拍已补齐**（[p1-desktop-density-local.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-desktop-density-local.json>)、[screens/17](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/17-desktop-single-object-reclaimed-after.png>)、[screens/18](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/18-desktop-header-draft-inbox-after.png>)）：个人运行时随后就绪，1600×1100 视口实测 content x=504/w=1080，workspace 与 definition 均为 **x=530/w=1023**，对象侧栏 `display:none`；header 的「查看草稿箱·未保存创建 0」可见，点击打开“本体创建草稿箱”对话框。相比旧布局 230px 侧栏+14px gap，定义区实际吃回约 244px（旧定义宽度约 779px）。U-05 的单对象关键密度已改善；外层 HuntianOS 侧栏 + 内层业务导航仍占约 504px，多对象 legacy 三栏和更深层导航压缩仍属于后续结构优化，U-05 不写成完整关闭。
 
 ### 本轮测试结果
 
@@ -199,7 +199,7 @@
 
 > **状态更新（`370a4f0a`，详见 §1.5）**：U-01 的关键窄屏问题已修——顶部栏换行不重叠、业务导航换行在 390px 内、9 个页签两行全部可见可点、单对象类型隐藏冗余对象树；桌面不变。首屏仍需向下滚动才看到页签，深度压缩属于后续版式优化。
 
-> **状态更新（`032f007e`，详见 §1.12）**：U-05 单对象桌面侧栏收敛已落地（header 草稿箱、隐藏单对象树、定义区单列），组件全量通过；本地真实浏览器实拍因个人运行时启动页阻塞未完成，U-05 仍不能完整关闭。
+> **状态更新（`032f007e`，详见 §1.12）**：U-05 单对象桌面侧栏收敛已落地（header 草稿箱、隐藏单对象树、定义区单列）；本地真实浏览器实测定义区宽 1023px、侧栏隐藏、header 草稿箱可打开。U-05 关键密度已改善，外层导航与多对象 legacy 深层压缩仍待优化。
 >
 > **状态更新（`f50c0b7c`，详见 §1.11）**：U-02 的节点名截断、外部端点技术 ID、关系计数口径三项已修；U-05 桌面三栏密度仍未处理。
 >

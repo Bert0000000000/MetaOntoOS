@@ -83,4 +83,4 @@
 ## 单对象桌面侧栏收敛（提交 032f007e，实拍待补）
 
 - 草稿箱入口移至工作台 header；`data-single-object="true"` 的桌面 workspace 隐藏 230px 对象树并改单列，定义区预期吃回该宽度；多对象 legacy 保留树。组件回归通过，前端全量 854/854、typecheck。
-- 本地 `dev:restart` 构建成功，但个人运行时启动页 3+ 分钟未就绪，真实浏览器宽度测量/截图未完成；不能把此项写成已实拍验证。登记 `docs/quality/recurrence-register.md` UI-SIDEBAR-01。
+- 本地真实浏览器已补拍（运行时随后就绪）：1600×1100 实测 workspace/definition 均为 1023px，对象侧栏 `display:none`，header 草稿箱可见且能打开；“本体创建草稿箱”截图见 `screens/18`。定义区相比旧布局约 779px 吃回约 244px。外层导航与多对象 legacy 密度仍是后续优化。登记 `docs/quality/recurrence-register.md` UI-SIDEBAR-01。
