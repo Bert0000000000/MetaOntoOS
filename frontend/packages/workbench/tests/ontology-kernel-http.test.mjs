@@ -113,7 +113,7 @@ test('submitted commands freeze payload and idempotency ID; known outcomes retai
 test('mismatched receipts and uncertain network or HTTP responses remain unknown, never successful or falsely rejected',async()=>{
  const good=receipt();
  for(const value of [{...good,operationId:'other'},{...good,receipt:{...good.receipt,kind:'publishModel'}},{...good,receipt:{...good.receipt,entityId:'other'}},{...good,receipt:{...good.receipt,revision:2}},{...good,principalId:'secret'}])assert.deepEqual(await createHttpOntologyKernelService({fetch:async()=>json(value)}).command(command()),{state:'unknown',operationId:'save-1',reconciliationRequired:true});
- for(const fetch of [async()=>{throw Error('network');},async()=>json({code:'FORBIDDEN'},{status:403}),async()=>new Response('broken')])assert.equal((await createHttpOntologyKernelService({fetch}).command(command())).state,'unknown');
+ for(const fetch of [async()=>{throw Error('network');},async()=>new Response('broken')])assert.equal((await createHttpOntologyKernelService({fetch}).command(command())).state,'unknown');
 });
 
 test('operation reconciliation accepts only matching original model command receipt; absent markers remain absent',async()=>{
@@ -157,4 +157,19 @@ test('model client serializes an exact modelId scope for per-type version histor
  assert.equal(calls[0].init.credentials,'same-origin');
  for(const query of [{modelId:'..'},{modelId:''},{modelId:'a%20b'},{modelId:12}])await assert.rejects(service.models(query));
  assert.equal(calls.length,1,'invalid filters are rejected before any request');
+});
+
+test('structured 4xx command refusals are definitive rejected outcomes while ambiguous failures stay unknown',async()=>{
+ for(const status of [400,401,403,404,405,409,411,413,414,415,422,429]){
+  const result=await createHttpOntologyKernelService({fetch:async()=>json({code:'E_'+status,message:'refused'},{status})}).command(command());
+  assert.deepEqual(result,{state:'rejected',operationId:'save-1',code:'E_'+status},String(status));
+ }
+ for(const status of [408,425,500,502,503,504]){
+  const result=await createHttpOntologyKernelService({fetch:async()=>json({code:'E_'+status},{status})}).command(command());
+  assert.equal(result.state,'unknown',String(status));
+ }
+ const unstructured=await createHttpOntologyKernelService({fetch:async()=>new Response('<html>denied</html>',{status:403,headers:{'Content-Type':'text/html'}})}).command(command());
+ assert.equal(unstructured.state,'unknown','a non-JSON gateway refusal is not assumed to be a structured domain rejection');
+ const noCode=await createHttpOntologyKernelService({fetch:async()=>json({message:'denied'},{status:403})}).command(command());
+ assert.deepEqual(noCode,{state:'rejected',operationId:'save-1',code:'MODEL_API_UNAVAILABLE'});
 });

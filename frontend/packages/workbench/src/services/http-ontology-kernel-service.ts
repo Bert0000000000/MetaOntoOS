@@ -3,6 +3,15 @@ import {record,shape,count,identifier,tag,digest,dataRevision,modelRef,status,mo
 
 const invalid=()=>Object.assign(Error('模型响应无效或与请求不一致，请重新读取。'),{code:'INVALID_MODEL_RESPONSE'});
 const unknown=(operationId:string):ModelCommandResult=>({state:'unknown',operationId,reconciliationRequired:true});
+// Definitive admission/validation refusals: the server answered with a structured client error, so no
+// command was committed. Ambiguous timeouts (408/425), rate/transport failures (5xx), network errors
+// and malformed 2xx bodies remain unknown. This keeps a known 4xx from freezing the editor forever.
+const definitiveCommandRejections=new Set([400,401,403,404,405,409,411,413,414,415,422,429]);
+const definiteCommandRejection=(error:unknown):string|undefined=>{
+ const candidate=error as {status?:unknown;code?:unknown};
+ if(typeof candidate?.status!=='number'||!definitiveCommandRejections.has(candidate.status))return undefined;
+ return typeof candidate.code==='string'&&tag(candidate.code)?candidate.code:undefined;
+};
 const LIMIT=2*1024*1024;
 async function boundedJson(response:Response,signal?:AbortSignal):Promise<unknown>{
  const large=()=>Object.assign(Error('模型响应超过 2 MiB，请缩小页面后重试。'),{code:'MODEL_RESPONSE_TOO_LARGE'});
@@ -43,7 +52,7 @@ export function createHttpOntologyKernelService(options:{fetch?:typeof globalThi
   async checkModel(modelId,version,expectedRevision,signal){const url=path(modelId,version);if(!count(expectedRevision))throw Error('本体修订无效。');const value=await request(url+'/check',signal,{expectedRevision});
    if(!shape(value,['model','revision','status','valid','issues'])||!modelRef(value.model)||value.model.modelId!==modelId||value.model.version!==version||value.revision!==expectedRevision||!status(value.status)||typeof value.valid!=='boolean'||!Array.isArray(value.issues)||!value.issues.every(i=>shape(i,['code'])&&tag(i.code))||value.valid!==(value.issues.length===0))throw invalid();return value as ModelCheck;},
   async command(input,signal){const frozen=prepareModelCommand(input),previous=commands.get(frozen.operationId);if(previous&&JSON.stringify(previous)!==JSON.stringify(frozen))throw Error('同一操作标识不能更换命令内容，请核对原操作。');commands.set(frozen.operationId,frozen);
-   try{const value=await request('/commands',signal,frozen);return commandResult(value,frozen.operationId,frozen)?value:unknown(frozen.operationId);}catch{return unknown(frozen.operationId);}},
+   try{const value=await request('/commands',signal,frozen);return commandResult(value,frozen.operationId,frozen)?value:unknown(frozen.operationId);}catch(error){const code=definiteCommandRejection(error);if(code)return {state:'rejected',operationId:frozen.operationId,code};return unknown(frozen.operationId);}},
   async operation(operationId,signal){if(!identifier(operationId))throw Error('操作标识无效。');let value:unknown;try{value=await request('/operations/'+encodeURIComponent(operationId),signal);}catch(error){// An absent operation is a 404 on the wire (A-F-10); the contract keeps `null` for "not present".
    if((error as {status?:unknown}).status===404)return null;throw error;}if(value===null)return null;
    if(!shape(value,['operationId','principalId','digest','result'])||value.operationId!==operationId||!identifier(value.principalId)||!digest(value.digest)||!commandResult(value.result,operationId,commands.get(operationId))||value.result.state!=='committed')throw invalid();return value as ModelOperation;},

@@ -802,3 +802,25 @@ test('auto-* version ids are rejected before any create, copy or setKey mutation
  assert.match(modelIssue('RESERVED_INTERNAL_VERSION'),/auto-/);
  assert.match(modelIssue('TYPE_MODEL_IDENTITY_LOCKED'),/对象类型/);
 });
+
+test('a definitive HTTP 4xx command rejection unlocks the workbench and retains the unsaved draft input',async()=>{
+ const {createHttpOntologyKernelService}=await import('../src/services/http-ontology-kernel-service.ts');
+ const base=await service();
+ const http=createHttpOntologyKernelService({fetch:async()=>new Response(JSON.stringify({code:'FORBIDDEN',message:'当前账号没有此操作的权限。'}),{status:403,headers:{'Content-Type':'application/json'}})});
+ const api={...base,command:http.command};
+ const session=new ModelWorkspaceSession(api);await session.open({modelId:'供应模型',version:'1'});
+ const view=mountWorkbench(api,session);
+ try{
+  await waitWorkbench(view);
+  session.editModel(model=>({...model,working:{...model.working,objects:model.working.objects.map((o,i)=>i===0?{...o,name:'未保存的输入'}:o)}}));
+  assert.equal(session.dirty,true);
+  buttonStartingWith(view.tree,'保存草稿').props.onClick();
+  await view.waitFor(()=>!session.snapshot.pending&&/FORBIDDEN/.test(session.snapshot.error??''),{label:'definitive HTTP refusal clears pending'});
+  assert.match(session.snapshot.notice,/服务已明确拒绝此操作，输入已保留/);
+  assert.equal(session.dirty,true,'the unsaved edit stays in the editor');
+  assert.equal(session.snapshot.editor.model.working.objects[0].name,'未保存的输入');
+  assert.match(dataText(view.tree),/当前账号没有此操作的权限/);
+  assert.doesNotMatch(dataText(view.tree),/提交结果尚未确认/);
+  assert.equal(buttonStartingWith(view.tree,'保存草稿').props.disabled,false,'editing can continue instead of a permanent unknown lock');
+ }finally{view.unmount();session.dispose();}
+});
