@@ -332,10 +332,11 @@ export class PlatformKernelService {
   const action={saveModel:'model:write',publishModel:'model:publish',activateModel:'model:publish',adoptRecognitionCandidates:'model:write',putObject:'object:write',putRelation:'relation:write',publishObjectRelease:'model:publish'} as const;
   return this.run(identity,async(lease,store,kernel)=>{
    let effectiveInput=input;
-   if(input.kind==='saveModel'||input.kind==='publishModel'||input.kind==='activateModel'){
+   if(input.kind==='activateModel'){
     const prefix=publicModelWriteRejection(input);
     if(prefix)return {state:'rejected' as const,operationId:input.operationId,code:prefix.code};
-    if(input.kind==='saveModel'||input.kind==='publishModel'){
+   }
+   if(input.kind==='saveModel'||input.kind==='publishModel'){
      const payload=input.payload as {modelId?:unknown;version?:unknown};
      if(typeof payload?.modelId==='string'&&typeof payload?.version==='string'){
       const modelId=payload.modelId,version=payload.version;
@@ -366,7 +367,6 @@ export class PlatformKernelService {
       }
      }
     }
-   }
    const guarded=effectiveInput.kind==='publishObjectRelease'&&this.releaseDataGuard;
    const before=guarded?await this.activePublication(lease,store):null;
    const result=await kernel.execute(lease,{...effectiveInput,workspaceId:lease.workspaceId} as Command);

@@ -8,6 +8,7 @@ import {workbenchModelFromDefinition} from '../../../../services/ontology-workbe
 import {modelError} from '../model-messages.ts';
 import {useDialogTopLayer} from '../../use-dialog-top-layer';
 import {NEW_TYPE_DESTINATION,adoptionError,autoDraftEntriesForModel,buildRecognitionAdoptionCommand,candidateDefinitionId,candidateTitle,existingTypeDestination,newTypeDestination,nextVersion,publishVersion,selectLiveAutoDraft,type AdoptionDestination} from '../../recognition/adoption-target.ts';
+import {clearPendingDraftMark,hasPromotedMarker,persistPendingDraftMark,promotedDefinitionMatches,promotionMarkFallbackWarning,readPendingDraftMark,type PendingDraftMark,type StoredDraftMark} from '../../recognition/promotion-state.ts';
 export {candidateTitle} from '../../recognition/adoption-target.ts';
 
 const taskStatusNames:Record<string,string>={parsed:'已解析', 'parse-failed':'解析失败',running:'分析中',ready:'待审核',failed:'分析失败',cancelled:'已取消',interrupted:'已中断'};
@@ -238,7 +239,7 @@ function candidateCard(candidate:RecognitionCandidate,selectable:boolean,checked
  * The kernel re-checks every plan against the working model and registered sources. It never calls
  * the legacy `RecognitionService.adopt` write path.
  */
-export function RecognitionToolPanel({service,kernel,taskId,onClose}:{service?:RecognitionService;kernel?:OntologyKernelService;taskId?:string;onClose:()=>void}){
+export function RecognitionToolPanel({service,kernel,taskId,onClose,identityKey}:{service?:RecognitionService;kernel?:OntologyKernelService;taskId?:string;onClose:()=>void;identityKey?:string}){
  const [tasks,setTasks]=useState<RecognitionTask[]>([]);
  const [task,setTask]=useState<RecognitionTask|null>(null);
  const [loading,setLoading]=useState(Boolean(service));
@@ -266,13 +267,21 @@ export function RecognitionToolPanel({service,kernel,taskId,onClose}:{service?:R
    // After a successful publish the consumed auto-* draft is marked via saveModel; a failed mark must
    // never turn publish success into an error, but the warning stays visible with a retry of the same
    // frozen command (same original draft revision, no blind write on top of newer edits).
-   const [pendingDraftMark,setPendingDraftMark]=useState<{command:Extract<ModelCommand,{kind:'saveModel'}>;draftVersion:string}|null>(null),[draftMarkWarning,setDraftMarkWarning]=useState(''),[markingDraft,setMarkingDraft]=useState(false);
+   // A mark that could not be confirmed is persisted per account for the browser tab. Closing the
+   // panel, switching task or remounting must not lose the warning or allow a second adoption to
+   // reuse the still-live auto-* draft.
+   const [storedDraftMark]=useState<StoredDraftMark|null>(()=>readPendingDraftMark(identityKey));
+   const [pendingDraftMark,setPendingDraftMark]=useState<PendingDraftMark|null>(()=>storedDraftMark?{command:storedDraftMark.command,draftVersion:storedDraftMark.draftVersion,targetVersion:storedDraftMark.targetVersion}:null),[draftMarkWarning,setDraftMarkWarning]=useState(()=>storedDraftMark?.warning??''),[markingDraft,setMarkingDraft]=useState(false);
  const [uploadFiles,setUploadFiles]=useState<File[]>([]),[uploading,setUploading]=useState(false),[uploadError,setUploadError]=useState(''),[uploadNotice,setUploadNotice]=useState(''),[uploadInputKey,setUploadInputKey]=useState(0),[uploadDrag,setUploadDrag]=useState(false);
  const [analysisBusy,setAnalysisBusy]=useState(false),[analysisError,setAnalysisError]=useState(''),[analysisNotice,setAnalysisNotice]=useState('');
  const dialog=useRef<HTMLDialogElement>(null);
  const creatingNewType=selectedDestinationId===NEW_TYPE_DESTINATION;
  const selectedTarget=targetTypes.find(type=>type.modelId===selectedDestinationId)??null;
  useDialogTopLayer(dialog);
+ useEffect(()=>{
+  if(pendingDraftMark)persistPendingDraftMark(identityKey,{...pendingDraftMark,warning:draftMarkWarning||promotionMarkFallbackWarning(pendingDraftMark.draftVersion,pendingDraftMark.command.expectedRevision)});
+  else clearPendingDraftMark(identityKey);
+ },[identityKey,pendingDraftMark,draftMarkWarning]);
  useEffect(()=>{setActiveId(taskId??'');},[taskId]);
  useEffect(()=>{
   if(!service){setLoading(false);setListSettled(false);setTask(null);setTasks([]);setListError('');return;}
@@ -339,7 +348,7 @@ export function RecognitionToolPanel({service,kernel,taskId,onClose}:{service?:R
  },[kernel,selectedTarget]);
  /** Link plans reference objects of one type; switching the destination invalidates every reviewed link. */
  useEffect(()=>{setLinks({});setModes({});setConfirming(false);setTargetConflict(false);},[selectedDestinationId]);
- useEffect(()=>{setSelected(new Set());setModes({});setLinks({});setWriteError('');setWriteNotice('');setPending(null);setConfirming(false);setForbidden(false);setAdoptionCommitted(false);setAdoptionDestination(null);setPublishError('');setPublishNotice('');setPendingDraftMark(null);setDraftMarkWarning('');setMarkingDraft(false);setRegistrationNotice('');setRegistrationError('');},[task?.id]);
+ useEffect(()=>{setSelected(new Set());setModes({});setLinks({});setWriteError('');setWriteNotice('');setPending(null);setConfirming(false);setForbidden(false);setAdoptionCommitted(false);setAdoptionDestination(null);setPublishError('');setPublishNotice('');setRegistrationNotice('');setRegistrationError('');},[task?.id]);
  const open=(id:string)=>{setActiveId(id);setLoading(true);setError('');};
  function chooseUploadFiles(files:File[]){
   setUploadError('');setUploadNotice('');
@@ -455,7 +464,7 @@ async function refreshTask(){
   }
   setWriteNotice(`已写入内核 draft（内部修订 ${result.receipt.revision}），尚未发布。${destination.kind==='new-type'?`请在下方发布新对象类型“${destination.name}”（${destination.modelId}）的首个用户版本 ${destination.baseVersion}。`:`请在下方发布“${destination.name}”的下一个用户版本。`}`);
   setAdoptionDestination(destination);
-  setAdoptionCommitted(true);setPublishError('');setPublishNotice('');setPendingDraftMark(null);setDraftMarkWarning('');
+  setAdoptionCommitted(true);setPublishError('');setPublishNotice('');
   setWriteError('');setSelected(new Set());setModes({});setLinks({});
  }
  /**
@@ -501,7 +510,7 @@ async function refreshTask(){
  async function publishAdoptionNow(){
   if(!kernel||!adoptionDestination)return;
   const destination=adoptionDestination;
-  setPublishing(true);setPublishError('');setPublishNotice('');setDraftMarkWarning('');setPendingDraftMark(null);
+  setPublishing(true);setPublishError('');setPublishNotice('');
   try{
    // Collect every auto-* draft of this modelId in directory order and read each definition:
    // consumed (promoted) drafts stay as immutable history, so the first directory entry is not
@@ -552,14 +561,18 @@ async function refreshTask(){
     let markResult:ModelCommandResult;
     try{markResult=await kernel.command(structuredClone(markCommand));}catch{markResult={state:'unknown',operationId:markCommand.operationId,reconciliationRequired:true};}
     if(!commandResult(markResult,markCommand.operationId,markCommand))markResult={state:'unknown',operationId:markCommand.operationId,reconciliationRequired:true};
-    if(markResult.state==='committed'){
+    let alreadyMarked=false;
+    if(markResult.state!=='committed'){
+     try{const latest=await kernel.model(destination.modelId,draftVersion);alreadyMarked=hasPromotedMarker(latest?.definition,targetVersion);}catch{alreadyMarked=false;}
+    }
+    if(markResult.state==='committed'||alreadyMarked){
      setPublishNotice(`${baseNotice} 旧内部草稿 ${draftVersion} 已标记为已提升（promoted），后续采纳/登记不会复用该草稿。`);
      setDraftMarkWarning('');setPendingDraftMark(null);
     }else{
      const failure=draftMarkFailureReason(markResult);
      setPublishNotice(baseNotice);
+     setPendingDraftMark({command:markCommand,draftVersion,targetVersion});
      setDraftMarkWarning(`已发布成功，但旧内部草稿未标记，后续采纳前需审计。草稿 ${draftVersion}（原修订 ${draft.revision}）标记失败：${failure}。${markResult.state==='conflict'?'草稿可能已被并发修改；不会自动改用新修订写入，请先审计旧草稿。':'原操作已保留，可稍后重试标记。'}完成审计或重试标记前，不能继续采纳或登记来源。`);
-     setPendingDraftMark({command:markCommand,draftVersion});
     }
     setAdoptionCommitted(false);setAdoptionDestination(null);setWriteNotice('');setPublishError('');
     if(destination.kind==='new-type')setSelectedDestinationId(destination.modelId);
@@ -570,12 +583,18 @@ async function refreshTask(){
     const targetVersion=destination.baseVersion;
     const existing=await readVersion(targetVersion);
     if(existing){
-     if(existing.status==='draft'&&JSON.stringify(existing.definition)===JSON.stringify({...draft.definition,version:targetVersion})){
+     if(existing.status==='draft'&&promotedDefinitionMatches(existing.definition,draft.definition,targetVersion)){
       await publishDraft(targetVersion,existing.revision);
       await finishPublish(targetVersion);
       return;
      }
-     throw Error(`新对象类型“${destination.name}”（${destination.modelId}）已存在用户版本 ${targetVersion}，不能再次作为首个版本发布；请重新读取目标类型目录核对后再操作。`);
+     if(existing.status==='published'&&promotedDefinitionMatches(existing.definition,draft.definition,targetVersion)){
+      // A previous publish response was lost after the kernel committed. The published user
+      // version with exactly this content is authoritative; only finish the promotion mark.
+      await finishPublish(targetVersion);
+      return;
+     }
+     throw Error(`新对象类型“${destination.name}”（${destination.modelId}）已存在内容不同的用户版本 ${targetVersion}，不能再次作为首个版本发布；请重新读取目标类型目录核对后再操作。`);
     }
     const save=await kernel.command({operationId:crypto.randomUUID(),expectedRevision:0,kind:'saveModel',payload:{...draft.definition,version:targetVersion}});
     if(save.state!=='committed')throw Object.assign(Error(modelError({code:save.state==='conflict'?save.code:'MODEL_SAVE_REJECTED'})),{code:save.state==='conflict'?save.code:undefined});
@@ -587,8 +606,13 @@ async function refreshTask(){
    for(let attempt=0;attempt<20;attempt++){
     const existing=await readVersion(targetVersion);
     if(!existing)break;
-    if(existing.status==='draft'&&JSON.stringify(existing.definition)===JSON.stringify({...draft.definition,version:targetVersion})){
+    if(existing.status==='draft'&&promotedDefinitionMatches(existing.definition,draft.definition,targetVersion)){
      await publishDraft(targetVersion,existing.revision);
+     await finishPublish(targetVersion);
+     return;
+    }
+    if(existing.status==='published'&&promotedDefinitionMatches(existing.definition,draft.definition,targetVersion)){
+     // Idempotent retry after a lost publish response: never allocate or publish a second copy.
      await finishPublish(targetVersion);
      return;
     }
@@ -611,7 +635,11 @@ async function refreshTask(){
   let result:ModelCommandResult;
   try{result=await kernel.command(structuredClone(pendingMark.command));}catch{result={state:'unknown',operationId:pendingMark.command.operationId,reconciliationRequired:true};}
   if(!commandResult(result,pendingMark.command.operationId,pendingMark.command))result={state:'unknown',operationId:pendingMark.command.operationId,reconciliationRequired:true};
-  if(result.state==='committed'){
+  let alreadyMarked=false;
+  if(result.state!=='committed'){
+   try{const latest=await kernel.model(pendingMark.command.payload.modelId,pendingMark.draftVersion);alreadyMarked=hasPromotedMarker(latest?.definition,pendingMark.targetVersion);}catch{alreadyMarked=false;}
+  }
+  if(result.state==='committed'||alreadyMarked){
    setPendingDraftMark(null);setDraftMarkWarning('');
    setPublishNotice(notice=>`${notice} 旧内部草稿 ${pendingMark.draftVersion} 已标记为已提升（promoted），后续采纳/登记不会复用。`);
   }else{

@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {publicModelWriteRejection} from '../src/ontology-kernel/public-model-guard.ts';
 import {PlatformKernelService} from '../src/ontology-kernel/platform-service.ts';
+import {OntologyKernelService} from '../src/ontology-kernel/service.ts';
 import type {ModelDefinition,ModelRecord} from '../src/ontology-kernel/contracts.ts';
 
 const typeModel=(id='ot-type-0001',objectId=id):ModelDefinition=>({modelId:id,version:'1.0',objectTypes:[{id:objectId,name:'类型',properties:[]}],relationTypes:[]});
@@ -30,6 +31,15 @@ test('accounts can never save, publish or activate an auto-* internal version th
  }
  assert.equal(publicModelWriteRejection({kind:'activateModel',payload:{modelId:'ot-type-0001',version:'1.1'}}),null);
  assert.equal(publicModelWriteRejection({kind:'putObject',payload:{version:'auto-1'}} as any),null,'object writes are outside the model-version guard');
+ const priorAuto={...typeModel(),version:'auto-kf-9'};
+ const mark={status:'promoted',promotedVersion:'1.0',promotedAt:'2026-12-15T00:00:00.000Z'};
+ const promoted={...priorAuto,sections:{internalDraft:mark}};
+ assert.equal(publicModelWriteRejection({kind:'saveModel',payload:promoted},priorAuto),null,'the post-publish content-preserving promoted marker remains allowed');
+ const changedPromotion={...promoted,objectTypes:[{id:'ot-type-0001',name:'changed',properties:[]}]};
+ assert.deepEqual(publicModelWriteRejection({kind:'saveModel',payload:changedPromotion},priorAuto),{code:'RESERVED_INTERNAL_VERSION'},'promoting while editing content is refused');
+ const plainEdit={...priorAuto,objectTypes:[{id:'ot-type-0001',name:'changed',properties:[]}]};
+ assert.deepEqual(publicModelWriteRejection({kind:'saveModel',payload:plainEdit},priorAuto),{code:'RESERVED_INTERNAL_VERSION'});
+ assert.deepEqual(publicModelWriteRejection({kind:'saveModel',payload:promoted},undefined),{code:'RESERVED_INTERNAL_VERSION'},'a promoted-shaped payload cannot create a new auto-* draft');
 });
 
 test('the platform command path enforces the guard before dispatch and still allows canonical save/publish',async()=>{
@@ -66,4 +76,18 @@ test('the platform command path enforces the guard before dispatch and still all
  assert.equal(await store.transaction('w',false,(tx:any)=>tx.getModel({modelId:'ot-guard-0001',version:'auto-kf-probe'})),null,'public auto-* save leaves no model record');
  const active=await store.transaction('w',false,(tx:any)=>tx.getActiveModel('ot-guard-0001'));
  assert.equal(active.version,'1.0','rejected auto-* publish/activate did not move active');
+ // Trusted kernel code may create the internal draft; the account can only consume it with an
+ // exact content-preserving promotion mark. Editing or publishing the auto draft stays refused.
+ const rawKernel=new OntologyKernelService(store,async()=>({revision:'0'}));
+ const autoDefinition=typeModel('ot-auto-mark-0001');
+ autoDefinition.version='auto-kf-mark';
+ const seeded=await rawKernel.execute({principalId:'alice'},{workspaceId:'w',operationId:'raw-auto-save',expectedRevision:0,kind:'saveModel',payload:autoDefinition} as any);
+ assert.equal(seeded.state,'committed');
+ const markPayload={...autoDefinition,sections:{internalDraft:{status:'promoted',promotedVersion:'1.0',promotedAt:'2026-12-15T00:00:00.000Z'}}};
+ const marked=await command('auto-mark','saveModel',markPayload,1);
+ assert.equal(marked.state,'committed','public post-publish promotion mark is allowed when content is unchanged');
+ assert.equal((await store.transaction('w',false,(tx:any)=>tx.getModel({modelId:'ot-auto-mark-0001',version:'auto-kf-mark'}))).definition.sections.internalDraft.status,'promoted');
+ const editedAuto={...markPayload,objectTypes:[{id:'ot-auto-mark-0001',name:'changed',properties:[]}]};
+ assert.deepEqual(await command('auto-edit-after-mark','saveModel',editedAuto,2),{state:'rejected',operationId:'auto-edit-after-mark',code:'RESERVED_INTERNAL_VERSION'});
+ assert.deepEqual(await command('auto-publish-marked','publishModel',{modelId:'ot-auto-mark-0001',version:'auto-kf-mark'},2),{state:'rejected',operationId:'auto-publish-marked',code:'RESERVED_INTERNAL_VERSION'});
 });

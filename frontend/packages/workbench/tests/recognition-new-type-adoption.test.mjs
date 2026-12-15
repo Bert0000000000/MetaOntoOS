@@ -30,7 +30,7 @@ const baseTask={
  ],
 };
 const serviceFor=task=>{const calls=[];const service={calls,legacyAdopt:0,list:async()=>[task],get:async id=>{calls.push(['get',id]);return {...task,id};},adopt:async()=>{service.legacyAdopt++;throw Error('legacy adopt must not be called');}};return service;};
-const mountPanel=(service,kernel)=>driver.mount(driver.RecognitionToolPanel,{service,kernel,taskId:'task-one',onClose(){}});
+const mountPanel=(service,kernel,identityKey='test-account')=>driver.mount(driver.RecognitionToolPanel,{service,kernel,taskId:'task-one',identityKey,onClose(){}});
 const waitReady=view=>view.waitFor(tree=>/候选定义/.test(dataText(tree))&&targetSelect(tree)&&targetSelect(tree).props.disabled===false&&checkboxes(tree).length===4,{label:'recognition panel ready with destination selector and candidates'});
 
 const makeDefinition=(modelId,version,name)=>({modelId,version,objectTypes:[{id:modelId,properties:[],name,key:modelId,parentId:'',description:''}],relationTypes:[],sections:{source:{schemaVersion:2,working:{objects:[],relations:[],actions:[],flows:[],bindings:[],rules:[],identityRules:[],valueRules:[],measures:[]},semantics:{items:[]},releases:[]}}});
@@ -40,9 +40,9 @@ const makeDefinition=(modelId,version,name)=>({modelId,version,objectTypes:[{id:
  * fresh live auto-* draft when no live head remains, and can fail the post-publish mark with a CAS
  * conflict or make an auto-* draft unreadable so those paths stay testable without a real kernel.
  */
-function memoryKernel({initialTypes=[],initialDrafts=[],markResponse='committed',autoDraftRevision=3,createLiveDraftOnAdopt=true,unreadableDraftVersions=[]}={}){
+function memoryKernel({initialTypes=[],initialDrafts=[],markResponse='committed',autoDraftRevision=3,createLiveDraftOnAdopt=true,unreadableDraftVersions=[],losePublishResponseOnce=false,publishAddsBaseline=false}={}){
  const records=new Map(),calls=[];
- let markMode=markResponse,nextAutoNumber=autoDraftRevision,round=0;
+ let markMode=markResponse,nextAutoNumber=autoDraftRevision,round=0,losePublishOnce=losePublishResponseOnce;
  const clone=value=>structuredClone(value);
  const put=record=>records.set(`${record.definition.modelId}@${record.definition.version}`,record);
  const isPromoted=definition=>{const marker=definition?.sections?.internalDraft;return Boolean(marker&&typeof marker==='object'&&!Array.isArray(marker)&&marker.status==='promoted');};
@@ -102,7 +102,12 @@ function memoryKernel({initialTypes=[],initialDrafts=[],markResponse='committed'
     }
     if(record)return {...base,state:'conflict',code:'REVISION_CONFLICT',actualRevision:record.revision};
     if(command.expectedRevision!==0)return {...base,state:'conflict',code:'REVISION_CONFLICT'};
-    put({definition:clone(payload),revision:1,status:'draft',digest:'c'.repeat(64),active:false});
+    const saved=clone(payload);
+    if(publishAddsBaseline&&saved.sections){
+     const activeType=[...records.values()].find(item=>item.definition.modelId===payload.modelId&&item.status==='published'&&item.active===true);
+     if(activeType)saved.sections.publishBase={version:activeType.definition.version,revision:activeType.revision,digest:activeType.digest};
+    }
+    put({definition:saved,revision:1,status:'draft',digest:'c'.repeat(64),active:false});
     return {...base,state:'committed',receipt:{kind:'saveModel',entityId:payload.modelId,revision:1}};
    }
    if(command.kind==='publishModel'){
@@ -111,6 +116,7 @@ function memoryKernel({initialTypes=[],initialDrafts=[],markResponse='committed'
     if(command.expectedRevision!==record.revision)return {...base,state:'conflict',code:'REVISION_CONFLICT',actualRevision:record.revision};
     for(const other of records.values())if(other.definition.modelId===command.payload.modelId&&other.status==='published')other.active=false;
     record.status='published';record.active=true;record.revision+=1;record.digest='d'.repeat(64);
+    if(losePublishOnce){losePublishOnce=false;return {...base,state:'unknown',operationId:command.operationId,reconciliationRequired:true};}
     return {...base,state:'committed',receipt:{kind:'publishModel',entityId:command.payload.modelId,revision:record.revision}};
    }
    throw Error('unexpected command '+command.kind);
@@ -438,4 +444,111 @@ test('publishing refuses to guess when several live auto-* drafts exist',async()
   assert.deepEqual(kernel.calls.map(command=>command.kind),['adoptRecognitionCandidates'],'nothing is published while several live drafts exist');
   assert.equal(kernel.record('equipment','1.0'),undefined);
  }finally{view.unmount();}
+});
+
+test('promotion content comparison ignores server-added publishBase metadata but still requires exact content',async()=>{
+ const {promotedDefinitionMatches,hasPromotedMarker}=await import('../src/features/ontology/recognition/promotion-state.ts');
+ const draft=makeDefinition('equipment','auto-3','设备');draft.sections.source.working.objects=[{id:'equipment',name:'设备',key:'equipment',description:'采纳轮次 1',properties:[]}];
+ const existing={...structuredClone(draft),version:'1.0',sections:{...structuredClone(draft.sections),publishBase:{version:'0.9',revision:2,digest:'a'.repeat(64)}}};
+ assert.equal(promotedDefinitionMatches(existing,draft,'1.0'),true,'only version and server publishBase are ignored');
+ const changed={...structuredClone(existing),objectTypes:[{...existing.objectTypes[0],name:'其他'}]};
+ assert.equal(promotedDefinitionMatches(changed,draft,'1.0'),false);
+ assert.equal(promotedDefinitionMatches(existing,draft,'1.1'),false);
+ assert.equal(hasPromotedMarker({...draft,sections:{internalDraft:{status:'promoted',promotedVersion:'1.0'}}},'1.0'),true);
+ assert.equal(hasPromotedMarker({...draft,sections:{internalDraft:{status:'promoted',promotedVersion:'0.9'}}},'1.0'),false);
+ assert.equal(hasPromotedMarker(draft,'1.0'),false);
+});
+
+test('a lost publish response is retried idempotently for an existing type without creating a duplicate version',async()=>{
+ const kernel=memoryKernel({initialTypes:[{modelId:'ot-supply',version:'2.0',revision:7,name:'供应模型'}],publishAddsBaseline:true,losePublishResponseOnce:true});
+ const view=mountPanel(serviceFor(baseTask),kernel);
+ try{
+  await waitReady(view);
+  chooseDestination(view,'ot-supply');await view.flush();
+  toggle(view,3,true);await view.flush();
+  buttonWith(view.tree,'核对采纳变更（1）').props.onClick();view.render();
+  dataButton(view.tree,'确认采纳并写入内核').props.onClick();
+  await view.waitFor(tree=>!!buttonWith(tree,'发布采纳结果为新版本'),{label:'existing-type publish action'});
+  buttonWith(view.tree,'发布采纳结果为新版本').props.onClick();
+  await view.waitFor(tree=>/MODEL_PUBLISH_REJECTED/.test(dataText(tree)),{label:'lost publish response error visible'});
+  assert.equal(kernel.calls.filter(c=>c.kind==='publishModel').length,1);
+  const firstPublished=kernel.record('ot-supply','2.1');assert.equal(firstPublished.status,'published');assert.equal(firstPublished.active,true);
+  assert.ok(firstPublished.definition.sections.publishBase,'the mock persisted a server-added baseline like the real backend');
+  const retryButton=buttonWith(view.tree,'发布采纳结果为新版本');assert.ok(retryButton,'the explicit retry action remains available after the uncertain failure');
+  retryButton.props.onClick();
+  await view.waitFor(tree=>/已标记为已提升/.test(dataText(tree))&&/已把采纳草稿发布为 供应模型 的新版本 2\.1/.test(dataText(tree)),{label:'idempotent retry recognized the published version and marked the draft'});
+  assert.equal(kernel.calls.filter(c=>c.kind==='publishModel').length,1,'no second publish command is sent for the already-published version');
+  assert.equal(kernel.calls.filter(c=>c.kind==='saveModel').length,2,'one save of 2.1 plus one mark; no duplicate user version save');
+  assert.equal(kernel.record('ot-supply','2.2'),undefined,'no 2.2 version is allocated by a retry');
+  assert.equal(kernel.record('ot-supply','auto-3').definition.sections.internalDraft.status,'promoted');
+  assert.equal(kernel.record('ot-supply','auto-3').definition.sections.internalDraft.promotedVersion,'2.1');
+  assert.doesNotMatch(dataText(view.tree),/旧内部草稿未标记/);
+ }finally{view.unmount();}
+});
+
+test('a lost first publish response for a new type marks its promoted draft instead of failing with a duplicate version error',async()=>{
+ const kernel=memoryKernel({losePublishResponseOnce:true});
+ const view=mountPanel(serviceFor(baseTask),kernel);
+ try{
+  await waitReady(view);
+  chooseDestination(view,NEW_TYPE_DESTINATION);await view.flush();
+  toggle(view,0,true);await view.flush();
+  buttonWith(view.tree,'核对采纳变更（1）').props.onClick();view.render();
+  dataButton(view.tree,'确认采纳并写入内核').props.onClick();
+  await view.waitFor(tree=>!!buttonWith(tree,'发布为新对象类型“设备”的首个版本 1.0'),{label:'new-type publish action'});
+  buttonWith(view.tree,'发布为新对象类型“设备”的首个版本 1.0').props.onClick();
+  await view.waitFor(tree=>/MODEL_PUBLISH_REJECTED/.test(dataText(tree)),{label:'lost new-type publish response visible'});
+  assert.equal(kernel.calls.filter(c=>c.kind==='publishModel').length,1);
+  assert.equal(kernel.record('equipment','1.0').status,'published');
+  buttonWith(view.tree,'发布为新对象类型“设备”的首个版本 1.0').props.onClick();
+  await view.waitFor(tree=>/已标记为已提升/.test(dataText(tree))&&/已发布新对象类型“设备”（equipment）的首个用户版本 1\.0/.test(dataText(tree)),{label:'new-type retry finished the mark without republishing'});
+  assert.equal(kernel.calls.filter(c=>c.kind==='publishModel').length,1,'the published 1.0 matching draft content is recognized; no second publish');
+  assert.equal(kernel.calls.filter(c=>c.kind==='saveModel').length,2,'no second 1.0 or 1.1 user version is saved');
+  assert.equal(kernel.record('equipment','auto-3').definition.sections.internalDraft.promotedVersion,'1.0');
+  assert.equal(kernel.record('equipment','1.1'),undefined,'new types never allocate a 1.1 fallback');
+ }finally{view.unmount();}
+});
+
+test('an unconfirmed draft mark survives panel unmount and task reload per account, keeps adoption blocked, and clears after a successful retry',async()=>{
+ const data=new Map();
+ const storage={getItem:key=>data.get(key)??null,setItem:(key,value)=>{data.set(key,String(value));},removeItem:key=>{data.delete(key);}};
+ const previousWindow=globalThis.window;globalThis.window={sessionStorage:storage};
+ const kernel=memoryKernel({markResponse:'rejected'});const service=serviceFor(baseTask);
+ const openPanel=identityKey=>mountPanel(service,kernel,identityKey);
+ let view=null;
+ try{
+  view=openPanel('account-a');
+  await waitReady(view);
+  chooseDestination(view,NEW_TYPE_DESTINATION);await view.flush();
+  toggle(view,0,true);await view.flush();
+  buttonWith(view.tree,'核对采纳变更（1）').props.onClick();view.render();
+  dataButton(view.tree,'确认采纳并写入内核').props.onClick();
+  await view.waitFor(tree=>!!buttonWith(tree,'发布为新对象类型“设备”的首个版本 1.0'),{label:'new-type publish action'});
+  buttonWith(view.tree,'发布为新对象类型“设备”的首个版本 1.0').props.onClick();
+  await view.waitFor(tree=>/旧内部草稿未标记/.test(dataText(tree)),{label:'mark failure warning visible'});
+  await view.flush();
+  assert.equal(kernel.calls.filter(c=>c.kind==='publishModel').length,1);
+  assert.ok([...data.values()].some(value=>value.includes('auto-3')&&value.includes('1.0')),'the unconfirmed mark and target version are persisted for this account');
+  view.unmount();view=null;
+  // Other accounts on the same origin do not inherit the warning or the blocked adoption state.
+  const other=openPanel('account-b');
+  try{await waitReady(other);assert.equal(checkboxes(other.tree).length,4);assert.doesNotMatch(dataText(other.tree),/旧内部草稿未标记/);}finally{other.unmount();}
+  // Same account remounts the panel: the warning and frozen command come back without another publish.
+  view=openPanel('account-a');
+  await view.waitFor(tree=>/旧内部草稿未标记/.test(dataText(tree))&&/重试标记旧内部草稿/.test(dataText(tree)),{label:'persisted pending mark restored after remount'});
+  assert.match(dataText(view.tree),/已发布成功，但旧内部草稿未标记，后续采纳前需审计/);
+  assert.match(dataText(view.tree),/草稿 auto-3（原修订 3）/);
+  assert.equal(checkboxes(view.tree).length,0,'new adoption stays blocked until the persisted mark is confirmed');
+  assert.equal(kernel.calls.filter(c=>c.kind==='publishModel').length,1,'remounting never republishes');
+  kernel.setMarkResponse('committed');
+  buttonWith(view.tree,'重试标记旧内部草稿').props.onClick();
+  await view.waitFor(tree=>/已标记为已提升/.test(dataText(tree))&&!/旧内部草稿未标记/.test(dataText(tree)),{label:'persisted mark retried successfully'});
+  await view.flush();
+  assert.ok(![...data.values()].some(value=>value.includes('auto-3')),'the persisted mark clears after confirmed success');
+  view.unmount();view=null;
+  view=openPanel('account-a');
+  await waitReady(view);
+  assert.doesNotMatch(dataText(view.tree),/旧内部草稿未标记|重试标记旧内部草稿/);
+  assert.equal(checkboxes(view.tree).length,4,'adoption is available again after clearing the confirmed mark');
+ }finally{view?.unmount();if(previousWindow===undefined)delete globalThis.window;else globalThis.window=previousWindow;}
 });

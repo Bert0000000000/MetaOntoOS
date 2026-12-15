@@ -226,6 +226,6 @@ export function OntologyModelWorkspace({service,identityKey,initialPage,initialT
     <label className="moo-object-field">本体名称<Input name="type-model-name" maxLength={120} value={createName} onChange={event=>setCreateName(event.target.value)} placeholder="例如：验收对象"/><small>面向业务的显示名，可使用中文。</small></label>
     {createError&&<p role="alert" className="moo-object-error" data-testid="create-type-error">{createError}</p>}
    </Modal>}
-   {recognitionOpen&&<RecognitionToolPanel service={recognition} kernel={service} taskId={recognitionTaskId} onClose={closeRecognition}/>}
+  {recognitionOpen&&<RecognitionToolPanel service={recognition} kernel={service} taskId={recognitionTaskId} onClose={closeRecognition} identityKey={identityKey}/>}
   </>;
  }

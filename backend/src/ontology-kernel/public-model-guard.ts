@@ -1,10 +1,33 @@
 import type {Command, ModelDefinition} from './contracts.ts';
 import {INTERNAL_DRAFT_PREFIX} from '../ontology/write-model-channel.ts';
+import {canonicalDigest} from './validation.ts';
 
 export type PublicModelWriteRejection={code:string};
 
 const canonicalTypeModel=(definition:ModelDefinition):boolean=>
  Array.isArray(definition.objectTypes)&&definition.objectTypes.length===1&&definition.objectTypes[0]?.id===definition.modelId;
+const record=(value:unknown):value is Record<string,unknown>=>value!==null&&typeof value==='object'&&!Array.isArray(value);
+/**
+ * The one public write an account may perform on an internal auto-* draft is consuming it after a
+ * successful publish: mark `sections.internalDraft` as promoted without changing any content.
+ * This keeps the legitimate post-publish mark working while editing/publishing auto-* stays closed.
+ */
+export function publicInternalPromotionMark(prior:ModelDefinition|undefined,next:ModelDefinition):boolean {
+ if(!prior||!next||prior.modelId!==next.modelId||prior.version!==next.version)return false;
+ const marker=record(next.sections)?next.sections.internalDraft:undefined;
+ if(!record(marker)||marker.status!=='promoted'||typeof marker.promotedVersion!=='string'||!marker.promotedVersion||typeof marker.promotedAt!=='string'||Number.isNaN(Date.parse(marker.promotedAt)))return false;
+ const content=(definition:ModelDefinition):ModelDefinition=>{
+  const copy=structuredClone(definition);
+  if(record(copy.sections)){
+   const sections={...copy.sections};
+   delete sections.internalDraft;
+   if(Object.keys(sections).length)copy.sections=sections;
+   else delete copy.sections;
+  }
+  return copy;
+ };
+ try{return canonicalDigest(content(prior))===canonicalDigest(content(next));}catch{return false;}
+}
 
 /**
  * Rules for the public account command path only. Trusted internal writers (recognition adoption
@@ -20,7 +43,10 @@ export function publicModelWriteRejection(input:Pick<Command,'kind'|'payload'>,p
  if(input.kind!=='saveModel'&&input.kind!=='publishModel'&&input.kind!=='activateModel')return null;
  const payload=input.payload as {modelId?:unknown;version?:unknown}|undefined;
  const version=typeof payload?.version==='string'?payload.version:'';
- if(version.startsWith(INTERNAL_DRAFT_PREFIX))return {code:'RESERVED_INTERNAL_VERSION'};
+ if(version.startsWith(INTERNAL_DRAFT_PREFIX)){
+  if(input.kind==='saveModel'&&prior&&publicInternalPromotionMark(prior,input.payload as ModelDefinition))return null;
+  return {code:'RESERVED_INTERNAL_VERSION'};
+ }
  if(!prior)return null;
  if(input.kind==='saveModel'){
   const next=input.payload as ModelDefinition;
