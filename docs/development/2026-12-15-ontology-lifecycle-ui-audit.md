@@ -4,7 +4,7 @@
 
 - 这次不是再拿线上 9 个类型或单测代替真实使用。我们在本地固定实例 `http://127.0.0.1:3103` 上用真实 Chrome 打开实际页面，并用独立审视 Agent 交叉检查代码、组件和窄屏。
 - **上一轮“核心生命周期可用、条件放行”的结论说得过满。** 创建→编辑→校验→发布的 happy path 是通的，但“版本历史、数据摘要、草稿恢复/丢弃、退役、回滚、并发发布、跨类型关系”等生命周期闭环仍有多处缺失或风险，**全生命周期还不具备生产放行条件**。
-- 初轮先修了 6 处已实证问题（3 处生命周期/数据可见性、3 处 UI 样式与遮挡）；随后在目标续做轮又追加 3 项 P0 防线（F-07~F-09，见 §1.1），并完成三项 P1 可靠性/一致性修复（F-10 见 §1.2；F-11 发布基线见 §1.3；F-12 识别提升重试/标记持久化见 §1.4），修复了窄屏工作台页签/导航的可用性（F-13，见 §1.5），统一了关系端点/影响摘要/草稿入口的业务语言（F-14，见 §1.6），并让已保存内核草稿在类型列表可见可直达（F-15，见 §1.7），均只在本地固定实例验证，**没有发布到线上**。
+- 初轮先修了 6 处已实证问题（3 处生命周期/数据可见性、3 处 UI 样式与遮挡）；随后在目标续做轮又追加 3 项 P0 防线（F-07~F-09，见 §1.1），并完成三项 P1 可靠性/一致性修复（F-10 见 §1.2；F-11 发布基线见 §1.3；F-12 识别提升重试/标记持久化见 §1.4），修复了窄屏工作台页签/导航的可用性（F-13，见 §1.5），统一了关系端点/影响摘要/草稿入口的业务语言（F-14，见 §1.6），让已保存内核草稿在类型列表可见可直达（F-15，见 §1.7），并封堵对象/关系跨类型 ID 静默改写（F-16，见 §1.8），均只在本地固定实例验证，**没有发布到线上**。
 - 仍然需要修改的功能按优先级分三组：**P0 数据完整性与发布权威（6 项）**、**P1 生命周期闭环（8 项）**、**UI 剩余问题（5 项）**。详见 §3–§5。
 
 ### 本地实测规模与环境
@@ -97,6 +97,15 @@
   - 组件回归覆盖 active+draft 混合卡片、草稿摘要与直接打开；前端全量 **851/851**、工作台 typecheck 通过，本地实例已重建到该构建。
 - **仍未闭环**：草稿的**丢弃/删除/归档**仍无 UI 或命令入口（当前只能打开并继续编辑/发布）；历史多个非最新草稿也仍只保留最新一个展示。需要服务端草稿状态机（草稿列表、删除/归档、并发/审计）后再补齐，不能把“能看见”当成 L-07 完整闭环。
 - **回归登记**：`docs/quality/recurrence-register.md` LIFE-07，执行命令 `node --test frontend/packages/workbench/tests/model-workspace-components.test.mjs`。
+
+### 1.8 续做：对象/关系 ID 跨类型静默改写防线（提交 `fbb794b4`，内核单测验证）
+
+- **L-01 的破坏路径已封堵（完整命名空间迁移仍未做）**：当前 Neo4j 键仍是 workspace 级 `object:<objectId>` / `relation:<relationId>`，不同对象类型复用同一 ID 时，`putObject/putRelation` 过去会把旧记录追加成新 revision，并 **静默把 typeId 改成后写类型**，造成对象类型/ACL/数据归属漂移。
+  - `OntologyKernelService.execute` 现在在同一事务内先读取既有记录：若已有对象的 `typeId` 与写入 payload 不同，返回 `OBJECT_TYPE_CONFLICT`；关系同理返回 `RELATION_TYPE_CONFLICT`，不追加 revision、不写 operation marker。相同 typeId 的正常升版不受影响。
+  - 关系冲突检查放在 `validateRelation` 之后，保留既有“非法关系属性/未知类型先返回更具体校验错误”的行为；对象冲突在字段级授权前拒绝，避免为非法改写继续做字段权限检查。
+  - 内核单测 **14/14 通过**（含新增回归：同一对象 ID 先以 `thing` 写入，再用另一已发布类型 `other` 写入 → `OBJECT_TYPE_CONFLICT` 且读回仍是原 revision/typeId；关系先 `optional` 后改为同模型另一合法类型 → `RELATION_TYPE_CONFLICT` 且原关系不变）。backend typecheck 通过。
+- **仍然保留的根因**：这是“拒绝静默改写”，不是真正的类型命名空间。要支持两个类型合法使用同一 objectId，仍需把键升级为 `(workspaceId,typeId,objectId)` / `(workspaceId,ownerTypeId,relationId)`，并做碰撞检测、双写/迁移、历史存储格式和 ACL 作用域适配；`listEntityIds/getObject` 仍按 workspace 级 ID 读取。完整 L-01 仍不能关闭。
+- **证据**：本次是内存事务内核单测与 backend typecheck，不涉及本地 UI 或生产数据；没有向本地 Neo4j 写入测试实例。回归登记见 `docs/quality/recurrence-register.md` KERNEL-01。
 
 ### 本轮测试结果
 
@@ -201,6 +210,7 @@
 - UI 问题 U-01~U-05 来自真实页面与独立 UI 审查；F-06 采用的预留视角机制依赖宿主 CSS 变量 `--metaontoos-composer-clearance`，升级官方 DSH 后需要回归该变量仍存在且语义一致。
 - 本地固定实例当前仍运行在 `http://127.0.0.1:3103`（Docker Desktop 于本次复验启动）；本轮仅改代码、文档与验证证据，未修改生产数据。P0 探针均为应被拒绝的公开命令，已核对类型修订/digest 未变、探针自动版本不存在。发布基线 E2E 探针在**本地**创建了一次性类型 `ot-p3-baseline-probe-20261215`（active 1.2 + 草稿 1.1 留存；生产无此数据）。
 - 追加提交：`33ef65ed` `fix(ontology): protect publication with persisted draft baseline`；[p1-publish-baseline-local-api.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-publish-baseline-local-api.json>)。
+- 追加提交与证据：`fbb794b4` `fix(kernel): reject silent object and relation type switches on id reuse`；回归 `npx tsx --test backend/tests/ontology-kernel-service.test.ts`。
 - 追加提交与证据：`c605ff70` `fix(workbench): surface saved kernel drafts on the object type landing`；[p1-saved-draft-visibility-local.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-saved-draft-visibility-local.json>)、[screens/14](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/14-landing-saved-draft-visible-after.png>)、[screens/15](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/15-opened-saved-draft-after.png>)。
 - 追加提交与证据：`4f7691ec` `fix(workbench): present relation endpoints, impact findings and draft inbox in business language`；[p1-ui-readability-local.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-ui-readability-local.json>)、[screens/12](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/12-relations-business-names-after.png>)、[screens/12b](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/12b-graph-relations-business-names-after.png>)、[screens/13](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/13-impact-human-summary-after.png>)。
 - 追加提交与证据：`370a4f0a` `fix(workbench): wrap narrow ontology tabs and compact single-object layout`；[p1-mobile-responsive-local-ui.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-mobile-responsive-local-ui.json>)、[screens/09](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/09-mobile-workbench-after-responsive-fix.png>)、[screens/10](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/10-mobile-tabs-all-visible-after-fix.png>)、[screens/11](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/11-mobile-version-tab-selected-after-fix.png>)。

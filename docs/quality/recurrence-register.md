@@ -29,6 +29,8 @@
 
 | LIFE-07 | P1 生命周期 | 已保存的用户版本草稿在选择 active 发布版本的 landing 卡片中不可见；用户只能从"已知版本"入口重新打开，实际无法从本体列表发现/恢复草稿 | `typeDirectoryRows` 每个 modelId 只保留 rank 最高的一行，同类型的 draft 被隐藏；摘要也只统计 draft-only 行 | 已修复（本地 main，c605ff70）：行保留 `draftVersion/draftRevision`，卡片显示"已保存草稿"并提供"打开草稿"；摘要按含草稿类型计数；新增 active+draft 混合卡片回归 | `node --test frontend/packages/workbench/tests/model-workspace-components.test.mjs` | Lead | 已修复待生产验证 | 2026-12-15 |
 
+| KERNEL-01 | P0 数据完整性 | 对象/关系键按 workspace 级 ID 存储；不同类型复用同一 ID 时，后写会覆盖旧记录并静默改写 typeId，导致类型归属、ACL 与数据面漂移 | Neo4j store 的 object/relation key 只含 workspace+业务 ID；`putObject/putRelation` 未核对既有记录 typeId | 已修复（本地 main，fbb794b4）：同一事务先读既有记录，typeId 不同返回 `OBJECT_TYPE_CONFLICT`/`RELATION_TYPE_CONFLICT`，不追加 revision 或 marker；完整 `(workspaceId,typeId,objectId)` 迁移仍待后续 | `npx tsx --test backend/tests/ontology-kernel-service.test.ts` | Lead | 已修复待生产验证 | 2026-12-15 |
+
 ## 每轮验收必须复跑的回归集
 
 ```bash

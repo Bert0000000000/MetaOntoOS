@@ -57,3 +57,8 @@
 
 - `p1-saved-draft-visibility-local.json` + `screens/14,15`：本地真实浏览器第 22 页的 `ot-p3-baseline-probe-20261215` 同时有 active 1.2 和已保存 draft 1.1。卡片显示当前生效 1.2，下方显示「已保存草稿 1.1 · 修订 1」及「打开草稿 1.1」；列表摘要为「共 333 个（生效 332 个 · 含草稿 2 个）」；点击打开后编辑器显示「本体版本 1.1 · 草稿 · 已保存 · 内核修订 1」。
 - 组件回归覆盖 active+draft 混合卡片与直达打开；前端全量 851/851、工作台 typecheck 通过。草稿丢弃/删除/归档及多份历史草稿审计仍未闭环，已登记 `docs/quality/recurrence-register.md` LIFE-07。未发布生产。
+
+## 对象/关系跨类型 ID 碰撞防线追加证据（提交 fbb794b4）
+
+- 内核服务不再允许同一 workspace 内的 objectId/relationId 在写入时静默切换到另一 typeId：既有 typeId 不同即返回 `OBJECT_TYPE_CONFLICT` / `RELATION_TYPE_CONFLICT`，不追加 revision、不写 operation marker；同 typeId 正常升版不受影响。
+- 回归：`npx tsx --test backend/tests/ontology-kernel-service.test.ts` 14/14；backend typecheck 通过；内核平台套件 139/139。属于内存事务单测，未写本地 Neo4j/生产数据。完整 `(workspaceId,typeId,objectId)` 命名空间迁移仍未实现，不能把本次防线当成 L-01 完整闭环。登记见 `docs/quality/recurrence-register.md` KERNEL-01。
