@@ -24,7 +24,8 @@ export type MeasureDefinition = {id:string;objectId:string;propertyId?:string;ag
 /** `sections` carries the partitions the typed core does not model (actions, flows, bindings, rules). */
 export type ModelDefinition = ModelKey & {objectTypes:ObjectType[];relationTypes:RelationType[];sections?:Record<string,unknown>};
 export type ModelRecord = {definition:ModelDefinition;revision:number;status:'draft'|'published';digest:string};
-export type ModelDirectoryQuery = {page?:number;pageSize?:number;dataRevision?:string};
+/** `modelId` scopes the version directory to one object type (versions of that type only). */
+export type ModelDirectoryQuery = {page?:number;pageSize?:number;dataRevision?:string;modelId?:string};
 /**
  * One directory entry. ADR 0024: a model is an object type, and the kernel keeps one active
  * pointer per `modelId` (the type's latest published version). Several entries can therefore be
@@ -131,7 +132,7 @@ export interface KernelTransaction {
   saveOperation(record:OperationRecord):Promise<void>;
   /** Optional browse capability; older kernel-only adapters need not implement it. */
   getDataRevision?():Promise<string>;
-  listModels?(query:{offset:number;limit:number}):Promise<{items:ModelRecord[];total:number}>;
+ listModels?(query:{offset:number;limit:number;modelId?:string}):Promise<{items:ModelRecord[];total:number}>;
   /** ADR 0024: internal `auto-*` drafts of one model, without scanning the whole catalog. */
   listInternalDrafts?(modelId:string):Promise<string[]>;
   listPublishedModels?():Promise<ModelRecord[]>;

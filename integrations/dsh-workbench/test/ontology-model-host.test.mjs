@@ -19,7 +19,7 @@ test('model host proxies directory and exact revision-only checks with account c
 });
 
 test('model host rejects forged identity, wrong methods, queries, fields and malformed paths before dispatch',async t=>{
- const f=await fixture(t);for(const path of ['/models?','/models?page=0','/models?page=1000001','/models?pageSize=51','/models?dataRevision=01','/models?page=1&page=2','/models?%70age=1','/models?modelId=a','/models?workspaceId=w','/models/a/versions/1/check?revision=1','/models/%61/versions/1/check'])assert.equal((await f.send(path,{method:path.includes('/check')?'POST':'GET'})).status,400,path);
+ const f=await fixture(t);for(const path of ['/models?','/models?page=0','/models?page=1000001','/models?pageSize=51','/models?dataRevision=01','/models?page=1&page=2','/models?%70age=1','/models?modelId=..','/models?workspaceId=w','/models/a/versions/1/check?revision=1','/models/%61/versions/1/check'])assert.equal((await f.send(path,{method:path.includes('/check')?'POST':'GET'})).status,400,path);
  assert.equal((await f.send('/models',{method:'POST'})).status,405);assert.equal((await f.send('/models/a/versions/1/check')).status,405);
  for(const body of [{},{expectedRevision:-1},{expectedRevision:1.5},{expectedRevision:'1'},{expectedRevision:1,operationId:'forged'},{expectedRevision:1,workspaceId:'other'}])assert.equal((await f.check(body)).status,400);
  for(const headers of [{'X-Workspace-Id':'other'},{'X-Metaontoos-Principal':'other'},{'X-Forwarded-Host':'other'}])assert.equal((await f.check({expectedRevision:1},{headers})).status,400);

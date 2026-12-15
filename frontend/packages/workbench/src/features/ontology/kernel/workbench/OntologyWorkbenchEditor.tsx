@@ -210,6 +210,7 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
  function readHistory(){
   if(!session.snapshot.editor?.saved){setNotice('当前编辑内容尚未保存，读取历史修订前请先保存草稿。');return;}
   if(!/^(0|[1-9][0-9]*)$/.test(history)||!Number.isSafeInteger(Number(history))){setNotice('请输入有效的非负整数修订号。');return;}
+  if(Number(history)===session.snapshot.editor.saved.revision){setNotice(session.snapshot.editor?.historical?'已经是当前打开的历史修订，无需重复读取。':'该编号是当前打开的修订，不是历史版本；无需切换为只读。');return;}
   setNotice('');
   void session.open({modelId:modelKey.modelId,version:modelKey.version},Number(history));
  }

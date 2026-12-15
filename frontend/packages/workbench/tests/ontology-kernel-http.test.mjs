@@ -145,3 +145,16 @@ test('an absent operation is a 404 that reads as null while a 200 null body stil
  assert.equal(await createHttpOntologyKernelService({fetch:async()=>json(null)}).operation('save-1'),null);
  await assert.rejects(createHttpOntologyKernelService({fetch:async()=>new Response(JSON.stringify({message:'暂不可用',code:'SEMANTIC_UNAVAILABLE'}),{status:503})}).operation('save-1'),e=>e.status===503&&e.code==='SEMANTIC_UNAVAILABLE');
 });
+
+test('model client serializes an exact modelId scope for per-type version history and rejects malformed filters',async()=>{
+ const scoped={engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',items:[{...item,modelId:'ot-mfg-0001'}],pagination:{page:2,pageSize:20,total:21,totalPages:2}};
+ const calls=[];
+ const service=createHttpOntologyKernelService({fetch:async(url,init)=>{calls.push({url,init});return json(scoped);}});
+ const result=await service.models({modelId:'ot-mfg-0001',page:2,pageSize:20});
+ assert.deepEqual(result,scoped);
+ assert.equal(calls.length,1);
+ assert.equal(calls[0].url,'/metaontoos-platform/ontology-kernel-api/models?page=2&pageSize=20&modelId=ot-mfg-0001');
+ assert.equal(calls[0].init.credentials,'same-origin');
+ for(const query of [{modelId:'..'},{modelId:''},{modelId:'a%20b'},{modelId:12}])await assert.rejects(service.models(query));
+ assert.equal(calls.length,1,'invalid filters are rejected before any request');
+});

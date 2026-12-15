@@ -109,7 +109,7 @@ test('model directory query and check controller enforce exact fields and map mi
  const {OntologyKernelController}=semanticControllers(fixture().api),controller:any=new OntologyKernelController();
  const req=(url:string,headers={})=>({url,headers,identity});
  assert.deepEqual(semanticRequest(req('/models?page=1&pageSize=50&dataRevision=3'),'models' as any),{page:1,pageSize:50,dataRevision:'3'});
- for(const query of ['','%70age=1','page=0','page=1000001','pageSize=51','page=01','page=1&page=2','dataRevision=01','workspaceId=w','modelId=a'])assert.throws(()=>semanticRequest(req('/models?'+query),'models' as any),{status:422});
+ for(const query of ['','%70age=1','page=0','page=1000001','pageSize=51','page=01','page=1&page=2','dataRevision=01','workspaceId=w','modelId=..'])assert.throws(()=>semanticRequest(req('/models?'+query),'models' as any),{status:422});
  assert.throws(()=>semanticRequest(req('/models',{'x-metaontoos-principal':'other'}),'models' as any),{code:'CALLER_IDENTITY_FORBIDDEN'});
  assert.equal((await controller.models(req('/api/ontology/kernel/models'))).items.length,3);
  for(const body of [{},{expectedRevision:-1},{expectedRevision:1.5},{expectedRevision:1,workspaceId:'w'},{expectedRevision:'1'},null])assert.throws(()=>controller.checkModel(req('/check'),'a','1',body),{status:422});

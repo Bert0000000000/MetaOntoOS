@@ -134,6 +134,11 @@ export function SemanticObjectDataPreview({service,modelId,version,objectId,iden
  * have not migrated yet (and for deep-link/debug paths).
  */
 export function OntologyObjectDataPreview(props:OntologyObjectDataPreviewProps){
+ // ADR 0024: the semantic type-scoped read (`service.objects({modelId,version,typeId})`) is the
+ // live data plane for a published object type. The legacy object-release plane depended on a
+ // workspace-wide active model and reported "no active version" for every type in the library;
+ // only callers that still supply the release services without a semantic service use it.
+ if(props.service)return <SemanticObjectDataPreview {...props}/>;
  return props.query&&props.kernel
   ?<ReleaseObjectDataPreview {...props} kernel={props.kernel} query={props.query}/>
   :<SemanticObjectDataPreview {...props}/>;

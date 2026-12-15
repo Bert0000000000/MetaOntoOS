@@ -406,3 +406,15 @@ test('active overview is forwarded read-only as one whole-library payload and re
  const post=await fetch(f.origin+kernel+'/models/active-overview',{method:'POST',headers:{Origin:f.origin,Cookie:'metaontoos_session=current','Content-Type':'application/json'},body:'{}'});
  assert.equal(post.status,405);assert.equal(f.seen.length,1);
 });
+test('model directory forwards one exact modelId filter for per-type version history',async t=>{
+ const f=await fixture(t);
+ f.respond(200,JSON.stringify({engine:'neo4j',dataRevision:'17',authorizationRevision:'auth',items:[],pagination:{page:1,pageSize:20,total:0,totalPages:1}}));
+ const response=await fetch(f.origin+kernel+'/models?modelId=ot-mfg-0001&page=1&pageSize=20',{headers:{Cookie:'metaontoos_session=current'}});
+ assert.equal(response.status,200);
+ assert.equal(f.seen.length,1);
+ assert.equal(f.seen[0].url,'/api/ontology/kernel/models?modelId=ot-mfg-0001&page=1&pageSize=20');
+ for(const path of ['/models?modelId=..','/models?modelId=','/models?modelId=a&modelId=b','/models?modelId=ot-mfg-0001&modelId=ot-agr-0010']){
+  assert.equal((await fetch(f.origin+kernel+path,{headers:{Cookie:'metaontoos_session=current'}})).status,400,path);
+ }
+ assert.equal(f.seen.length,1,'malformed model filters never reach the upstream kernel');
+});

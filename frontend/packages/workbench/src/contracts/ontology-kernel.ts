@@ -8,7 +8,7 @@ export type RoleDefinition={id:string;objectTypeIds:string[];min:number;max:numb
 export type RelationType={id:string;roles:RoleDefinition[];properties?:PropertyDefinition[];name?:string;from?:string;to?:string;cardinality?:string;direction?:string;condition?:string;description?:string};
 export type ModelDefinition=ModelKey&{objectTypes:ObjectType[];relationTypes:RelationType[];sections?:Record<string,unknown>};
 export type ModelRecord={definition:ModelDefinition;revision:number;status:'draft'|'published';digest:string};
-export type ModelDirectoryQuery={page?:number;pageSize?:number;dataRevision?:string};
+export type ModelDirectoryQuery={page?:number;pageSize?:number;dataRevision?:string;modelId?:string};
 /**
  * One directory entry. `active` is the kernel's per-`modelId` active pointer. `workspaceActive`
  * is optional so an older backend remains readable; when present it marks exactly one entry as the

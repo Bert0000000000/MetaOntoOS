@@ -706,6 +706,53 @@ test('the type-first landing groups the whole version-paged directory before pag
   assert.match(text,/第 2 \/ 2 页/);
   assert.equal(findDataElement(view.tree,e=>e.props['aria-label']==='可管理的对象类型').props.children.length,1);
   assert.match(text,/类型 13/);
-  assert.doesNotMatch(text,/ot-t11/,'the boundary type appears only on page 1, not duplicated at the bottom of page 2');
+ assert.doesNotMatch(text,/ot-t11/,'the boundary type appears only on page 1, not duplicated at the bottom of page 2');
  }finally{view.unmount();}
+});
+
+test('the release page reads the complete version history of its own type instead of filtering the global first page',async()=>{
+ const versionItem=(version,revision,status='published')=>({modelId:'ot-mfg-0001',version,digest:'a'.repeat(64),revision,status,active:version==='1.1'&&status==='published'});
+ const firstItems=[...Array.from({length:19},(_,i)=>versionItem(`1.${i+2}`,i+3)),versionItem('1.1',2)];
+ const pageOne={engine:'neo4j',dataRevision:'7',authorizationRevision:'auth',items:firstItems,pagination:{page:1,pageSize:20,total:21,totalPages:2}};
+ const pageTwo={...pageOne,items:[versionItem('1.0',1)],pagination:{page:2,pageSize:20,total:21,totalPages:2}};
+ const calls=[];
+ const session={snapshot:{editor:{key:{modelId:'ot-mfg-0001',version:'1.1'}}},loadModelVersions:async(modelId,page)=>{calls.push({modelId,page});return page===1?pageOne:pageTwo;}};
+ const unrelated=dir([{modelId:'ot-agr-0010',version:'1.1',digest:'b'.repeat(64),revision:2,status:'published',active:true}]);
+ const view=driver.mount(driver.ReleasesPage,{session,directory:unrelated,directoryBusy:false,busy:false,identityLocked:true,history:'',onHistory(){},onReadHistory(){},copyVersion:'',onCopyVersionChange(){},onCopyVersion(){},onOpenDirectory(){},onPageDirectory(){},onRefreshDirectory(){}});
+ try{
+  const directoryProps=()=>findDataElement(view.tree,e=>e.type===driver.ModelVersionDirectory).props;
+  await view.waitFor(()=>directoryProps().directory?.pagination?.total===21&&directoryProps().busy===false,{label:'type-scoped version page'});
+  assert.deepEqual(calls,[{modelId:'ot-mfg-0001',page:1}]);
+  let scoped=directoryProps().directory;
+  assert.equal(scoped.items.length,20);
+  assert.equal(scoped.items[19].version,'1.1');
+  assert.deepEqual(scoped.items.map(item=>item.modelId).filter(id=>id!=='ot-mfg-0001'),[],'the scoped directory contains only this type');
+  assert.equal(directoryProps().directoryBusy,undefined);
+  assert.equal(findDataElement(view.tree,e=>e.type===driver.ModelVersionDirectory).props.disabled,false);
+  directoryProps().onPage(2);
+  await view.waitFor(()=>directoryProps().directory?.pagination?.page===2&&directoryProps().busy===false,{label:'scoped second page'});
+  assert.deepEqual(calls,[{modelId:'ot-mfg-0001',page:1},{modelId:'ot-mfg-0001',page:2}]);
+  scoped=directoryProps().directory;
+  assert.equal(scoped.pagination.totalPages,2);
+  assert.deepEqual(scoped.items.map(item=>item.version),['1.0']);
+  directoryProps().onRefresh();
+  await view.waitFor(()=>calls.length===3,{label:'scoped refresh'});
+  assert.deepEqual(calls[2],{modelId:'ot-mfg-0001',page:2});
+ }finally{view.unmount();}
+});
+
+test('reading the already-open revision number never turns the editor into read-only history',async()=>{
+ const api=await service(),session=new ModelWorkspaceSession(api);await session.open({modelId:'供应模型',version:'1'});
+ const view=mountWorkbench(api,session);
+ try{
+  await waitWorkbench(view);
+  dataButton(view.tree,'本体版本').props.onClick();
+  await view.waitFor(tree=>Boolean(findDataElement(tree,e=>e.type===driver.ReleasesPage)),{label:'releases page mounted'});
+  const release=()=>findDataElement(view.tree,e=>e.type===driver.ReleasesPage).props;
+  assert.equal(session.snapshot.editor.saved.revision,1);
+  release().onHistory('1');await view.flush();release().onReadHistory();await view.flush();
+  assert.notEqual(session.snapshot.editor.historical,true,'the open revision stays editable');
+  assert.equal(session.readonly,false);
+  assert.match(dataText(view.tree),/该编号是当前打开的修订/);
+ }finally{view.unmount();session.dispose();}
 });

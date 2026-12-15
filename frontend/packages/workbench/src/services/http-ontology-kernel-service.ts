@@ -13,7 +13,7 @@ async function boundedJson(response:Response,signal?:AbortSignal):Promise<unknow
  finally{signal?.removeEventListener('abort',abort);reader.releaseLock();}
 }
 function query(input:ModelDirectoryQuery):ModelDirectoryQuery {
- if(!record(input)||Object.keys(input).some(k=>!['page','pageSize','dataRevision'].includes(k))||input.page!==undefined&&(!count(input.page)||input.page<1||input.page>1000000)||input.pageSize!==undefined&&(!count(input.pageSize)||input.pageSize<1||input.pageSize>50)||input.dataRevision!==undefined&&!dataRevision(input.dataRevision))throw Error('模型目录参数无效。');return {...input};
+ if(!record(input)||Object.keys(input).some(k=>!['page','pageSize','dataRevision','modelId'].includes(k))||input.page!==undefined&&(!count(input.page)||input.page<1||input.page>1000000)||input.pageSize!==undefined&&(!count(input.pageSize)||input.pageSize<1||input.pageSize>50)||input.dataRevision!==undefined&&!dataRevision(input.dataRevision)||input.modelId!==undefined&&!identifier(input.modelId))throw Error('模型目录参数无效。');return {...input};
 }
 
 /** Current platform account fetch is the only authority. No local model or credential storage. */
@@ -38,7 +38,7 @@ export function createHttpOntologyKernelService(options:{fetch?:typeof globalThi
    if(!record(value)||value.status!=='published'||!record(value.definition)||!identifier(value.definition.modelId)||!identifier(value.definition.version)||!await modelRecord(value,{modelId:value.definition.modelId,version:value.definition.version}))throw invalid();
    signal?.throwIfAborted();return value as ModelRecord;
   },
-  async models(input,signal){const q=query(input),params=new URLSearchParams();for(const k of ['page','pageSize','dataRevision'] as const)if(q[k]!==undefined)params.set(k,String(q[k]));const value=await request('/models'+(params.size?'?'+params.toString():''),signal);if(!directory(value,q))throw invalid();return value;},
+  async models(input,signal){const q=query(input),params=new URLSearchParams();for(const k of ['page','pageSize','dataRevision','modelId'] as const)if(q[k]!==undefined)params.set(k,String(q[k]));const value=await request('/models'+(params.size?'?'+params.toString():''),signal);if(!directory(value,q))throw invalid();return value;},
   async model(modelId,version,revision,signal){const url=path(modelId,version);if(revision!==undefined&&!count(revision))throw Error('本体修订无效。');const value=await request(url+(revision===undefined?'':'?revision='+revision),signal);if(value===null)return null;if(!await modelRecord(value,{modelId,version},revision))throw invalid();signal?.throwIfAborted();return value as ModelRecord;},
   async checkModel(modelId,version,expectedRevision,signal){const url=path(modelId,version);if(!count(expectedRevision))throw Error('本体修订无效。');const value=await request(url+'/check',signal,{expectedRevision});
    if(!shape(value,['model','revision','status','valid','issues'])||!modelRef(value.model)||value.model.modelId!==modelId||value.model.version!==version||value.revision!==expectedRevision||!status(value.status)||typeof value.valid!=='boolean'||!Array.isArray(value.issues)||!value.issues.every(i=>shape(i,['code'])&&tag(i.code))||value.valid!==(value.issues.length===0))throw invalid();return value as ModelCheck;},

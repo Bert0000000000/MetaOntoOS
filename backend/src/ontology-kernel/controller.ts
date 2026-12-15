@@ -28,7 +28,7 @@ export function publicSemanticId(value:unknown):string {
 function integer(value:string|undefined,fallback?:number,max=Number.MAX_SAFE_INTEGER):number|undefined {if(value===undefined)return fallback;if(!/^(0|[1-9][0-9]*)$/.test(value))invalid();const n=Number(value);if(!Number.isSafeInteger(n)||n>max)invalid();return n;}
 export function semanticRequest(request:Pick<Request,'url'|'headers'>,kind:'none'|'detail'|'page'|'models'|'paths'|'table'|'active'):SemanticQuery|ModelDirectoryQuery|SemanticPathQuery|SemanticTableQuery|{revision?:number}|{typeId?:string}|undefined {
  if(Object.keys(request.headers).some(semanticIdentityHeader))throw new DomainError('语义请求不得声明身份。',422,'CALLER_IDENTITY_FORBIDDEN');
- const url=new URL(request.url,'http://localhost'),allowed=kind==='none'?[]:kind==='detail'?['revision']:kind==='active'?['typeId']:kind==='models'?['page','pageSize','dataRevision']:kind==='paths'?['modelId','version','from','to','maxDepth','limit','dataRevision']:kind==='table'?['modelId','version','typeId','limit','offset','dataRevision']:['modelId','version','typeId','page','pageSize','dataRevision','search'];const values:Record<string,string>={};
+ const url=new URL(request.url,'http://localhost'),allowed=kind==='none'?[]:kind==='detail'?['revision']:kind==='active'?['typeId']:kind==='models'?['page','pageSize','dataRevision','modelId']:kind==='paths'?['modelId','version','from','to','maxDepth','limit','dataRevision']:kind==='table'?['modelId','version','typeId','limit','offset','dataRevision']:['modelId','version','typeId','page','pageSize','dataRevision','search'];const values:Record<string,string>={};
  if((kind==='models'||kind==='paths')&&request.url.includes('?')&&(!url.searchParams.size||url.searchParams.toString()!==request.url.slice(request.url.indexOf('?')+1)))invalid();
  for(const [key,value] of url.searchParams){if(!allowed.includes(key)||Object.hasOwn(values,key))invalid();values[key]=value;}
  if(kind==='none')return;
@@ -59,7 +59,7 @@ export function semanticRequest(request:Pick<Request,'url'|'headers'>,kind:'none
  const page=integer(values.page,1,1000000)!,pageSize=integer(values.pageSize,20,50)!;if(page<1||pageSize<1)invalid();
  if(values.dataRevision!==undefined&&!/^(0|[1-9][0-9]{0,19})$/.test(values.dataRevision))invalid();
  if(values.search!==undefined&&(values.search.length<1||values.search.length>100||/[\p{Cc}]/u.test(values.search)))invalid();
- const pagination={page,pageSize,...(values.dataRevision===undefined?{}:{dataRevision:values.dataRevision})};if(kind==='models')return pagination;
+ const pagination={page,pageSize,...(values.dataRevision===undefined?{}:{dataRevision:values.dataRevision})};if(kind==='models')return {...pagination,...(values.modelId===undefined?{}:{modelId:publicSemanticId(values.modelId)})};
  return {modelId:publicSemanticId(values.modelId),version:publicSemanticId(values.version),...pagination,...(values.typeId===undefined?{}:{typeId:publicSemanticId(values.typeId)}),...(values.search===undefined?{}:{search:values.search})};
 }
 export function semanticCommand(input:unknown):Omit<Command,'workspaceId'> {

@@ -173,3 +173,18 @@ test('an explicit publish flips a draft kernel version, is idempotent and needs 
  f.state.roles[0]!.effective!.grants=[{resourceId:'*',actions:['read'],effect:'allow',recordScope:'all',hiddenFields:[]}];
  await assert.rejects(api.publishModelVersion(identity,'m','1'),{code:'FORBIDDEN'});
 });
+
+test('the directory can be scoped to one modelId for complete type version history',async()=>{
+ const f=fixture();
+ const asked:any[]=[];
+ const mfg={...model,definition:{...model.definition,modelId:'ot-mfg-0001',version:'1.1'},digest:'d'.repeat(64),revision:2};
+ f.tx.getActiveModel=async()=>({modelId:'ot-mfg-0001',version:'1.1',digest:mfg.digest});
+ (f.tx as any).listModels=async(query:any)=>{asked.push(query);return {items:[mfg],total:1};};
+ const api=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j'}},f.authority,()=>f.store);
+ const directory=await api.models(identity,{modelId:'ot-mfg-0001',page:1,pageSize:20});
+ assert.deepEqual(asked,[{offset:0,limit:20,modelId:'ot-mfg-0001'}],'the store receives the exact type filter, not a first-page slice');
+ assert.equal(directory.items.length,1);assert.equal(directory.items[0]!.modelId,'ot-mfg-0001');assert.equal(directory.items[0]!.active,true);
+ assert.equal(directory.pagination.total,1);
+ for(const query of [{modelId:''},{modelId:'x'.repeat(201)}])await assert.rejects(api.models(identity,query as any),{code:'INVALID_IDENTIFIER'});
+ await assert.rejects(api.models(identity,{modelId:'ot-mfg-0001',extra:true} as any),{status:422});
+});

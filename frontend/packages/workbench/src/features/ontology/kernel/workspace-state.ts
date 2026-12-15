@@ -125,11 +125,22 @@ export class ModelWorkspaceSession {
   * for read-only comparison: it must never swap the working draft, clear a pending operation or
   * change the selected key, unlike `open`/`performNavigation`.
   */
- async readVersion(key:ModelKey):Promise<ModelRecord|null>{
-  if(this.disposed)throw Error('工作台已关闭，无法读取版本。');
-  if(!identifier(key.modelId)||!identifier(key.version))throw Error('版本标识无效，无法读取定义。');
-  return this.service.model(key.modelId,key.version);
- }
+  async readVersion(key:ModelKey):Promise<ModelRecord|null>{
+   if(this.disposed)throw Error('工作台已关闭，无法读取版本。');
+   if(!identifier(key.modelId)||!identifier(key.version))throw Error('版本标识无效，无法读取定义。');
+   return this.service.model(key.modelId,key.version);
+  }
+  /**
+   * Read one object type's own version directory (active, drafts, history and internal copies).
+   * The generic workspace directory pages by version for the landing, so filtering its first page
+   * hides every version of a type that sorts later. This scoped, server-filtered read keeps the
+   * release page complete and its page count truthful without walking or truncating other types.
+   */
+  async loadModelVersions(modelId:string,page=1,signal?:AbortSignal):Promise<ModelDirectory>{
+   if(this.disposed)throw Error('工作台已关闭，无法读取版本。');
+   if(!identifier(modelId)||!Number.isSafeInteger(page)||page<1)throw Error('本体版本目录查询无效。');
+   return this.service.models({modelId,page,pageSize:20},signal);
+  }
  private async navigate(intent:Navigation){
   if(this.disposed)return;
   if(this.snapshot.pending){this.set({notice:'原操作尚未核对完成，请先核对操作或恢复已提交读回。'});return;}

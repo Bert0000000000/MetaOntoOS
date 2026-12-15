@@ -140,5 +140,11 @@ test('the active overview route returns the whole library only with no query par
  const controller=new OntologyKernelController();
  assert.deepEqual(await controller.activeModelOverview({url:'/api/ontology/kernel/models/active-overview',headers:{}}),overview);
  assert.equal(calls,1);
- for(const url of ['/api/ontology/kernel/models/active-overview?typeId=m','/api/ontology/kernel/models/active-overview?page=1'])assert.throws(()=>controller.activeModelOverview({url,headers:{}}),{status:422},url);
+  for(const url of ['/api/ontology/kernel/models/active-overview?typeId=m','/api/ontology/kernel/models/active-overview?page=1'])assert.throws(()=>controller.activeModelOverview({url,headers:{}}),{status:422},url);
+});
+
+test('the model directory parses an optional exact modelId filter and rejects malformed ones',()=>{
+ assert.deepEqual(api.semanticRequest({url:'/api/ontology/kernel/models?modelId=ot-mfg-0001&page=2&pageSize=20',headers:{}},'models'),{modelId:'ot-mfg-0001',page:2,pageSize:20});
+ assert.deepEqual(api.semanticRequest({url:'/api/ontology/kernel/models?page=1',headers:{}},'models'),{page:1,pageSize:20});
+ for(const url of ['/api/ontology/kernel/models?modelId=..','/api/ontology/kernel/models?modelId=','/api/ontology/kernel/models?modelId=a&modelId=b'])assert.throws(()=>api.semanticRequest({url,headers:{}},'models'),{status:422},url);
 });

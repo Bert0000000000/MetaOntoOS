@@ -92,7 +92,7 @@ function validQuery(kind,raw){
   return hasModel?p.has('version'):hasType;
  }
  if(!['page','detail','models'].includes(kind))return false;
-  const params=new URLSearchParams(raw),allowed=kind==='page'?['modelId','version','typeId','typeVersion','page','pageSize','dataRevision','search']:kind==='models'?['page','pageSize','dataRevision']:['revision'];
+  const params=new URLSearchParams(raw),allowed=kind==='page'?['modelId','version','typeId','typeVersion','page','pageSize','dataRevision','search']:kind==='models'?['page','pageSize','dataRevision','modelId']:['revision'];
   if(!raw||params.toString()!==raw)return false;
   for(const [key,value]of params){if(!allowed.includes(key)||params.getAll(key).length!==1)return false;
    if(['modelId','version','typeId','typeVersion'].includes(key)&&!id(value))return false;

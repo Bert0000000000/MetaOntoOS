@@ -127,3 +127,20 @@ test('the summary re-reads when identity changes and drops late totals from the 
  assert.equal(text.includes('device-old'),false,'instance ids never render');
  view.unmount();
 });
+
+test('a published object type reads its own semantic summary instead of failing on the retired workspace-active release plane',async()=>{
+ let semanticReads=0,activeReads=0,releaseReads=0;
+ const semantic={objects:async query=>{semanticReads++;assert.deepEqual(query,{modelId:'supply',version:'3',typeId:'device',page:1,pageSize:1});return page([],0);}};
+ const kernel={activeModel:async()=>{activeReads++;return null;}};
+ const query={query:async()=>{releaseReads++;throw Error('legacy release plane must not be consulted');}};
+ const view=driver.mount(driver.OntologyObjectDataPreview,props({service:semantic,kernel,query}));await view.flush();
+ const text=dataText(view.tree);
+ assert.match(text,/数据摘要（数据中心只读）/);
+ assert.match(text,/本体版本：v3（已发布）/);
+ assert.match(text,/实例总数：0 条/);
+ assert.match(text,/当前已发布版本暂无该对象实例/);
+ assert.equal(text.includes('对象发布数据暂不可读'),false);
+ assert.equal(text.includes('当前工作区还没有生效本体版本'),false);
+ assert.deepEqual({semanticReads,activeReads,releaseReads},{semanticReads:1,activeReads:0,releaseReads:0});
+ view.unmount();
+});

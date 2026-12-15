@@ -26,7 +26,7 @@ const changed=()=>{throw new DomainError('数据已变化，请重新读取。',
 const directoryLabel=(value:unknown):value is string=>typeof value==='string'&&value.length>0&&value.length<=256&&!/[\p{Cc}\p{Cs}]/u.test(value);
 const modelValidationCodes=new Set(['INVALID_JSON','INVALID_SHAPE','UNKNOWN_FIELD','INVALID_IDENTIFIER','INVALID_DEFINITION','EMPTY_MODEL','TYPE_MODEL_HAS_EXTRA_OBJECT_TYPES','DUPLICATE_DEFINITION','INVALID_PROPERTY','EMPTY_ROLES','CARDINALITY','UNKNOWN_OBJECT_TYPE','INVALID_SECTIONS','INVALID_RULE','INVALID_ACTION','INVALID_FLOW','INVALID_BINDING','FLOW_CYCLE','FLOW_ENTRY','UNKNOWN_ACTION','UNKNOWN_PROPERTY','UNKNOWN_SOURCE','UNKNOWN_SOURCE_ENTITY','UNKNOWN_SOURCE_FIELD','UNKNOWN_SEMANTIC']);
 function modelPage(query:ModelDirectoryQuery){
- if(!query||typeof query!=='object'||Array.isArray(query)||Object.keys(query).some(key=>!['page','pageSize','dataRevision'].includes(key)))throw new DomainError('模型目录查询无效。',422,'INVALID_REQUEST');
+ if(!query||typeof query!=='object'||Array.isArray(query)||Object.keys(query).some(key=>!['page','pageSize','dataRevision','modelId'].includes(key)))throw new DomainError('模型目录查询无效。',422,'INVALID_REQUEST');
  const page=query.page===undefined?1:query.page,pageSize=query.pageSize===undefined?20:query.pageSize;
  if(!Number.isSafeInteger(page)||page<1||page>1000000||!Number.isSafeInteger(pageSize)||pageSize<1||pageSize>50||query.dataRevision!==undefined&&(typeof query.dataRevision!=='string'||!/^(0|[1-9][0-9]{0,19})$/.test(query.dataRevision)))throw new DomainError('模型目录查询无效。',422,'INVALID_REQUEST');
  return {page,pageSize};
@@ -247,12 +247,13 @@ export class PlatformKernelService {
   if(decision.revision!==lease.authorizationRevision)throw new KernelError('AUTHORIZATION_CHANGED','Authorization changed');
  }
  async models(identity:Identity,query:ModelDirectoryQuery={}):Promise<ModelDirectory>{
-  const {page,pageSize}=modelPage(query);
-  return this.run(identity,async(lease,store)=>{
+   const {page,pageSize}=modelPage(query);
+   if(query.modelId!==undefined)identifier(query.modelId);
+   return this.run(identity,async(lease,store)=>{
    const start=await store.transaction(lease.workspaceId,false,async tx=>{
     const dataRevision=await modelRevision(tx);if(query.dataRevision!==undefined&&query.dataRevision!==dataRevision)changed();
     if(!tx.listModels)throw new KernelError('KERNEL_UNAVAILABLE','Model browsing unavailable');
-    const selected=await tx.listModels({offset:(page-1)*pageSize,limit:pageSize});
+    const selected=await tx.listModels({offset:(page-1)*pageSize,limit:pageSize,...(query.modelId===undefined?{}:{modelId:query.modelId})});
     const totalPages=Math.max(1,Math.ceil(selected.total/pageSize));if(page>totalPages)throw new DomainError('页码超出当前范围。',422,'SEMANTIC_PAGE_OUT_OF_RANGE');
     const items:ModelDirectory['items']=[];
     for(const record of selected.items){const d=record.definition;await this.modelAccess(lease,d.modelId);const active=await tx.getActiveModel(d.modelId);
