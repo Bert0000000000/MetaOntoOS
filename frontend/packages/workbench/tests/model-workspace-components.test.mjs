@@ -801,6 +801,8 @@ test('auto-* version ids are rejected before any create, copy or setKey mutation
  const {modelIssue}=await import('../src/features/ontology/kernel/model-messages.ts');
  assert.match(modelIssue('RESERVED_INTERNAL_VERSION'),/auto-/);
  assert.match(modelIssue('TYPE_MODEL_IDENTITY_LOCKED'),/对象类型/);
+ assert.match(modelIssue('PUBLISH_BASE_CONFLICT'),/生效版本已变化/);
+ assert.match(modelIssue('PUBLISH_BASE_REQUIRED'),/发布基线/);
 });
 
 test('a definitive HTTP 4xx command rejection unlocks the workbench and retains the unsaved draft input',async()=>{

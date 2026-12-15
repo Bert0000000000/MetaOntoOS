@@ -2,7 +2,7 @@ import type {RuntimeConfig} from '../config.ts';
 import type {PersistedCurrentSessionEvidence} from '../identity/current-session.ts';
 import type {SemanticCatalog,SemanticPage,SemanticObject,SemanticRelation,SemanticQuery,SemanticStatus,SemanticPathQuery,SemanticPaths,SemanticPath} from '../../../frontend/packages/workbench/src/contracts/semantic-data.ts';
 import {DomainError} from '../ontology/domain.ts';
-import {KernelError,type AuthorizationRequest,type Command,type KernelStore,type KernelTransaction,type ModelDirectoryQuery,type ModelDirectory,type ModelCheck,type ModelRecord,type RecognitionAdoptionExecutor,type ActiveModelOverview} from './contracts.ts';
+import {KernelError,type AuthorizationRequest,type Command,type KernelStore,type KernelTransaction,type ModelDirectoryQuery,type ModelDirectory,type ModelCheck,type ModelRecord,type RecognitionAdoptionExecutor,type ActiveModelOverview,type ModelDefinition} from './contracts.ts';
 import {identifier,revision,validateModel} from './validation.ts';
 import {PATH_LIMITS,findObjectPaths} from './path-query.ts';
 import {Neo4jKernelStore} from './neo4j/store.ts';
@@ -11,6 +11,7 @@ import {OntologyKernelService} from './service.ts';
 import {PlatformAuthority,type AuthorizationLease} from './platform-authority.ts';
 import type {ReleaseDataGuard} from './release-data-guard.ts';
 import {publicModelWriteRejection} from './public-model-guard.ts';
+import {isCanonicalTypeModel,readPublishBase,withPublishBase,type PublishBase} from './publish-baseline.ts';
 
 type BrowseTransaction=KernelTransaction&Required<Pick<KernelTransaction,'getDataRevision'|'listPublishedModels'|'listEntityIds'>>;
 type InitializableStore=KernelStore&{initialize():Promise<void>};
@@ -330,22 +331,46 @@ export class PlatformKernelService {
  command(identity:Identity,input:Omit<Command,'workspaceId'>){
   const action={saveModel:'model:write',publishModel:'model:publish',activateModel:'model:publish',adoptRecognitionCandidates:'model:write',putObject:'object:write',putRelation:'relation:write',publishObjectRelease:'model:publish'} as const;
   return this.run(identity,async(lease,store,kernel)=>{
+   let effectiveInput=input;
    if(input.kind==='saveModel'||input.kind==='publishModel'||input.kind==='activateModel'){
     const prefix=publicModelWriteRejection(input);
     if(prefix)return {state:'rejected' as const,operationId:input.operationId,code:prefix.code};
     if(input.kind==='saveModel'||input.kind==='publishModel'){
      const payload=input.payload as {modelId?:unknown;version?:unknown};
      if(typeof payload?.modelId==='string'&&typeof payload?.version==='string'){
-      const prior=await store.transaction(lease.workspaceId,false,tx=>tx.getModel({modelId:payload.modelId as string,version:payload.version as string}));
+      const modelId=payload.modelId,version=payload.version;
+      const prior=await store.transaction(lease.workspaceId,false,tx=>tx.getModel({modelId,version}));
       const violation=publicModelWriteRejection(input,prior?.definition);
       if(violation)return {state:'rejected' as const,operationId:input.operationId,code:violation.code};
+      const readActive=()=>store.transaction(lease.workspaceId,false,async tx=>{
+       const ref=await tx.getActiveModel(modelId);if(!ref)return undefined;
+       const record=await tx.getModel({modelId:ref.modelId,version:ref.version});
+       if(!record||record.status!=='published'||record.digest!==ref.digest)return undefined;
+       return {version:ref.version,revision:record.revision,digest:record.digest};
+      });
+      if(input.kind==='saveModel'){
+       const incoming=input.payload as ModelDefinition;
+       if(isCanonicalTypeModel(incoming)){
+        // First save of a next-version draft captures the active publication it is based on.
+        // Subsequent edits keep the stored baseline and override any client-supplied section.
+        const baseline:PublishBase|undefined=prior?readPublishBase(prior.definition):await readActive();
+        if(baseline)effectiveInput={...input,payload:withPublishBase(incoming,baseline)};
+       }
+      }else if(prior?.status==='draft'&&isCanonicalTypeModel(prior.definition)){
+       const active=await readActive();
+       if(active){
+        const baseline=readPublishBase(prior.definition);
+        if(!baseline)return {state:'rejected' as const,operationId:input.operationId,code:'PUBLISH_BASE_REQUIRED'};
+        if(active.version!==baseline.version||active.revision!==baseline.revision||active.digest!==baseline.digest)return {state:'rejected' as const,operationId:input.operationId,code:'PUBLISH_BASE_CONFLICT'};
+       }
+      }
      }
     }
    }
-   const guarded=input.kind==='publishObjectRelease'&&this.releaseDataGuard;
+   const guarded=effectiveInput.kind==='publishObjectRelease'&&this.releaseDataGuard;
    const before=guarded?await this.activePublication(lease,store):null;
-   const result=await kernel.execute(lease,{...input,workspaceId:lease.workspaceId} as Command);
-   if(guarded&&result.state==='committed')await this.verifyReleaseData(lease,store,kernel,input.operationId,before);
+   const result=await kernel.execute(lease,{...effectiveInput,workspaceId:lease.workspaceId} as Command);
+   if(guarded&&result.state==='committed')await this.verifyReleaseData(lease,store,kernel,effectiveInput.operationId,before);
    return result;
   },action[input.kind]);
  }

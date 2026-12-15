@@ -1,6 +1,7 @@
 import {KernelError,StoreOutcomeUnknown,type Actor,type Authorizer,type AuthorizationRequest,type Command,type CommandResult,type KernelStore,type KernelTransaction,type ModelKey,type ModelRef,type ObjectRecord,type ObjectRelease,type Receipt,type RecognitionAdoptionExecutor} from './contracts.ts';
 import {activeReleaseLog,applyObjectRelease,mergeOwnedObjectProjection,nextSnapshotVersion,normalizeObjectVersion,objectReleaseDigest,ownedObjectProjection} from './object-release.ts';
 import {adoptionCandidates,canonicalDigest,fail,identifier,revision,shape,sourceBatchId,validateModel,validateObject,validateRelation,publishObjectRelease} from './validation.ts';
+import {readPublishBase} from './publish-baseline.ts';
 
 /** Trusted server code supplies both the actor and authorizer; this class is not an HTTP authentication layer. */
 export class OntologyKernelService {
@@ -79,6 +80,16 @@ export class OntologyKernelService {
         }else if(command.kind==='publishModel'){
           shape(command.payload,['modelId','version']);identifier(command.payload.version);const previous=await tx.getModel(command.payload);this.expected(command.expectedRevision,previous?.revision??0);
           if(!previous)fail('MODEL_NOT_FOUND');validateModel(previous.definition,true);
+          if(previous.status==='draft'){
+            const base=readPublishBase(previous.definition);
+            if(base){
+              const active=await tx.getActiveModel(command.payload.modelId);
+              if(active){
+                const activeRecord=await tx.getModel({modelId:active.modelId,version:active.version});
+                if(!activeRecord||activeRecord.status!=='published'||activeRecord.revision!==base.revision||active.version!==base.version||active.digest!==base.digest||activeRecord.digest!==base.digest)fail('PUBLISH_BASE_CONFLICT');
+              }
+            }
+          }
           if(previous.status==='published'){receipt={kind:command.kind,entityId,revision:previous.revision};already=true;}
           else{const next={...previous,status:'published' as const,revision:previous.revision+1};await tx.saveModel(next);await tx.setActiveModel({...command.payload,digest:next.digest});receipt={kind:command.kind,entityId,revision:next.revision};}
         }else if(command.kind==='activateModel'){
