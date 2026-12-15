@@ -336,3 +336,11 @@
 .model-object-draft-open:hover:not(:disabled){border-style:solid;background:var(--moo-color-surface,#fff)}
 .model-object-draft-open:focus-visible{outline:2px solid var(--moo-color-accent-line,#c9ac74);outline-offset:2px}
 .model-object-draft-open:disabled{opacity:.55;cursor:not-allowed}
+
+
+/* A type-first model has exactly one object type, so its object tree carries no navigation value.
+   Reclaim that column for the definition on desktop; the draft inbox moved to the editor header. */
+@media(min-width:701px){
+ .moo-kernel-workbench .moo-object-workspace[data-single-object="true"]{grid-template-columns:minmax(0,1fr)}
+ .moo-kernel-workbench .moo-object-workspace[data-single-object="true"] .moo-object-sidebar{display:none}
+}

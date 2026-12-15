@@ -228,9 +228,9 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
   const pageContent=()=>{
   if(page==='本体目录')return <ObjectDirectoryPage
    model={model} revision={editor.saved?.revision??0} selectedId={effectiveSelectedId} tab={tab} query={query}
-   readonly={readonly} busy={busy||Boolean(session.snapshot.busy)} draftCount={draftCount}
+   readonly={readonly} busy={busy||Boolean(session.snapshot.busy)}
     onSelect={id=>{setSelectedId(id);setLinkNoticeDismissed(true);setTab('overview');}} onTab={setTab} onQuery={setQuery}
-    onCreate={()=>void startCreation()} onOpenInbox={()=>setInbox(true)}
+    onCreate={()=>void startCreation()}
     typeLocked={typeModel}
     published={published} modelVersion={editor.key.version} historical={historical} onOpenVersionsPage={()=>setPage('本体版本')}
     onBeginObject={beginObject} onBeginProperty={beginProperty}
@@ -271,6 +271,7 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
      <div className="moo-object-actions">
       {canWrite===false&&<span className="moo-object-tag" data-testid="ontology-readonly-identity">只读身份</span>}{canWrite!==false&&onOpenRecognition&&<Button variant="outline" size="sm" disabled={Boolean(pending)} onClick={onOpenRecognition}>上传文档识别</Button>}
       <Button variant={published?'primary':'outline'} size="sm" disabled={!canCreateNewVersion} title={newVersionDisabledReason} onClick={()=>{setNotice('');setCopyVersion('');setNewVersionOpen(true);}}>{newVersionLabel}</Button>
+      <Button variant="outline" size="sm" disabled={busy} onClick={()=>setInbox(true)} title="只包含当前浏览器尚未保存的本体创建草稿；已保存到内核的版本草稿请到「本体版本」页查看。">查看草稿箱·未保存创建 {draftCount}</Button>
       <Button variant="outline" size="sm" disabled={!canSave} onClick={()=>void saveDraft()}>保存草稿</Button>
       <Button variant="outline" size="sm" disabled={!canSave||session.dirty||!editor.saved} onClick={()=>void session.check()}>发布校验</Button>
       <Button variant="outline" size="sm" disabled={readonly||!session.canPublish} onClick={()=>setPublishConfirm(true)}>发布本体版本</Button>

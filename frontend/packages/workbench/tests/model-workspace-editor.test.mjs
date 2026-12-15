@@ -208,7 +208,7 @@ test('the object directory keeps the four-step creation and the session-local dr
  const {service}=await kernel(),session=await openSession(service),view=mountEditor(session);
  try{
   await waitDirectory(view);
-  assert.equal(directoryOf(view).props.draftCount,0);
+  assert.ok(buttonStartingWith(view.tree,'查看草稿箱'),'the draft inbox control stays available in the editor header');
   directoryOf(view).props.onCreate();
   const tree=await view.waitFor(tree=>!!findDataElement(tree,element=>element.type===driver.ObjectCreation),{label:'four-step creation opened'});
   const creation=findDataElement(tree,element=>element.type===driver.ObjectCreation);
@@ -298,4 +298,16 @@ test('session-local creation drafts keep revisions, conflicts and completion sem
  assert.equal(completion.objectId,saved.data.id);
  assert.ok(completion.snapshot.model.working.objects.some(object=>object.id===saved.data.id));
  assert.equal((await store.list()).length,1,'completed drafts leave the inbox');
+});
+
+test('the draft inbox control lives in the editor header so a single-object layout can reclaim the sidebar',async()=>{
+ const {service}=await kernel(),session=await openSession(service),view=mountEditor(session);
+ try{
+  const tree=await view.waitFor(()=>!!buttonStartingWith(view.tree,'查看草稿箱'),{label:'draft inbox control rendered'});
+  const inbox=buttonStartingWith(tree,'查看草稿箱');
+  assert.ok(inbox);assert.match(dataText(inbox),/查看草稿箱·未保存创建 0/);
+  const header=findDataElement(tree,element=>element.props.className==='moo-workbench-heading');
+  assert.ok(header,'workbench heading exists');
+  assert.ok(findDataElement(header,element=>element.type==='button'&&dataText(element).startsWith('查看草稿箱')),'the inbox control is in the heading actions, not only the object sidebar');
+ }finally{view.unmount();session.dispose();}
 });
