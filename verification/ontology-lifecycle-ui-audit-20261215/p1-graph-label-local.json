@@ -1,0 +1,21 @@
+{
+  "origin": "http://127.0.0.1:3103",
+  "recordedAt": "2026-12-15T16:18:27.836Z",
+  "info": {
+    "title": "农业·农场 0010",
+    "titleAria": "查看本体类 农业·农场 0010",
+    "titleTooltip": "农业·农场 0010 · 1级对象 · 8 属性 · 农业领域示例对象：农场",
+    "header": "显示 1 / 共 1 个对象类型 · 0 条关系",
+    "hasEllipsis": false,
+    "relationCardText": "关系定义 1\n\n关系归起点本体维护和发布；传入关系属于另一对象。\n\n农业·领域归属\n\n农业·农场 0010 → 农业·领域锚点 · 1:1\n\n发布归属：农业·农场 0010（起点）\n\n查看起点对象",
+    "rawTargetId": false
+  },
+  "assertions": {
+    "fullBusinessName": true,
+    "noVisualEllipsis": true,
+    "countLabelExplainsRelationInstances": true,
+    "relationEndpointBusinessName": true
+  },
+  "ok": true,
+  "fixCommit": "f50c0b7c"
+}

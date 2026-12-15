@@ -74,3 +74,8 @@
 - 回归：平台服务文件 19/19，定向（含 type publish guard 纯函数）22/22，内核平台套件 141/141，backend typecheck 通过；登记 `docs/quality/recurrence-register.md` LIFE-03。未发布生产。
 
 - 追加：同一守卫也扫描关系实例，删除仍有关联的关系类型返回 `PUBLISH_RELATION_TYPE_IN_USE`（提交 e3963d1a）；定向测试 23/23、内核平台 141/141。
+
+## 图谱节点完整名与计数口径追加证据（提交 f50c0b7c）
+
+- 本地真实浏览器打开 `ot-agr-0010` 图谱：节点文字为「农业·农场 0010」不再截断；副标题为「显示 1 / 共 1 个对象类型 · 0 条关系」；关系卡仍显示业务端点「农业·领域锚点」，无 `ot-anchor-agr`。
+- 回归：`node --test frontend/packages/workbench/tests/ontology-graph-labels.test.mjs`；前端全量 853/853；工作台 typecheck。登记 `docs/quality/recurrence-register.md` UI-GRAPH-01；未发布生产。

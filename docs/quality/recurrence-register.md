@@ -35,6 +35,8 @@
 
 | LIFE-03 | P0 发布权威 | `publishModelVersion` 直发端点只检查目标存在/已发布，不核对草稿 `publishBase`；旧草稿可经该端点把 active 指针移回旧版本 | 直发端点直接调用 kernel.execute，未复用公开命令路径的发布基线检查 | 已修复（本地 main，92b34d32）：抽取 `verifyTypePublishBaseline`，canonical 草稿缺基线返回 `PUBLISH_BASE_REQUIRED`，基线不匹配返回 `PUBLISH_BASE_CONFLICT`；公开命令与直发端点共用 | `npx tsx --test backend/tests/ontology-kernel-platform-service.test.ts` | Lead | 已修复待生产验证 | 2026-12-15 |
 
+| UI-GRAPH-01 | P1 UI 可读性 | 本体图谱将所有 >9 字符对象名截成 8 字+省略号，正常十字业务名「农业·农场 0010」也显示为「农业·农场 00…」；副标题「1 / 1 类 · 0 关系」与关系定义数读成矛盾 | 节点标题硬编码 `slice(0,8)`；计数文案混用类型/关系量词 | 已修复（本地 main，f50c0b7c）：`schemaNodeTitle` 允许 ≤13 字完整显示，仅超长才截断；副标题改为「显示 N / 共 M 个对象类型 · K 条关系」；保留完整 title/aria | `node --test frontend/packages/workbench/tests/ontology-graph-labels.test.mjs` | Lead | 已修复待生产验证 | 2026-12-15 |
+
 ## 每轮验收必须复跑的回归集
 
 ```bash
