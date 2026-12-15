@@ -84,3 +84,7 @@
 
 - 草稿箱入口移至工作台 header；`data-single-object="true"` 的桌面 workspace 隐藏 230px 对象树并改单列，定义区预期吃回该宽度；多对象 legacy 保留树。组件回归通过，前端全量 854/854、typecheck。
 - 本地真实浏览器已补拍（运行时随后就绪）：1600×1100 实测 workspace/definition 均为 1023px，对象侧栏 `display:none`，header 草稿箱可见且能打开；“本体创建草稿箱”截图见 `screens/18`。定义区相比旧布局约 779px 吃回约 244px。外层导航与多对象 legacy 密度仍是后续优化。登记 `docs/quality/recurrence-register.md` UI-SIDEBAR-01。
+
+## 直发发布端点拒绝 auto-* 追加证据（提交 b4875928）
+
+- `publishModelVersion` 在读取 store 前拒绝保留前缀版本，返回 409 `RESERVED_INTERNAL_VERSION`；与公开命令边界一致。平台服务 20/20、内核平台 142/142、backend typecheck 通过；登记 LIFE-05。未发布生产。

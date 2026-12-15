@@ -39,6 +39,8 @@
 
 | UI-SIDEBAR-01 | P1 UI 密度 | 单对象 canonical 类型仍渲染 230px 对象树/搜索侧栏，定义区被压缩；草稿箱入口只存在于该侧栏 | 单类型模型仍沿用多对象三栏布局；draft inbox 归属 ObjectDirectoryPage | 已改（本地 main，032f007e）：草稿箱移至工作台 header；≤1 对象时桌面隐藏对象树并改单列网格，多对象仍保留；组件回归通过；本地真实浏览器实测定义区 1023px、侧栏隐藏、header 草稿箱可打开 | `node --test frontend/packages/workbench/tests/model-workspace-editor.test.mjs` | Lead | 已修复待生产验证 | 2026-12-16 |
 
+| LIFE-05 | P1 内部草稿边界 | `publishModelVersion` 直发端点不检查版本前缀，可把 `auto-*` 内部工作副本作为用户版本发布 | 直发端点绕过公开 `command(publishModel)` 的保留前缀守卫 | 已修复（本地 main，b4875928）：直发端点在读取 store 前拒绝 `auto-*`，返回 409 `RESERVED_INTERNAL_VERSION` | `npx tsx --test backend/tests/ontology-kernel-platform-service.test.ts` | Lead | 已修复待生产验证 | 2026-12-16 |
+
 ## 每轮验收必须复跑的回归集
 
 ```bash
