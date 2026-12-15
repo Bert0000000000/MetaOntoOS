@@ -1,0 +1,142 @@
+{
+  "origin": "http://127.0.0.1:3103",
+  "probeType": "ot-p3-baseline-probe-20261215",
+  "writtenToLocalOnly": true,
+  "note": "Disposable local fixed-instance probe type created to verify publish baseline end-to-end; not production data.",
+  "recordedAt": "2026-12-15T14:18:21.740Z",
+  "steps": {
+    "initialActive": {
+      "status": 404
+    },
+    "save10": {
+      "status": 200,
+      "state": "committed",
+      "receipt": {
+        "kind": "saveModel",
+        "entityId": "ot-p3-baseline-probe-20261215",
+        "revision": 1
+      }
+    },
+    "publish10": {
+      "status": 200,
+      "state": "committed",
+      "receipt": {
+        "kind": "publishModel",
+        "entityId": "ot-p3-baseline-probe-20261215",
+        "revision": 2
+      }
+    },
+    "read10": {
+      "status": 200,
+      "activeVersion": "1.0"
+    },
+    "save11": {
+      "status": 200,
+      "state": "committed",
+      "receipt": {
+        "kind": "saveModel",
+        "entityId": "ot-p3-baseline-probe-20261215",
+        "revision": 1
+      }
+    },
+    "read11Draft": {
+      "status": 200,
+      "activeVersion": "1.1",
+      "draftStatus": "draft",
+      "baseline": {
+        "version": "1.0",
+        "revision": 2,
+        "digest": "5982b43d2fd6f075f03350a60c0c64956b7c52c87f16be7b2254d441fc10b1f7"
+      }
+    },
+    "save12": {
+      "status": 200,
+      "state": "committed",
+      "receipt": {
+        "kind": "saveModel",
+        "entityId": "ot-p3-baseline-probe-20261215",
+        "revision": 1
+      }
+    },
+    "read12Draft": {
+      "status": 200,
+      "activeVersion": "1.2",
+      "draftStatus": "draft",
+      "baseline": {
+        "version": "1.0",
+        "revision": 2,
+        "digest": "5982b43d2fd6f075f03350a60c0c64956b7c52c87f16be7b2254d441fc10b1f7"
+      }
+    },
+    "publish12": {
+      "status": 200,
+      "state": "committed",
+      "receipt": {
+        "kind": "publishModel",
+        "entityId": "ot-p3-baseline-probe-20261215",
+        "revision": 2
+      }
+    },
+    "activeAfter12": {
+      "status": 200,
+      "activeVersion": "1.2",
+      "baseline": {
+        "version": "1.0",
+        "revision": 2,
+        "digest": "5982b43d2fd6f075f03350a60c0c64956b7c52c87f16be7b2254d441fc10b1f7"
+      }
+    },
+    "stalePublish11": {
+      "status": 200,
+      "state": "rejected",
+      "code": "PUBLISH_BASE_CONFLICT"
+    },
+    "activeFinal": {
+      "status": 200,
+      "activeVersion": "1.2",
+      "baseline": {
+        "version": "1.0",
+        "revision": 2,
+        "digest": "5982b43d2fd6f075f03350a60c0c64956b7c52c87f16be7b2254d441fc10b1f7"
+      }
+    },
+    "draft11Final": {
+      "status": 200,
+      "activeVersion": "1.1",
+      "draftStatus": "draft",
+      "baseline": {
+        "version": "1.0",
+        "revision": 2,
+        "digest": "5982b43d2fd6f075f03350a60c0c64956b7c52c87f16be7b2254d441fc10b1f7"
+      }
+    },
+    "directory": {
+      "status": 200,
+      "directoryTotal": 3
+    }
+  },
+  "baselineExpected": {
+    "version": "1.0",
+    "revision": 2,
+    "digest": "5982b43d2fd6f075f03350a60c0c64956b7c52c87f16be7b2254d441fc10b1f7"
+  },
+  "assertions": {
+    "firstPublicationHasNoBaseline": true,
+    "draft11CapturedActive10": true,
+    "draft12CapturedActive10": true,
+    "published12BecameActive": true,
+    "stale11Rejected": true,
+    "activeStill12AfterStale": true,
+    "activeDigestStill12": true,
+    "draft11StillDraft": true,
+    "directoryShowsThreeVersions": true
+  },
+  "ok": true,
+  "fixCommit": "33ef65ed",
+  "localResidue": {
+    "typeId": "ot-p3-baseline-probe-20261215",
+    "activeVersion": "1.2",
+    "draftVersion": "1.1",
+    "note": "Disposable local fixed-instance probe type retained because kernel has no delete command; not present in production."
+  }
+}

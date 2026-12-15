@@ -28,3 +28,9 @@
 - `p1-definite-rejection-local-probe.json`：通过真实前端 HTTP 客户端模块访问本地固定实例，未带会话调用公开 `/commands` 收到真实 HTTP 401，客户端返回 rejected / UNAUTHORIZED；将 fetch 模拟为 ECONNREFUSED 时保持 unknown / reconciliationRequired:true。两次探针均无数据写入。
 - 回归：前端全量 843/843；新增结构化 4xx 确定拒绝与 408/425/5xx/非 JSON/网络异常保持 unknown 的 HTTP 客户端测试，以及 HTTP 403 确定拒绝后 WorkbenchSession 清除 pending、保留未保存输入、按钮恢复可操作、提示“服务已明确拒绝此操作，输入已保留”的组件回归。
 - 边界：仅本地验证，未发布生产。
+
+## P1 发布基线持久化追加证据（提交 33ef65ed）
+
+- `p1-publish-baseline-local-api.json`：本地固定实例真实 commands 全链路（一次性探针类型 `ot-p3-baseline-probe-20261215`，仅本地保留）——1.0 首次发布无基线；1.1/1.2 草稿保存后均带 `sections.publishBase={version:'1.0',revision:2,digest:'5982b43d…f10b1f7'}`；先发布 1.2 后尝试发布旧 1.1 返回 rejected / `PUBLISH_BASE_CONFLICT`；active 仍为 1.2 且 revision/digest 不变，1.1 仍为 draft revision1；9 项断言全通过。
+- 回归：新增后端 `ontology-publish-baseline.test.ts` 2/2；`npm run test:ontology-kernel-platform` 138/138；`ontology-lifecycle-public-guard.test.ts` 4/4；前端发布基线错误码中文文案断言已加入。
+- 边界：探针写入仅限本地固定实例，生产无该类型；旧工作区/多对象 legacy 发布路径未改变；上线前保存的规范类型草稿若无 `publishBase`，发布返回 `PUBLISH_BASE_REQUIRED`，需从当前生效版本重建下一版本草稿。

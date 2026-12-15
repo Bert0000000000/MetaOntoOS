@@ -4,7 +4,7 @@
 
 - 这次不是再拿线上 9 个类型或单测代替真实使用。我们在本地固定实例 `http://127.0.0.1:3103` 上用真实 Chrome 打开实际页面，并用独立审视 Agent 交叉检查代码、组件和窄屏。
 - **上一轮“核心生命周期可用、条件放行”的结论说得过满。** 创建→编辑→校验→发布的 happy path 是通的，但“版本历史、数据摘要、草稿恢复/丢弃、退役、回滚、并发发布、跨类型关系”等生命周期闭环仍有多处缺失或风险，**全生命周期还不具备生产放行条件**。
-- 初轮先修了 6 处已实证问题（3 处生命周期/数据可见性、3 处 UI 样式与遮挡）；随后在目标续做轮又追加 3 项 P0 防线（F-07~F-09，见 §1.1），并完成一项 P1 可靠性修复（F-10，见 §1.2），均只在本地固定实例验证，**没有发布到线上**。
+- 初轮先修了 6 处已实证问题（3 处生命周期/数据可见性、3 处 UI 样式与遮挡）；随后在目标续做轮又追加 3 项 P0 防线（F-07~F-09，见 §1.1），并完成两项 P1 可靠性/一致性修复（F-10 见 §1.2；F-11 发布基线见 §1.3），均只在本地固定实例验证，**没有发布到线上**。
 - 仍然需要修改的功能按优先级分三组：**P0 数据完整性与发布权威（6 项）**、**P1 生命周期闭环（8 项）**、**UI 剩余问题（5 项）**。详见 §3–§5。
 
 ### 本地实测规模与环境
@@ -46,6 +46,17 @@
 - **真实本地探针**（[p1-definite-rejection-local-probe.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-definite-rejection-local-probe.json>)，通过真实前端 HTTP 客户端模块访问本地固定实例）：未带会话调用公开 `/commands` 真实收到 **HTTP 401**，客户端结果 **`rejected / UNAUTHORIZED`**；把 fetch 模拟为 `ECONNREFUSED` 时客户端保持 **`unknown / reconciliationRequired:true`**。两次探针均未写入数据。 
 - **测试**：前端全量 **843/843**；新增/更新 HTTP 客户端测试覆盖 12 个确定 4xx 状态码、6 个不确定状态码、非 JSON 403 保持 unknown、无 code 403 映射 `MODEL_API_UNAVAILABLE`；`frontend/packages/workbench` typecheck 与前端构建通过。
 
+### 1.3 续做：发布基线持久化与旧草稿防回退（提交 `33ef65ed`，本地真机验证）
+
+- **F-11 旧草稿/并发草稿不能再覆盖更新的生效版本**：原先 `publishModel` 只 CAS 目标草稿自身修订，不检查当前 active 是谁；两个标签页分别从 1.0 创建 1.1、1.2，后发布的旧 1.1 会把 active 从 1.2 回退。现在：
+  - 公开 `saveModel` 对规范类型草稿**首次保存**时，自动在内部 `sections.publishBase` 记录当时生效版本的 `{version, revision, digest}`；同一草稿后续编辑服务端保留原记录，覆盖客户端可能带入的旧/伪造基线。新类型首次发布（尚无 active）不记录也不限制。
+  - 公开 `publishModel` 对已有 active 的规范类型草稿校验基线；不匹配返回 `rejected / PUBLISH_BASE_CONFLICT`，对功能上线前保存的、无基线的规范类型草稿返回 `rejected / PUBLISH_BASE_REQUIRED`（提示从当前生效版本重新创建下一版本）。
+  - `OntologyKernelService.publishModel` 事务内再次以草稿记录的 `publishBase` 对比当前 active 指针（版本/修订/摘要），因此即使绕过 Platform 预检或并发两笔发布，旧基线也不会移动 active。旧工作区/多对象 legacy 发布路径保持兼容；新范围只针对规范类型草稿。
+  - 前端 `model-messages` 增加两个错误码的可行动中文说明；发布请求格式不变，基线由服务端自动注入并随草稿持久化，不依赖浏览器内存。
+- **测试**：新增 `backend/tests/ontology-publish-baseline.test.ts` **2/2**（辅助函数读取/覆盖/不突变；内存内核全链路：首次发布无基线→1.1/1.2 草稿都记录 1.0 基线→编辑保留原基线→1.2 先发布后旧 1.1 被公开路径拒绝且草稿不变→直接调内核原子守卫也拒绝→无基线旧草稿返回 PUBLISH_BASE_REQUIRED）。`npm run test:ontology-kernel-platform` **138/138** 无回归，`ontology-lifecycle-public-guard.test.ts` 4/4。
+- **本地固定实例真实 API 全链路探针**（[p1-publish-baseline-local-api.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-publish-baseline-local-api.json>)，提交 `33ef65ed`）：在本地新建一次性探针类型 `ot-p3-baseline-probe-20261215`，1.0 首次发布无基线；随后保存 1.1/1.2 草稿，读取两者 `definition.sections.publishBase` 均为 `{version:'1.0', revision:2, digest:'5982b43d…f10b1f7'}`；先发布 1.2（active=1.2、revision=2、digest `e704aeda…c305`），再发布旧草稿 1.1 → **HTTP 200 / rejected / PUBLISH_BASE_CONFLICT**；随后 active 仍为 1.2 且 digest 不变，1.1 仍是 draft/revision1；类型目录返回 1.0、1.1、1.2 三个版本。探针断言 **9/9 通过**。
+- **本地测试残留**：该探针类型是本地真机写入，保留 active 1.2 与未发布草稿 1.1（内核无删除命令）；仅存在于本地固定实例，**不在生产**。
+
 ### 本轮测试结果
 
 - `npm run typecheck --prefix backend`、`npm run typecheck --prefix integrations/dsh-workbench`、`npm run typecheck --prefix frontend/packages/workbench`：均通过。
@@ -76,6 +87,8 @@
 
 ---
 
+> **状态更新（`33ef65ed`，详见 §1.3）**：L-03 已修——规范类型下一版本草稿首次保存持久化 active 基线，公开发布与内核发布事务都检查基线，旧草稿被拒为 `PUBLISH_BASE_CONFLICT`/`PUBLISH_BASE_REQUIRED`，不再静默回退 active。历史草稿需从当前生效版本重建。
+>
 > **状态更新（`a29ff3e9`，详见 §1.1）**：L-04 已加前端唯一对象删除锁定与公开 `saveModel` 的规范类型身份守卫；L-05 已在公开命令路径和前端版本入口封堵 `auto-*`。这不等于 L-04/L-05 全局后端根治——受信内部写路径、历史异常草稿/版本迁移、内部草稿只读 UI 与 L-11 幂等提升仍需继续。
 
 ---
@@ -137,6 +150,7 @@
 - 以上“已修”结论只来自本地固定实例真实浏览器 + 本地测试，**尚未发布生产**；线上版本仍是 `c1c616da`（发布补丁前需按正常发布流程与生产浏览器复核再确认）。
 - L-01~L-14 中多数由独立代码审查与纯函数/内存内核验证得出，在真实本地库上未执行破坏性写入（例如故意覆盖另一类型对象、回滚 active 指针、删除唯一对象等）；它们是代码级待修项，不应写成“线上已发生事故”。
 - UI 问题 U-01~U-05 来自真实页面与独立 UI 审查；F-06 采用的预留视角机制依赖宿主 CSS 变量 `--metaontoos-composer-clearance`，升级官方 DSH 后需要回归该变量仍存在且语义一致。
-- 本地固定实例当前仍运行在 `http://127.0.0.1:3103`（Docker Desktop 于本次复验启动）；本轮仅改代码、文档与验证证据，未修改生产数据。P0 探针均为应被拒绝的公开命令，已核对类型修订/digest 未变、探针自动版本不存在。
+- 本地固定实例当前仍运行在 `http://127.0.0.1:3103`（Docker Desktop 于本次复验启动）；本轮仅改代码、文档与验证证据，未修改生产数据。P0 探针均为应被拒绝的公开命令，已核对类型修订/digest 未变、探针自动版本不存在。发布基线 E2E 探针在**本地**创建了一次性类型 `ot-p3-baseline-probe-20261215`（active 1.2 + 草稿 1.1 留存；生产无此数据）。
+- 追加提交：`33ef65ed` `fix(ontology): protect publication with persisted draft baseline`；[p1-publish-baseline-local-api.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-publish-baseline-local-api.json>)。
 - 追加提交与证据：`91f1ffbc` `fix(workbench): unlock editor on definitive HTTP command refusals`；[p1-definite-rejection-local-probe.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-definite-rejection-local-probe.json>)。
 - 追加提交与证据：`a29ff3e9` `fix(ontology): lock sole type object and reserve internal version channel`；[p0-guards-local-api.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p0-guards-local-api.json>)、[p0-delete-lock-local-ui.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p0-delete-lock-local-ui.json>)、[screens/07](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/07-saved-draft-delete-locked.png>)。
