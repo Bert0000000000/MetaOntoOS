@@ -31,6 +31,8 @@
 
 | KERNEL-01 | P0 数据完整性 | 对象/关系键按 workspace 级 ID 存储；不同类型复用同一 ID 时，后写会覆盖旧记录并静默改写 typeId，导致类型归属、ACL 与数据面漂移 | Neo4j store 的 object/relation key 只含 workspace+业务 ID；`putObject/putRelation` 未核对既有记录 typeId | 已修复（本地 main，fbb794b4）：同一事务先读既有记录，typeId 不同返回 `OBJECT_TYPE_CONFLICT`/`RELATION_TYPE_CONFLICT`，不追加 revision 或 marker；完整 `(workspaceId,typeId,objectId)` 迁移仍待后续 | `npx tsx --test backend/tests/ontology-kernel-service.test.ts` | Lead | 已修复待生产验证 | 2026-12-15 |
 
+| LIFE-06 | P0 数据完整性 | 类型发布删除仍有实例的对象类型或属性时可以直接成功；旧对象值失去可读定义，消费方无迁移阻断 | `publishModel` 只做结构校验，没有按 typeId 扫描已有实例；`publishModelVersion` 直发端点还绕过平台命令守卫 | 已修复（本地 main，7622b123）：canonical 类型发布前扫描所有版本实例；删除仍有实例的类型/属性返回 `PUBLISH_TYPE_IN_USE`/`PUBLISH_PROPERTY_IN_USE`，扫描超限返回 `PUBLISH_DATA_SCAN_TRUNCATED`；两个发布入口均接入。关系类型/消费者影响仍待完整 L-06 | `npx tsx --test backend/tests/ontology-type-publish-guard.test.ts backend/tests/ontology-kernel-platform-service.test.ts` | Lead | 已修复待生产验证 | 2026-12-15 |
+
 ## 每轮验收必须复跑的回归集
 
 ```bash

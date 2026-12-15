@@ -4,7 +4,7 @@
 
 - 这次不是再拿线上 9 个类型或单测代替真实使用。我们在本地固定实例 `http://127.0.0.1:3103` 上用真实 Chrome 打开实际页面，并用独立审视 Agent 交叉检查代码、组件和窄屏。
 - **上一轮“核心生命周期可用、条件放行”的结论说得过满。** 创建→编辑→校验→发布的 happy path 是通的，但“版本历史、数据摘要、草稿恢复/丢弃、退役、回滚、并发发布、跨类型关系”等生命周期闭环仍有多处缺失或风险，**全生命周期还不具备生产放行条件**。
-- 初轮先修了 6 处已实证问题（3 处生命周期/数据可见性、3 处 UI 样式与遮挡）；随后在目标续做轮又追加 3 项 P0 防线（F-07~F-09，见 §1.1），并完成三项 P1 可靠性/一致性修复（F-10 见 §1.2；F-11 发布基线见 §1.3；F-12 识别提升重试/标记持久化见 §1.4），修复了窄屏工作台页签/导航的可用性（F-13，见 §1.5），统一了关系端点/影响摘要/草稿入口的业务语言（F-14，见 §1.6），让已保存内核草稿在类型列表可见可直达（F-15，见 §1.7），并封堵对象/关系跨类型 ID 静默改写（F-16，见 §1.8），均只在本地固定实例验证，**没有发布到线上**。
+- 初轮先修了 6 处已实证问题（3 处生命周期/数据可见性、3 处 UI 样式与遮挡）；随后在目标续做轮又追加 3 项 P0 防线（F-07~F-09，见 §1.1），并完成三项 P1 可靠性/一致性修复（F-10 见 §1.2；F-11 发布基线见 §1.3；F-12 识别提升重试/标记持久化见 §1.4），修复了窄屏工作台页签/导航的可用性（F-13，见 §1.5），统一了关系端点/影响摘要/草稿入口的业务语言（F-14，见 §1.6），让已保存内核草稿在类型列表可见可直达（F-15，见 §1.7），封堵对象/关系跨类型 ID 静默改写（F-16，见 §1.8），并为类型发布加数据兼容前置守卫（F-17，见 §1.9），均只在本地固定实例验证，**没有发布到线上**。
 - 仍然需要修改的功能按优先级分三组：**P0 数据完整性与发布权威（6 项）**、**P1 生命周期闭环（8 项）**、**UI 剩余问题（5 项）**。详见 §3–§5。
 
 ### 本地实测规模与环境
@@ -106,6 +106,17 @@
   - 内核单测 **14/14 通过**（含新增回归：同一对象 ID 先以 `thing` 写入，再用另一已发布类型 `other` 写入 → `OBJECT_TYPE_CONFLICT` 且读回仍是原 revision/typeId；关系先 `optional` 后改为同模型另一合法类型 → `RELATION_TYPE_CONFLICT` 且原关系不变）。backend typecheck 通过。
 - **仍然保留的根因**：这是“拒绝静默改写”，不是真正的类型命名空间。要支持两个类型合法使用同一 objectId，仍需把键升级为 `(workspaceId,typeId,objectId)` / `(workspaceId,ownerTypeId,relationId)`，并做碰撞检测、双写/迁移、历史存储格式和 ACL 作用域适配；`listEntityIds/getObject` 仍按 workspace 级 ID 读取。完整 L-01 仍不能关闭。
 - **证据**：本次是内存事务内核单测与 backend typecheck，不涉及本地 UI 或生产数据；没有向本地 Neo4j 写入测试实例。回归登记见 `docs/quality/recurrence-register.md` KERNEL-01。
+
+### 1.9 续做：类型发布的数据兼容前置守卫（提交 `7622b123`，内核/平台单测验证）
+
+- **L-06 的主要破坏路径已封堵（消费者影响仍不阻断）**：此前 `publishModel` 只做模型结构校验；已有实例的属性被删除、甚至整个对象类型被删，只要草稿本身校验通过就能发布，旧对象里的值变成无法读取/无类型归属的数据。
+  - 新增 `typePublishDataConflict`：对 canonical 类型模型比较“当前 active 定义”和“候选 draft 定义”，扫描该类型已有对象实例（`allVersions:true`）；删除**仍有实例的对象类型** → `PUBLISH_TYPE_IN_USE`；删除**仍被实例写入的属性** → `PUBLISH_PROPERTY_IN_USE`。实测优先返回具体字段与实例数，便于迁移。
+  - 扫描超过 5,000 条实例上限时返回 `PUBLISH_DATA_SCAN_TRUNCATED`，不把“没扫完”当“没有数据”。
+  - 两个入口都加守卫：公开 `command(publishModel)` 与 `publishModelVersion()` 直发端点；后者此前绕过所有命令 guard。非 canonical/legacy 模型保持旧行为，避免误伤历史容器。
+  - 前端 `model-messages.ts` 为三个新码提供中文可操作说明（先迁移/退役、保留只读字段、缩小扫描范围）。
+- **验证**：新增纯函数测试 3 条（属性删除、类型删除、扫描截断）和平台服务直发端点回归 1 条；`ontology-kernel-platform-service.test.ts` + 纯函数测试 **21/21**，内核平台套件 **140/140**，backend/workbench typecheck 通过。
+  - 回归命令：`npx tsx --test backend/tests/ontology-type-publish-guard.test.ts backend/tests/ontology-kernel-platform-service.test.ts`。
+- **仍然保留的边界**：本守卫只覆盖**本类型已有对象实例的字段/类型删除**；关系类型删除、映射运行、应用动作、数据服务 pin、breaking 消费方迁移仍未在发布事务中硬阻断，影响摘要仍只是提示性展示。不自动迁移数据，也没有“确认风险后发布”的审计确认流程；非 canonical/legacy 模型不扫描；扫描上限 5,000 实例。完整 L-06 仍需按类型接入数据中心影响分析与迁移确认。回归登记见 `docs/quality/recurrence-register.md` LIFE-06。
 
 ### 本轮测试结果
 
@@ -210,6 +221,7 @@
 - UI 问题 U-01~U-05 来自真实页面与独立 UI 审查；F-06 采用的预留视角机制依赖宿主 CSS 变量 `--metaontoos-composer-clearance`，升级官方 DSH 后需要回归该变量仍存在且语义一致。
 - 本地固定实例当前仍运行在 `http://127.0.0.1:3103`（Docker Desktop 于本次复验启动）；本轮仅改代码、文档与验证证据，未修改生产数据。P0 探针均为应被拒绝的公开命令，已核对类型修订/digest 未变、探针自动版本不存在。发布基线 E2E 探针在**本地**创建了一次性类型 `ot-p3-baseline-probe-20261215`（active 1.2 + 草稿 1.1 留存；生产无此数据）。
 - 追加提交：`33ef65ed` `fix(ontology): protect publication with persisted draft baseline`；[p1-publish-baseline-local-api.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-publish-baseline-local-api.json>)。
+- 追加提交与证据：`7622b123` `fix(kernel): block type publication that would orphan existing instance data`；回归 `npx tsx --test backend/tests/ontology-type-publish-guard.test.ts backend/tests/ontology-kernel-platform-service.test.ts`。
 - 追加提交与证据：`fbb794b4` `fix(kernel): reject silent object and relation type switches on id reuse`；回归 `npx tsx --test backend/tests/ontology-kernel-service.test.ts`。
 - 追加提交与证据：`c605ff70` `fix(workbench): surface saved kernel drafts on the object type landing`；[p1-saved-draft-visibility-local.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-saved-draft-visibility-local.json>)、[screens/14](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/14-landing-saved-draft-visible-after.png>)、[screens/15](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/15-opened-saved-draft-after.png>)。
 - 追加提交与证据：`4f7691ec` `fix(workbench): present relation endpoints, impact findings and draft inbox in business language`；[p1-ui-readability-local.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-ui-readability-local.json>)、[screens/12](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/12-relations-business-names-after.png>)、[screens/12b](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/12b-graph-relations-business-names-after.png>)、[screens/13](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/13-impact-human-summary-after.png>)。

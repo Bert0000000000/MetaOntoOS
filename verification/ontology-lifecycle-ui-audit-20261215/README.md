@@ -62,3 +62,8 @@
 
 - 内核服务不再允许同一 workspace 内的 objectId/relationId 在写入时静默切换到另一 typeId：既有 typeId 不同即返回 `OBJECT_TYPE_CONFLICT` / `RELATION_TYPE_CONFLICT`，不追加 revision、不写 operation marker；同 typeId 正常升版不受影响。
 - 回归：`npx tsx --test backend/tests/ontology-kernel-service.test.ts` 14/14；backend typecheck 通过；内核平台套件 139/139。属于内存事务单测，未写本地 Neo4j/生产数据。完整 `(workspaceId,typeId,objectId)` 命名空间迁移仍未实现，不能把本次防线当成 L-01 完整闭环。登记见 `docs/quality/recurrence-register.md` KERNEL-01。
+
+## 类型发布数据兼容前置守卫追加证据（提交 7622b123）
+
+- Canonical 类型发布前扫描该类型所有版本实例：删除仍有实例的对象类型/属性分别返回 `PUBLISH_TYPE_IN_USE` / `PUBLISH_PROPERTY_IN_USE`，扫描超 5,000 条返回 `PUBLISH_DATA_SCAN_TRUNCATED`；公开 `command(publishModel)` 与 `publishModelVersion` 直发端点都接入。
+- 回归：`npx tsx --test backend/tests/ontology-type-publish-guard.test.ts backend/tests/ontology-kernel-platform-service.test.ts` 21/21；内核平台套件 140/140；backend/workbench typecheck 通过；前端三个新错误码有中文说明。未写本地真实数据/生产。关系类型删除、映射运行与应用动作等消费者影响未硬阻断，登记 `docs/quality/recurrence-register.md` LIFE-06。
