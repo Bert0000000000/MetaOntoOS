@@ -1,0 +1,43 @@
+{
+  "origin": "http://127.0.0.1:3103",
+  "recordedAt": "2026-12-15T15:21:28.376Z",
+  "inbox": {
+    "text": "查看草稿箱·未保存创建 0",
+    "title": "只包含当前浏览器尚未保存的本体创建草稿；已保存到内核的版本草稿请到「本体版本」页查看。"
+  },
+  "relationTab": {
+    "text": "关系\n\n关系归起点本体维护和发布；传入关系属于另一对象。\n\n创建关系\n农业·领域归属\n\n尚未填写业务说明\n\n农业·农场 0010 → 农业·领域锚点 · 1:1\n\n编辑\n删除",
+    "rawId": false,
+    "hasBusinessName": true,
+    "hasBusinessNameDerivation": "computed from captured innerText; original inline assertion referenced a missing helper field"
+  },
+  "graph": {
+    "text": "本体关系\n1 / 1 类 · 0 关系\n全部类型\n局部关联\n110%\n农业·农场 00…\n一级对象\n关系名称与基数\n▷ 父子归属（指向父对象）\n→ 业务关系\n关系定义 1\n\n关系归起点本体维护和发布；传入关系属于另一对象。\n\n农业·领域归属\n\n农业·农场 0010 → 农业·领域锚点 · 1:1\n\n发布归属：农业·农场 0010（起点）\n\n查看起点对象",
+    "rawId": false,
+    "hasBusinessName": true
+  },
+  "impact": {
+    "heading": "Breaking 清单",
+    "warningVisible": "不完整/截断提示\n当前分析范围内没有引用该模型的映射运行；这不等于不存在其他已登记或外部消费者。\n技术详情\n候选模型缺少编排来源信息，应用动作与流程未纳入本次分析。\n技术详情",
+    "warningRaw": "不完整/截断提示当前分析范围内没有引用该模型的映射运行；这不等于不存在其他已登记或外部消费者。技术详情NO_MAPPING_RUNS: 当前工作区没有引用该模型的映射运行，breaking 清单为空只表示没有已登记消费者。候选模型缺少编排来源信息，应用动作与流程未纳入本次分析。技术详情APPLICATION_SCAN_UNAVAILABLE: 候选模型缺少 sections.source，应用动作与流程未纳入影响分析。",
+    "visibleHasRawCode": false,
+    "rawTextKeepsCodes": true,
+    "folds": 13,
+    "breakingVisible": [
+      "映射运行",
+      "映射运行",
+      "映射运行",
+      "映射运行"
+    ]
+  },
+  "assertions": {
+    "draftLabelClarifiesUnsaved": true,
+    "relationTabUsesBusinessName": true,
+    "graphUsesBusinessName": true,
+    "impactVisibleHidesRawCodes": true,
+    "impactTechnicalKeepsRawCodes": true,
+    "impactHasExpandableDetails": true
+  },
+  "ok": true,
+  "fixCommit": "4f7691ec"
+}
