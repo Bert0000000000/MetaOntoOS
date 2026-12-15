@@ -11,7 +11,7 @@ import type {FormRecord} from '../../modeling-fields.ts';
 import type {OntologyDataPreviewContent} from '../../../data/OntologyObjectDataPreview.tsx';
 import {objectTabs} from './record-templates.ts';
 import type {ObjectTab} from './record-templates.ts';
-import {TYPE_MODEL_SINGLE_OBJECT} from '../type-model.ts';
+import {TYPE_MODEL_DELETE_LOCKED,TYPE_MODEL_SINGLE_OBJECT} from '../type-model.ts';
 
 type DeleteRequest={kind:'object';object:OntologyObject}|{kind:'property';property:OntologyProperty};
 
@@ -45,6 +45,7 @@ export function ObjectDirectoryPage(props:ObjectDirectoryPageProps){
  const {Button,Input}=useWorkbenchUI();
  const objects=model.working.objects;
  const createLockTitle=typeLocked?TYPE_MODEL_SINGLE_OBJECT:undefined;
+ const deleteLockTitle=typeLocked?TYPE_MODEL_DELETE_LOCKED:undefined;
  const selected=objects.find(object=>object.id===selectedId);
  // Within a type version every object shares the containing version's state. Only direct legacy
  // callers without that context fall back to the retired object-level release log.
@@ -155,7 +156,7 @@ export function ObjectDirectoryPage(props:ObjectDirectoryPageProps){
   <div className="moo-object-definition" data-metaontoos-input-bounds>
   {!selected?<div className="moo-object-empty"><h1>创建第一个业务对象</h1><p>从对象的业务含义、标识与自身属性开始建立本体。</p><Button variant="primary" disabled={readonly||typeLocked} title={createLockTitle} onClick={onCreate}>创建对象</Button></div>:<>
     <div className="moo-object-title"><div><p className="moo-object-eyebrow">OBJECT DEFINITION</p><h1>{selected.name}</h1><p role="status" className="moo-object-tag">{publicationLabel(selected.id)}</p><p>{selected.description||'尚未填写业务说明'}</p><details className="moo-object-technical"><summary>技术标识</summary><p>{selected.key}<span className="moo-object-draft">身份：{selected.identifier||'尚未填写'}</span></p></details><div className="moo-object-tags">{selected.lifecycle.map(value=><span className="moo-object-tag" key={value}>{value}</span>)}</div><p className="moo-object-muted">组织路径：{path.join(' / ')}</p></div>
-    <div className="moo-object-actions"><Button variant="outline" onClick={()=>onBeginObject(undefined,selected.id)} disabled={readonly||busy||typeLocked} title={createLockTitle}>创建子对象</Button><Button variant="outline" onClick={()=>onBeginObject(selected)} disabled={readonly||busy}>修改对象</Button><Button onClick={()=>onRequestDelete({kind:'object',object:selected})} disabled={readonly||busy}>删除对象</Button></div>
+    <div className="moo-object-actions"><Button variant="outline" onClick={()=>onBeginObject(undefined,selected.id)} disabled={readonly||busy||typeLocked} title={createLockTitle}>创建子对象</Button><Button variant="outline" onClick={()=>onBeginObject(selected)} disabled={readonly||busy}>修改对象</Button><Button onClick={()=>onRequestDelete({kind:'object',object:selected})} disabled={readonly||busy||typeLocked} title={deleteLockTitle}>删除对象</Button></div>
    </div>
    <div className="moo-entity-reference"><div><strong>来源数据</strong><p>查看数据中心提供的对象数据与来源映射（只读）。</p></div><Button onClick={()=>onTab('data')}>查看数据摘要</Button></div>
    <div role="tablist" aria-label="对象定义" className="moo-object-tabs">{objectTabs.map(([id,name])=><button role="tab" type="button" key={id} aria-selected={tab===id} aria-controls={`moo-object-${id}`} onClick={()=>onTab(id)}>{name}</button>)}</div>

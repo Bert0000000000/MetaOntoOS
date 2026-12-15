@@ -5,7 +5,7 @@ import {projectWorkbenchModel,synthesizeWorkbenchModel,workbenchModelFromDefinit
 import {normalizeOntologyModel} from '../../../services/modeling-helpers.ts';
 import {objectDraftSnapshot} from '../../../services/object-publication.ts';
 import {modelError} from './model-messages.ts';
-import {DEFAULT_TYPE_VERSION,INVALID_TYPE_IDENTIFIER,TYPE_MODEL_MULTIPLE_OBJECTS,TYPE_NAME_REQUIRED,TYPE_NAME_TOO_LONG,adoptObjectTypeIdentity,emptyTypeModel,typeIdentifier,typeKey} from './type-model.ts';
+import {DEFAULT_TYPE_VERSION,INVALID_TYPE_IDENTIFIER,TYPE_MODEL_MULTIPLE_OBJECTS,TYPE_MODEL_RESERVED_VERSION,TYPE_NAME_REQUIRED,TYPE_NAME_TOO_LONG,adoptObjectTypeIdentity,emptyTypeModel,isReservedInternalVersion,typeIdentifier,typeKey} from './type-model.ts';
 
 type Navigation={kind:'open';key:ModelKey;revision?:number}|{kind:'create';model:OntologyModel;key:ModelKey;newType?:boolean};
 export type CreateTypeInput={modelId:string;name:string;key?:string};
@@ -189,6 +189,7 @@ export class ModelWorkspaceSession {
   if(this.disposed||this.snapshot.pending)return false;
   if(!identifier(base.modelId)||!identifier(base.version)){this.set({error:'本体版本不存在，无法创建新版本。'});return false;}
   if(!identifier(version)||version===base.version){this.set({error:'请输入不同的有效新版本标识。'});return false;}
+  if(isReservedInternalVersion(version)){this.set({error:TYPE_MODEL_RESERVED_VERSION});return false;}
   try{
    const record=await this.service.model(base.modelId,base.version);
    if(!record)throw Error('本体版本不存在，无法创建新版本。');
@@ -200,12 +201,13 @@ export class ModelWorkspaceSession {
  /** Only the identity of an unsaved model can still change; a saved model must be copied. */
  setKey(patch:Partial<ModelKey>){
   const e=this.snapshot.editor;if(!e||this.readonly)return;
-  const key={modelId:patch.modelId??e.key.modelId,version:patch.version??e.key.version};
+  if(patch.version!==undefined&&isReservedInternalVersion(patch.version)){this.set({error:TYPE_MODEL_RESERVED_VERSION});return;}
+ const key={modelId:patch.modelId??e.key.modelId,version:patch.version??e.key.version};
   if(e.saved&&(key.modelId!==e.key.modelId||key.version!==e.key.version)){this.set({error:'已保存本体版本的标识和版本不能更换，请使用复制到新版本。'});return;}
   this.cancelRead();this.set({editor:editorState(e.model,key,e.saved,e.historical,e.newTypeDraft===true),check:undefined,busy:undefined,error:undefined,notice:undefined});
  }
  /** A new version copies the whole workbench model (all partitions and extra sections). */
- copyVersion(version:string){const e=this.snapshot.editor;if(!e||this.snapshot.pending)return;if(!identifier(e.key.modelId)){this.set({error:'请先保存本体标识，再创建新版本。'});return;}if(!identifier(version)||version===e.key.version){this.set({error:'请输入不同的有效新版本标识。'});return;}void this.navigate({kind:'create',model:clone(e.model),key:{modelId:e.key.modelId,version}});}
+ copyVersion(version:string){const e=this.snapshot.editor;if(!e||this.snapshot.pending)return;if(!identifier(e.key.modelId)){this.set({error:'请先保存本体标识，再创建新版本。'});return;}if(isReservedInternalVersion(version)){this.set({error:TYPE_MODEL_RESERVED_VERSION});return;}if(!identifier(version)||version===e.key.version){this.set({error:'请输入不同的有效新版本标识。'});return;}void this.navigate({kind:'create',model:clone(e.model),key:{modelId:e.key.modelId,version}});}
  async resolveNavigation(choice:'keep'|'discard'){
   const intent=this.snapshot.navigation;this.set({navigation:undefined});if(choice==='discard'&&intent)await this.performNavigation(intent);
  }

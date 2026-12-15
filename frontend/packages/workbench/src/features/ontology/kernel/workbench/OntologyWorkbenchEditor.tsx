@@ -14,7 +14,7 @@ import type {OntologyEdit as Edit, EditRecovery} from '../../edit-recovery';
 import {resolveObjectSelection} from '../../object-selection';
 import {modelIssue} from '../model-messages.ts';
 import {snapshotOf,type ModelWorkspaceSession} from '../workspace-state.ts';
-import {TYPE_MODEL_SINGLE_OBJECT,isTypeModel} from '../type-model.ts';
+import {TYPE_MODEL_DELETE_LOCKED,TYPE_MODEL_SINGLE_OBJECT,isTypeModel} from '../type-model.ts';
 import {MemoryObjectDraftStore,blankObject} from './model-draft-store.ts';
 import {ObjectDirectoryPage} from './ObjectDirectoryPage.tsx';
 import {RecordEditorDialog,DeleteRecordDialog} from './workbench-dialogs.tsx';
@@ -172,11 +172,12 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
   }catch(error){setFormError(errorText(error));}
   finally{setBusy(false);}
  }
- function requestDeleteObject(object:OntologyObject){if(readonly||busy)return;setFormError('');setDeleting({kind:'object',object});}
+ function requestDeleteObject(object:OntologyObject){if(readonly||busy)return;if(typeModel){setNotice(TYPE_MODEL_DELETE_LOCKED);return;}setFormError('');setDeleting({kind:'object',object});}
  function requestDeleteProperty(property:OntologyProperty){if(readonly||busy)return;setFormError('');setDeleting({kind:'property',property});}
  function requestDeleteRecord(collection:RecordCollection,id:string,name:string){if(readonly||busy)return;setFormError('');setDeleting({kind:'record',collection,id,name});}
  async function commitDelete(){
   if(!deleting||readonly||busy)return;
+  if(deleting.kind==='object'&&typeModel){setDeleting(null);setNotice(TYPE_MODEL_DELETE_LOCKED);return;}
   if(deleting.kind==='record'&&recordDependencies(model,deleting.collection,deleting.id).length)return;
   setBusy(true);setFormError('');
   try{

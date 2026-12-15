@@ -756,3 +756,49 @@ test('reading the already-open revision number never turns the editor into read-
   assert.match(dataText(view.tree),/该编号是当前打开的修订/);
  }finally{view.unmount();session.dispose();}
 });
+
+test("the type model's sole object cannot be deleted from the directory or the editor, and the lock is explained",async()=>{
+ const locked=driver.mount(driver.ObjectDirectoryPage,objectPageProps({readonly:false,typeLocked:true}));
+ try{
+  const button=dataButton(locked.tree,'删除对象');assert.ok(button);
+  assert.equal(button.props.disabled,true,'the delete control is disabled for a type model');
+  assert.match(button.props.title,/不能删除唯一对象/);
+ }finally{locked.unmount();}
+ const typeDefinition={modelId:'ot-lock-0001',version:'1.0',objectTypes:[{id:'ot-lock-0001',name:'锁定类型',properties:[]}],relationTypes:[]};
+ const draft=await record(1,'draft',typeDefinition);
+ const api=await service({model:async()=>draft});
+ const session=new ModelWorkspaceSession(api);await session.open({modelId:'ot-lock-0001',version:'1.0'});
+ assert.equal(session.snapshot.editor.model.working.objects.length,1);
+ const view=mountWorkbench(api,session);
+ try{
+  await waitWorkbench(view);
+  const page=()=>findDataElement(view.tree,e=>e.type===driver.ObjectDirectoryPage);
+  assert.equal(page().props.typeLocked,true);
+  page().props.onRequestDelete({kind:'object',object:{id:'ot-lock-0001'}});await view.flush();
+  assert.equal(session.dirty,false,'the rejected delete never mutates the draft');
+  assert.equal(session.snapshot.editor.model.working.objects.length,1,'the sole type remains present after the refused delete');
+  assert.match(dataText(view.tree),/不能删除唯一对象/);
+  assert.equal(Boolean(findDataElement(view.tree,e=>e.type==='button'&&dataText(e)==='确认删除')),false,'no delete confirmation dialog opens');
+ }finally{view.unmount();session.dispose();}
+});
+
+test('auto-* version ids are rejected before any create, copy or setKey mutation',async()=>{
+ const api=await service(),session=new ModelWorkspaceSession(api);
+ try{
+  assert.equal(await session.createVersion({modelId:'供应模型',version:'1'},'auto-9'),false);
+  assert.match(session.snapshot.error,/auto-/);
+  assert.equal(session.snapshot.editor,undefined,'no draft is created for a reserved internal version id');
+  assert.equal(session.createType({modelId:'ot-auto-guard',name:'保留通道测试'}),true);
+  await Promise.resolve();
+  assert.equal(session.snapshot.editor?.key.version,'1.0');
+  session.setKey({version:'auto-2'});await Promise.resolve();
+  assert.equal(session.snapshot.editor?.key.version,'1.0','setKey refuses the reserved prefix');
+  assert.match(session.snapshot.error,/auto-/);
+  session.copyVersion('auto-3');await Promise.resolve();
+  assert.equal(session.snapshot.editor?.key.version,'1.0','copyVersion refuses the reserved prefix');
+  assert.match(session.snapshot.error,/auto-/);
+ }finally{session.dispose();}
+ const {modelIssue}=await import('../src/features/ontology/kernel/model-messages.ts');
+ assert.match(modelIssue('RESERVED_INTERNAL_VERSION'),/auto-/);
+ assert.match(modelIssue('TYPE_MODEL_IDENTITY_LOCKED'),/对象类型/);
+});

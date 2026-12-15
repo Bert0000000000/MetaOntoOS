@@ -18,6 +18,8 @@ const messages:Record<string,string>={
  UNSUPPORTED_CARDINALITY:'关系的数量约束不受语义内核支持，请改为 1:1、1:n、n:1 或 n:n。',
  INVALID_RELATION:'关系缺少起点或终点对象，请补全后重试。',
  SECTIONS_MISSING:'模型缺少可编辑的工作区内容，请重新读取本体版本。',
+ TYPE_MODEL_IDENTITY_LOCKED:'该本体已登记为独立对象类型，保存时必须保留与其本体标识一致且唯一的对象类型，不能替换成其他对象。请恢复原对象定义；如需下架类型，请通过类型退役流程。',
+ RESERVED_INTERNAL_VERSION:'以 auto- 开头的版本标识是识别采纳、数据登记内部工作副本的保留通道，不能在用户版本中使用。请改用普通版本号（例如 1.2）。',
 };
 export function modelIssue(code:string):string{return messages[code]??'本体操作未完成，请核对输入或重新读取。';}
 export function modelError(error:unknown):string{

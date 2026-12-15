@@ -16,6 +16,12 @@ export const DEFAULT_TYPE_VERSION='1.0';
 export const TYPE_MODEL_MULTIPLE_OBJECTS='本体就是一个对象类型；请只保留一个对象类型，或先移除多余对象。';
 /** Why the object-creation entry is unavailable inside a type model. */
 export const TYPE_MODEL_SINGLE_OBJECT='本体只包含一个对象类型；请编辑当前对象类型。';
+/** Why the sole object of a type model cannot be deleted from its object tree. */
+export const TYPE_MODEL_DELETE_LOCKED='一个本体只包含一个对象类型，不能删除唯一对象；如需下架类型，请通过类型退役流程。';
+/** User versions may not enter the reserved internal working-copy channel. */
+export const TYPE_MODEL_RESERVED_VERSION='以 auto- 开头的版本标识保留给内部工作副本，属于系统保留通道；请使用普通版本号，例如 1.2。';
+/** Single source for the reserved internal version prefix on the browser side. */
+export const isReservedInternalVersion=(version:string):boolean=>version.startsWith('auto-');
 /** Public identifier rule aligned with the kernel's `publicSemanticId`. */
 export const INVALID_TYPE_IDENTIFIER='本体标识须为 1–128 个 ASCII 字符，不能包含空格、控制字符、% 或路径符号。';
 export const TYPE_NAME_REQUIRED='请填写本体名称。';

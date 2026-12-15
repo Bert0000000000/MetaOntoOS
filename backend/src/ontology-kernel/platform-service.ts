@@ -10,6 +10,7 @@ import {DerivedProjection} from './neo4j/projection.ts';
 import {OntologyKernelService} from './service.ts';
 import {PlatformAuthority,type AuthorizationLease} from './platform-authority.ts';
 import type {ReleaseDataGuard} from './release-data-guard.ts';
+import {publicModelWriteRejection} from './public-model-guard.ts';
 
 type BrowseTransaction=KernelTransaction&Required<Pick<KernelTransaction,'getDataRevision'|'listPublishedModels'|'listEntityIds'>>;
 type InitializableStore=KernelStore&{initialize():Promise<void>};
@@ -326,12 +327,27 @@ export class PlatformKernelService {
   const message=verdict.code==='RELEASE_DATA_UNAVAILABLE'?'发布后目标对象数据为空，已回滚到上一生效版本。':verdict.code==='RELEASE_TYPE_REMOVAL_REQUIRES_MIGRATION'?'发布删除了仍有实例的对象类型，需要先迁移或退役，已回滚。':'发布改变了平台状态结构且已有状态数据，需要显式迁移，已回滚。';
   throw new DomainError(message,409,verdict.code);
  }
- command(identity:Identity,input:Omit<Command,'workspaceId'>){const action={saveModel:'model:write',publishModel:'model:publish',activateModel:'model:publish',adoptRecognitionCandidates:'model:write',putObject:'object:write',putRelation:'relation:write',publishObjectRelease:'model:publish'} as const;return this.run(identity,async(lease,store,kernel)=>{
-  const guarded=input.kind==='publishObjectRelease'&&this.releaseDataGuard;
-  const before=guarded?await this.activePublication(lease,store):null;
-  const result=await kernel.execute(lease,{...input,workspaceId:lease.workspaceId} as Command);
-  if(guarded&&result.state==='committed')await this.verifyReleaseData(lease,store,kernel,input.operationId,before);
-  return result;
- },action[input.kind]);}
+ command(identity:Identity,input:Omit<Command,'workspaceId'>){
+  const action={saveModel:'model:write',publishModel:'model:publish',activateModel:'model:publish',adoptRecognitionCandidates:'model:write',putObject:'object:write',putRelation:'relation:write',publishObjectRelease:'model:publish'} as const;
+  return this.run(identity,async(lease,store,kernel)=>{
+   if(input.kind==='saveModel'||input.kind==='publishModel'||input.kind==='activateModel'){
+    const prefix=publicModelWriteRejection(input);
+    if(prefix)return {state:'rejected' as const,operationId:input.operationId,code:prefix.code};
+    if(input.kind==='saveModel'||input.kind==='publishModel'){
+     const payload=input.payload as {modelId?:unknown;version?:unknown};
+     if(typeof payload?.modelId==='string'&&typeof payload?.version==='string'){
+      const prior=await store.transaction(lease.workspaceId,false,tx=>tx.getModel({modelId:payload.modelId as string,version:payload.version as string}));
+      const violation=publicModelWriteRejection(input,prior?.definition);
+      if(violation)return {state:'rejected' as const,operationId:input.operationId,code:violation.code};
+     }
+    }
+   }
+   const guarded=input.kind==='publishObjectRelease'&&this.releaseDataGuard;
+   const before=guarded?await this.activePublication(lease,store):null;
+   const result=await kernel.execute(lease,{...input,workspaceId:lease.workspaceId} as Command);
+   if(guarded&&result.state==='committed')await this.verifyReleaseData(lease,store,kernel,input.operationId,before);
+   return result;
+  },action[input.kind]);
+ }
  close(){return this.authority.close();}
 }
