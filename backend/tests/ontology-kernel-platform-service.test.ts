@@ -71,6 +71,17 @@ test('semantic catalog exposes each model active pointer and no workspace marker
  assert.equal(catalog.models.filter((m:any)=>m.active).length,2);
  assert.ok(catalog.models.every((m:any)=>m.workspaceActive===undefined),'the workspace marker is retired');
 });
+test('direct type-version publication is blocked when a property with instances would be removed',async()=>{
+ const f=fixture();
+ const activeRecord={definition:{modelId:'ot-warehouse',version:'1.0',objectTypes:[{id:'ot-warehouse',properties:[{id:'name',kind:'string',required:true},{id:'legacy',kind:'string',required:false}]}],relationTypes:[]},digest:'a'.repeat(64),revision:1,status:'published'};
+ const draftRecord={definition:{modelId:'ot-warehouse',version:'1.1',objectTypes:[{id:'ot-warehouse',properties:[{id:'name',kind:'string',required:true}]}],relationTypes:[]},digest:'b'.repeat(64),revision:1,status:'draft'};
+ (f.tx as any).getModel=async(key:any)=>key.version==='1.0'?activeRecord:draftRecord;
+ (f.tx as any).getActiveModel=async()=>({modelId:'ot-warehouse',version:'1.0',digest:activeRecord.digest});
+ (f.tx as any).listEntityIds=async()=>({ids:['o1'],total:1});
+ (f.tx as any).getObject=async()=>({objectId:'o1',model:{modelId:'ot-warehouse',version:'1.0',digest:activeRecord.digest},typeId:'ot-warehouse',revision:1,values:{name:'一号仓',legacy:'old'}});
+ const api=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j'}},f.authority,()=>f.store);
+ await assert.rejects(api.publishModelVersion(identity,'ot-warehouse','1.1'),{status:409,code:'PUBLISH_PROPERTY_IN_USE'});
+});
 test('active overview returns every active published type at one pinned revision and rejects drift',async()=>{
  const f=fixture();
  const old={...model,definition:{...model.definition,version:'0'},digest:'0'.repeat(64),revision:1};

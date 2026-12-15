@@ -2,7 +2,7 @@ import type {RuntimeConfig} from '../config.ts';
 import type {PersistedCurrentSessionEvidence} from '../identity/current-session.ts';
 import type {SemanticCatalog,SemanticPage,SemanticObject,SemanticRelation,SemanticQuery,SemanticStatus,SemanticPathQuery,SemanticPaths,SemanticPath} from '../../../frontend/packages/workbench/src/contracts/semantic-data.ts';
 import {DomainError} from '../ontology/domain.ts';
-import {KernelError,type AuthorizationRequest,type Command,type KernelStore,type KernelTransaction,type ModelDirectoryQuery,type ModelDirectory,type ModelCheck,type ModelRecord,type RecognitionAdoptionExecutor,type ActiveModelOverview,type ModelDefinition} from './contracts.ts';
+import {KernelError,type AuthorizationRequest,type Command,type KernelStore,type KernelTransaction,type ModelDirectoryQuery,type ModelDirectory,type ModelCheck,type ModelRecord,type RecognitionAdoptionExecutor,type ActiveModelOverview,type ModelDefinition,type ObjectRecord} from './contracts.ts';
 import {identifier,revision,validateModel} from './validation.ts';
 import {PATH_LIMITS,findObjectPaths} from './path-query.ts';
 import {Neo4jKernelStore} from './neo4j/store.ts';
@@ -12,6 +12,7 @@ import {PlatformAuthority,type AuthorizationLease} from './platform-authority.ts
 import type {ReleaseDataGuard} from './release-data-guard.ts';
 import {publicModelWriteRejection} from './public-model-guard.ts';
 import {isCanonicalTypeModel,readPublishBase,withPublishBase,type PublishBase} from './publish-baseline.ts';
+import {typePublishDataConflict,type TypePublishDataConflict} from './type-publish-guard.ts';
 
 type BrowseTransaction=KernelTransaction&Required<Pick<KernelTransaction,'getDataRevision'|'listPublishedModels'|'listEntityIds'>>;
 type InitializableStore=KernelStore&{initialize():Promise<void>};
@@ -76,6 +77,8 @@ export class PlatformKernelService {
    const current=await store.transaction(lease.workspaceId,false,tx=>tx.getModel({modelId,version}));
    if(!current)throw new DomainError('语义内核中没有该模型版本，请先同步。',503,'KERNEL_NOT_READY');
    if(current.status==='published')return {published:true as const,already:true,modelId,version,revision:current.revision,digest:current.digest};
+   const dataConflict=await this.verifyTypePublishData(lease,store,current.definition);
+   if(dataConflict)throw new DomainError(dataConflict.message,409,dataConflict.code);
    const result=await kernel.execute(lease,{workspaceId:lease.workspaceId,operationId:'publish-model:'+modelId+':'+version,expectedRevision:current.revision,kind:'publishModel',payload:{modelId,version}});
    if(result.state==='unknown')throw new DomainError('发布结果未知，请稍后重新读取核对。',503,'APPLICATION_COMMIT_UNKNOWN');
    if(result.state!=='committed')throw new DomainError(result.state==='conflict'?'模型版本已变化，请重新读取。':'发布请求被拒绝。',result.state==='conflict'?409:422,result.code);
@@ -302,6 +305,21 @@ export class PlatformKernelService {
    return record?{active:{modelId:ref.modelId,version:ref.version,digest:ref.digest},definition:record.definition,record}:null;
   });
  }
+ /** Type-first data compatibility preflight; legacy stores without entity scans keep prior behavior. */
+ private async verifyTypePublishData(lease:AuthorizationLease,store:InitializableStore,next:ModelDefinition):Promise<TypePublishDataConflict|null>{
+  if(!isCanonicalTypeModel(next))return null;
+  return store.transaction(lease.workspaceId,false,async tx=>{
+   const ref=await tx.getActiveModel(next.modelId);if(!ref)return null;
+   const active=await tx.getModel({modelId:ref.modelId,version:ref.version});
+   if(!active||active.status!=='published'||active.digest!==ref.digest||!isCanonicalTypeModel(active.definition))return null;
+   if(!tx.listEntityIds)return null;
+   const page=await tx.listEntityIds('objects',{modelId:next.modelId,version:active.definition.version,typeId:next.modelId,allVersions:true,offset:0,limit:5001});
+   if(page.total===0)return null;
+   const ids=page.ids.slice(0,5000);
+   const objects:ObjectRecord[]=tx.getObjects?await tx.getObjects(ids):(await Promise.all(ids.map(id=>tx.getObject(id)))).filter((entry):entry is ObjectRecord=>Boolean(entry));
+   return typePublishDataConflict(active.definition,next,objects,{truncated:page.total>ids.length});
+  });
+ }
  private async rollbackPublication(lease:AuthorizationLease,store:InitializableStore,kernel:OntologyKernelService,before:NonNullable<Awaited<ReturnType<PlatformKernelService['activePublication']>>>,operationId:string):Promise<boolean>{
   try{
    const current=await this.activePublication(lease,store);
@@ -361,9 +379,13 @@ export class PlatformKernelService {
        const active=await readActive();
        if(active){
         const baseline=readPublishBase(prior.definition);
-        if(!baseline)return {state:'rejected' as const,operationId:input.operationId,code:'PUBLISH_BASE_REQUIRED'};
-        if(active.version!==baseline.version||active.revision!==baseline.revision||active.digest!==baseline.digest)return {state:'rejected' as const,operationId:input.operationId,code:'PUBLISH_BASE_CONFLICT'};
+       if(!baseline)return {state:'rejected' as const,operationId:input.operationId,code:'PUBLISH_BASE_REQUIRED'};
+       if(active.version!==baseline.version||active.revision!==baseline.revision||active.digest!==baseline.digest)return {state:'rejected' as const,operationId:input.operationId,code:'PUBLISH_BASE_CONFLICT'};
        }
+      }
+      if(input.kind==='publishModel'&&prior?.status==='draft'){
+       const conflict=await this.verifyTypePublishData(lease,store,prior.definition);
+       if(conflict)return {state:'rejected' as const,operationId:input.operationId,code:conflict.code};
       }
      }
     }
