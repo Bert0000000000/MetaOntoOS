@@ -1,0 +1,157 @@
+{
+  "capturedAt": "2026-12-16T15:21:09.293Z",
+  "baseUrl": "http://127.0.0.1:3103",
+  "workingTreeNote": "HEAD 4606fcb6; local fixed instance rebuilt from the committed working tree after verification; draft 1.2 reopened in Chrome on the clean rebuild and relation row/target B were visible without readback errors",
+  "localOnly": true,
+  "models": {
+    "ot-l02-ui-a-20261216": {
+      "published": {
+        "status": "published",
+        "revision": 4,
+        "digest": "abb4e075c8715e36431d25ffc8ee049d438c68e9a7aaef58779e0e0801f4d180",
+        "relation": {
+          "id": "relations-2742c8b6-bc9f-46d1-b083-015c9a5e91be",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "ot-l02-ui-a-20261216"
+              ],
+              "min": 1,
+              "max": 1
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "ot-l02-ui-b-20261216"
+              ],
+              "min": 0,
+              "max": 9007199254740991
+            }
+          ],
+          "name": "供应农场",
+          "from": "ot-l02-ui-a-20261216",
+          "to": "ot-l02-ui-b-20261216",
+          "cardinality": "1:n",
+          "direction": "forward",
+          "condition": "",
+          "description": "跨类型实测（读回修复）：农场由该关系指向其他类型对象。"
+        },
+        "workingRelation": {
+          "id": "relations-2742c8b6-bc9f-46d1-b083-015c9a5e91be",
+          "name": "供应农场",
+          "key": "suppliesFrom",
+          "description": "跨类型实测（读回修复）：农场由该关系指向其他类型对象。",
+          "from": "ot-l02-ui-a-20261216",
+          "to": "ot-l02-ui-b-20261216",
+          "direction": "forward",
+          "cardinality": "1:n",
+          "condition": ""
+        },
+        "publishBase": {
+          "version": "1.0",
+          "revision": 2,
+          "digest": "6c5b53f11a93ee40c3d07603613effa64158ba5e7cada8d27aa4e980733b8866"
+        }
+      },
+      "newVersionDraft": {
+        "status": "draft",
+        "revision": 1,
+        "digest": "403df3493b9178fe59c744d9a437d79da76563d53d612d211c922ded22eb82d3",
+        "relation": {
+          "id": "relations-2742c8b6-bc9f-46d1-b083-015c9a5e91be",
+          "roles": [
+            {
+              "id": "from",
+              "objectTypeIds": [
+                "ot-l02-ui-a-20261216"
+              ],
+              "min": 1,
+              "max": 1
+            },
+            {
+              "id": "to",
+              "objectTypeIds": [
+                "ot-l02-ui-b-20261216"
+              ],
+              "min": 0,
+              "max": 9007199254740991
+            }
+          ],
+          "name": "供应农场",
+          "from": "ot-l02-ui-a-20261216",
+          "to": "ot-l02-ui-b-20261216",
+          "cardinality": "1:n",
+          "direction": "forward",
+          "condition": "",
+          "description": "跨类型实测（读回修复）：农场由该关系指向其他类型对象。新版本首次保存已确认。"
+        },
+        "workingRelation": {
+          "id": "relations-2742c8b6-bc9f-46d1-b083-015c9a5e91be",
+          "name": "供应农场",
+          "key": "suppliesFrom",
+          "description": "跨类型实测（读回修复）：农场由该关系指向其他类型对象。新版本首次保存已确认。",
+          "from": "ot-l02-ui-a-20261216",
+          "to": "ot-l02-ui-b-20261216",
+          "direction": "forward",
+          "cardinality": "1:n",
+          "condition": ""
+        },
+        "publishBase": {
+          "version": "1.1",
+          "revision": 4,
+          "digest": "abb4e075c8715e36431d25ffc8ee049d438c68e9a7aaef58779e0e0801f4d180"
+        }
+      }
+    },
+    "ot-l02-ui-b-20261216": {
+      "status": "published",
+      "revision": 2,
+      "digest": "ffb58b91eee280c8a8dfde4cedae5327d48a91f11302b5e90a80931dd2f5dc40"
+    }
+  },
+  "checks": {
+    "publishedHttp200": true,
+    "publishedStatus": true,
+    "publishedRevision": 4,
+    "publishedRolesCrossType": true,
+    "publishedRoleBounds": true,
+    "publishedRolesBoundedByTargetType": true,
+    "storedDraftHasTypedRoleContract": true,
+    "firstNewVersionDraftHttp200": true,
+    "newVersionDraftRev1": true,
+    "newVersionDraftBaselineMatchesPublished": true,
+    "newDraftRolesCrossType": true,
+    "newDraftWorkingRelationMirrorsTypedRelation": true,
+    "newDraftDescriptionUpdated": true,
+    "otherTypeIndependent": true
+  },
+  "uiObservations": {
+    "beforeFix": {
+      "savedDraftBanner": "已提交修订的本体版本标识、状态或摘要不一致。",
+      "savedButton": "读回待恢复",
+      "cause": "submitted payload lacked server-owned sections.publishBase and readback compared raw canonical digest"
+    },
+    "publish": {
+      "checks": "校验通过（绑定修订3）",
+      "confirmationTitle": "确认发布本体版本",
+      "result": "本体版本 1.1 · 已发布 · 只读 · 内核修订 4",
+      "notice": "本体版本已发布，成为该对象类型的当前生效版本。"
+    },
+    "firstSaveOfNewVersion": {
+      "activeVersionOpened": "1.1 · 已发布 · 只读",
+      "createdVersion": "1.2",
+      "localDialog": "保存定义草稿",
+      "result": "本体版本 1.2 · 草稿 · 已保存 · 内核修订 1",
+      "notice": "提交已确认并读回修订 1。",
+      "errorAbsent": true
+    }
+  },
+  "contractNote": "sections.source.working is the kernel-normalized working snapshot and omits the client-only roleContract field; lossless role contracts are carried in typed relationTypes/roles and reconstructed by the workbench projection. UI observations additionally confirmed the Edit dialog prefilled endpoint B and description after reopening.",
+  "screenshots": [
+    "screens/19-l02-cross-type-relation-dialog.png",
+    "screens/20-l02-relation-published-readonly.png",
+    "screens/21-l02-first-save-new-version-confirmed.png",
+    "remaining/l02-readback-error-before-fix.png"
+  ]
+}

@@ -4,7 +4,7 @@
 
 - 这次不是再拿线上 9 个类型或单测代替真实使用。我们在本地固定实例 `http://127.0.0.1:3103` 上用真实 Chrome 打开实际页面，并用独立审视 Agent 交叉检查代码、组件和窄屏。
 - **上一轮“核心生命周期可用、条件放行”的结论说得过满。** 创建→编辑→校验→发布的 happy path 是通的，但“版本历史、数据摘要、草稿恢复/丢弃、退役、回滚、并发发布、跨类型关系”等生命周期闭环仍有多处缺失或风险，**全生命周期还不具备生产放行条件**。
-- 初轮先修了 6 处已实证问题（3 处生命周期/数据可见性、3 处 UI 样式与遮挡）；随后在目标续做轮又追加 3 项 P0 防线（F-07~F-09，见 §1.1），并完成三项 P1 可靠性/一致性修复（F-10 见 §1.2；F-11 发布基线见 §1.3；F-12 识别提升重试/标记持久化见 §1.4），修复了窄屏工作台页签/导航的可用性（F-13，见 §1.5），统一了关系端点/影响摘要/草稿入口的业务语言（F-14，见 §1.6），让已保存内核草稿在类型列表可见可直达（F-15，见 §1.7），封堵对象/关系跨类型 ID 静默改写（F-16，见 §1.8），为类型发布加数据兼容前置守卫（F-17，见 §1.9），补齐直发发布端点的基线检查（F-18，见 §1.10），修复本体图谱节点名截断/计数口径（F-19，见 §1.11），并对 U-05 做单对象桌面侧栏收敛（F-20，见 §1.12），补齐直发端点对 `auto-*` 的拒绝（F-21，见 §1.13），放行角色允许的跨类型/跨版本关系实例写入（F-22，见 §1.14），并补齐类型归属冲突的业务提示（F-23，见 §1.15），均只在本地固定实例验证，**没有发布到线上**。
+- 初轮先修了 6 处已实证问题（3 处生命周期/数据可见性、3 处 UI 样式与遮挡）；随后在目标续做轮又追加 3 项 P0 防线（F-07~F-09，见 §1.1），并完成三项 P1 可靠性/一致性修复（F-10 见 §1.2；F-11 发布基线见 §1.3；F-12 识别提升重试/标记持久化见 §1.4），修复了窄屏工作台页签/导航的可用性（F-13，见 §1.5），统一了关系端点/影响摘要/草稿入口的业务语言（F-14，见 §1.6），让已保存内核草稿在类型列表可见可直达（F-15，见 §1.7），封堵对象/关系跨类型 ID 静默改写（F-16，见 §1.8），为类型发布加数据兼容前置守卫（F-17，见 §1.9），补齐直发发布端点的基线检查（F-18，见 §1.10），修复本体图谱节点名截断/计数口径（F-19，见 §1.11），并对 U-05 做单对象桌面侧栏收敛（F-20，见 §1.12），补齐直发端点对 `auto-*` 的拒绝（F-21，见 §1.13），放行角色允许的跨类型/跨版本关系实例写入（F-22，见 §1.14），并补齐类型归属冲突的业务提示（F-23，见 §1.15），均只在本地固定实例验证，**没有发布到线上**。随后完成工作台跨类型关系端点与角色合同无损往返（L-02 工作台切片，提交 `41d09749`，见 §1.17），并在真实页面首次保存新版本时发现、修复了一个前端读回误判——它把服务端写入的 `publishBase` 当成内容被替换（F-24，提交 `4606fcb6`，见 §1.18）。
 - 仍然需要修改的功能按优先级分三组：**P0 数据完整性与发布权威（6 项）**、**P1 生命周期闭环（8 项）**、**UI 剩余问题（5 项）**。详见 §3–§5。
 
 ### 本地实测规模与环境
@@ -173,7 +173,23 @@
 - 本机实测：`GET http://127.0.0.1:3103/` → **200** `text/html`（工作台入口可访问）；`GET http://127.0.0.1:3104/health` → **200** JSON `{"ready":true,"scope":"local-development-workspace"}`；误测的 `/healthz` 返回 404，不是服务故障。
 - 边界：本次只确认本地实例已用新提交重建并可访问；F-22 跨类型/跨版本关系写入由内核单测证明，F-23 文案由组件单测证明，**未**在浏览器里实际制造类型归属冲突或创建跨类型关系实例；未发布生产，也未重跑完整真库/宿主浏览器/CI。
 
-### 本轮测试结果
+### 1.17 续做：工作台跨类型关系端点与角色合同无损往返（L-02 工作台切片，提交 `41d09749`）
+
+- **跨类型关系现在可在工作台创建。** `modeling-fields.ts` 的关系表单端点选项在单类型自身对象之外，加载已发布类型目录中的其他对象类型，标注“（其他类型）”；`OntologyWorkbenchEditor` 把类型目录传入表单。真实页面新建 `跨类型关系实测乙（其他类型）`，保存为“供应农场 / `suppliesFrom` / A → B / 1:n”。
+- **角色合同不再被简化投影覆盖。** `ontology-workbench-projection.ts` 的 `synthesizeWorkbenchModel` 深拷贝 typed `roles` 并保存到客户端编辑用的 `roleContract`；保存前由 `preservedRelationRoles` 在 `from/to/cardinality` 仍一致时校验并恢复完整角色（唯一 id、非空允许类型、整数上下界、可选 `maxRelationsPerObject`），仅在端点被修改或合同非法时回退旧简化规则。`sections.source.working` 是内核归一化后的工作快照，不存这个客户端字段；权威角色合同在 typed `relationTypes[].roles`，重新打开时由投影恢复。
+- **回归**：`node --test frontend/packages/workbench/tests/model-workspace-editor.test.mjs frontend/packages/workbench/tests/ontology-workbench-projection.test.mjs` → **24/24**，含跨类型端点表单/保存、修改端点清除旧合同、富角色投影与合成往返、非法合同忽略；前端全量 **861/861**、workbench typecheck、frontend build 通过。登记 `LIFE-02-WORKBENCH`。
+- **本地真实浏览器与 API**：发布 1.1 后关系定义保留 `roles=[from→A(1..1), to→B(0..9007199254740991)]`、工作关系与 typed 关系同为 A→B；从已发布 1.1 创建 1.2，修改关系业务说明后保存，GET 1.2 revision=1/draft，`publishBase={version:'1.1',revision:4,digest:'abb4e075…'}`，说明为新值且角色仍为跨类型原定义；B 没有被修改。该旅程在首次保存时暴露了下方 F-24，修复后同一构建与干净重建都实测通过。截图：[跨类型关系表单](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/19-l02-cross-type-relation-dialog.png>)、[1.1 发布只读](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/20-l02-relation-published-readonly.png>)、[发布确认](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/20b-l02-publish-confirm-modal.png>)、[新版本首次保存成功](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/21-l02-first-save-new-version-confirmed.png>)、[干净重建后重新打开 1.2](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/22-l02-reopen-saved-new-version.png>)；原始数据 [p1-l02-cross-type-workbench-local-ui.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-l02-cross-type-workbench-local-ui.json>)，14 个检查字段（`publishedRevision=4`，其余 13 个布尔核对全部 true）。
+- **L-02 边界**：这次打通的是关系**定义**的工作台编辑与无损往返；关系**实例**跨类型/跨版本写入的内核切片见 §1.14（`5cea0fa3`），但普通用户能否通过数据页/路径/数据服务在跨类型关系上稳定消费、以及历史库迁移后的实例核对仍未验证，不能标记 L-02 全部关闭。
+
+### 1.18 续做：规范类型新版本首次保存的读回误判（F-24，提交 `4606fcb6`，本地真机验证）
+
+- **现象与证据**：从已发布 1.1 新建 1.2，编辑跨类型关系并点保存后，内核实际已经落盘，页面却报“已提交修订的本体版本标识、状态或摘要不一致。”、保存按钮停留“读回待恢复”、页面冻结在提交已确认但读回待恢复。修复前截图：[remaining/l02-readback-error-before-fix.png](<../../verification/ontology-lifecycle-ui-audit-20261215/remaining/l02-readback-error-before-fix.png>)。
+- **根因**：F-11 后服务端在规范类型下一版本首次保存时自动把 `sections.publishBase={version,revision,digest}` 写入已存定义；`workspace-state.ts` 的 `readCommitted` 仍用**原始提交 payload** 的 `canonicalModelDigest` 与服务端回读 digest 比较，服务端多出的基线元数据于是被误判为“内容被替换”。数据没有丢失，但 UI 将一个已提交成功保存锁成未确认，会诱导重试。
+- **修复**：新增 `acknowledgedSaveDigest(incoming, stored)`。仅当提交是规范单对象类型（唯一对象 id=modelId）且服务端 `publishBase` 是严格闭合形状（非空字符串 version、非负安全整数 revision、64 位小写十六进制 digest）时，才把该三字段复制进提交副本再计算 canonical digest；其余一律按原始提交 digest 核对。`readCommitted` 先确认目标修订存在，再用该 helper 核对；旧/格式错误元数据、任何用户内容变化仍保留 committed pending 并显示摘要错误。
+- **回归**：`model-workspace-state.test.mjs` **22/22**，新增 3 条——首次保存规范类型接受服务端基线并解锁且保留提交内容；用户内容被替换/畸形基线不得借基线豁免；多对象非规范模型不受该豁免影响。前端全量 **861/861**、workbench typecheck、frontend build、`node scripts/quality-gate.mjs` **29/29**、`git diff --check` 全部退出码 0。
+- **修复后实测**：真实 Chrome 编辑关系说明并保存 1.2 → 页面显示“本体版本 1.2 · 草稿 · 已保存 · 内核修订 1”“定义草稿已保存到语义内核，尚未发布。”“提交已确认并读回修订 1。”，无读回待恢复；随后发布 1.1 的确认流程也实测成功（修订 4）。提交后在干净 HEAD `4606fcb6` 执行 `npm run dev:restart`（退出码 0），`npm run dev:status` 的 `currentRevision=runningRevision=4606fcb6d8498e6e2fa5f46592f76ae939399f66`、`platformRunning/apiRunning=true`。干净重建后重新打开已保存草稿 1.2，页面仍显示“已保存 · 内核修订 1”、关系行“供应农场”与新说明、端点仍为跨类型且无读回错误；GET revision=1、digest=`403df349…2eb82d3`、基线仍指向 1.1 修订 4。
+
+### 初轮测试结果（历史基线）
 
 - `npm run typecheck --prefix backend`、`npm run typecheck --prefix integrations/dsh-workbench`、`npm run typecheck --prefix frontend/packages/workbench`：均通过。
 - 内核平台后端测试：`npm run test:ontology-kernel-platform`（backend）**138/138 通过**。
@@ -206,6 +222,8 @@
 > **状态更新（`33ef65ed`，详见 §1.3）**：L-03 已修——规范类型下一版本草稿首次保存持久化 active 基线，公开发布与内核发布事务都检查基线，旧草稿被拒为 `PUBLISH_BASE_CONFLICT`/`PUBLISH_BASE_REQUIRED`，不再静默回退 active。历史草稿需从当前生效版本重建。
 >
 > **状态更新（`a29ff3e9`，详见 §1.1）**：L-04 已加前端唯一对象删除锁定与公开 `saveModel` 的规范类型身份守卫；L-05 已在公开命令路径和前端版本入口封堵 `auto-*`。这不等于 L-04/L-05 全局后端根治——受信内部写路径、历史异常草稿/版本迁移、内部草稿只读 UI 与 L-11 幂等提升仍需继续。
+>
+> **状态更新（`5cea0fa3`、`41d09749`、`4606fcb6`，详见 §1.14、§1.17–§1.18）**：L-02 已完成角色允许的关系实例写入内核切片、工作台跨类型关系端点与角色合同无损往返，并修复新版本首次保存读回误判。**L-02 作为完整产品闭环仍未关闭**：页面/路径/数据服务对跨类型关系实例的消费与历史数据核对尚未实测；L-01 的完整类型键命名空间迁移、L-06 的消费者影响阻断也仍在后续范围。
 
 ---
 
@@ -268,6 +286,7 @@
   - `screens/`：修复后本地实际截图（分页、版本目录、数据摘要、清晰无遮挡的桌面/窄屏布局）。
   - `remaining/`：仍待修的图谱截断/原始 endpoint ID、影响摘要原始错误码/密集版式截图。
   - `agent-evidence/`：独立 UI 审查保存的 DOM 度量 JSON（desktop-all-tabs-summary、mobile-10/11、desktop-pagination、desktop-41 草稿箱）。
+  - `p1-l02-cross-type-workbench-local-ui.json`、`screens/19`–`22` 及 `remaining/l02-readback-error-before-fix.png`：跨类型关系工作台表单、发布只读、1.2 首次保存确认/读回误判对照、干净重建后重开已保存草稿；README 末尾记修复提交与边界。
 - 交付代码：
   - `3ef8f90d` `fix(ontology): make version history and data summary type-scoped`
   - `12c557d9` `fix(workbench): style ontology directory controls and reserve composer space`
@@ -295,3 +314,6 @@
 - 追加提交与证据：`b4eed462` `fix(recognition): make adoption promotion retries idempotent and recoverable`；[p1-recognition-retry-local-ui-smoke.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-recognition-retry-local-ui-smoke.json>)、[screens/08](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/08-recognition-panel-after-retry-fix.png>)。
 - 追加提交与证据：`91f1ffbc` `fix(workbench): unlock editor on definitive HTTP command refusals`；[p1-definite-rejection-local-probe.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-definite-rejection-local-probe.json>)。
 - 追加提交与证据：`a29ff3e9` `fix(ontology): lock sole type object and reserve internal version channel`；[p0-guards-local-api.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p0-guards-local-api.json>)、[p0-delete-lock-local-ui.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p0-delete-lock-local-ui.json>)、[screens/07](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/07-saved-draft-delete-locked.png>)。
+- 追加提交与证据：`41d09749` `feat(workbench): preserve cross-type relation contracts in editor`；工作台跨类型关系定义、角色合同无损往返，回归 `node --test frontend/packages/workbench/tests/model-workspace-editor.test.mjs frontend/packages/workbench/tests/ontology-workbench-projection.test.mjs`（24/24）。
+- 追加提交与证据：`4606fcb6` `fix(workbench): acknowledge server publication baseline on saved draft readback`；修复 F-24 新版本首次保存读回误判，回归 `node --test frontend/packages/workbench/tests/model-workspace-state.test.mjs`（22/22）；[p1-l02-cross-type-workbench-local-ui.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-l02-cross-type-workbench-local-ui.json>)、`screens/19`–`22` 与 `remaining/l02-readback-error-before-fix.png`，README 末尾注明真实页面与干净重建验证边界。
+- 本地探针留存：本轮真实页面验证在**本地固定实例**创建了 `ot-l02-ui-a-20261216`（已发布 active 1.1 + 已保存草稿 1.2）与 `ot-l02-ui-b-20261216`（1.0），与更早的 `ot-p3-baseline-probe-20261215` 一样只存在本地开发库；生产未触碰、未发布。L-02 仅登记内核/工作台定义切片，未标记完整闭环；L-01、L-06 消费者影响及跨类型实例消费验证仍未完成。

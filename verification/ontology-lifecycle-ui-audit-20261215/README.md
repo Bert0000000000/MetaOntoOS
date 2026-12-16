@@ -104,3 +104,12 @@
 
 - `npm run dev:restart` exit 0；dev:status current=running=daddb87a4b0bf52f92b9b326ace7a5ff5b7f0940，platformRunning=true、apiRunning=true。
 - `GET http://127.0.0.1:3103/` 200 text/html；`GET http://127.0.0.1:3104/health` 200 `{"ready":true,"scope":"local-development-workspace"}`。仅入口与健康实测；新关系写入/错误文案未做浏览器实点（由单测覆盖）；未发布生产。
+
+## 工作台跨类型关系与保存读回修复（提交 41d09749、4606fcb6）
+
+- **L-02 工作台切片（41d09749）**：关系定义表单可看到已发布目录的其他对象类型（标“其他类型”），实测起点 `跨类型关系实测甲`、终点 `跨类型关系实测乙（其他类型）`；typed `roles` 经工作台投影的 `roleContract` 无损往返，改端点/基数或畸形合同才回退简化角色。单测 `model-workspace-editor.test.mjs` + `ontology-workbench-projection.test.mjs` 24/24，workbench typecheck 与前端全量 861/861 通过；登记 `LIFE-02-WORKBENCH`。覆盖的是**关系定义**编辑，不把未验证的页面/路径/数据服务跨类型实例消费写成完成。
+- **真实页面发布并首次保存新版本**：本地已有 1.1 发布只读（revision 4）→ 点击新建版本 1.2（revision 1 draft）→ 修改关系说明保存。操作前 1.1 已发布且 `roleContract` 恢复为跨类型角色；1.2 保存后原始 GET 与 UI 复核都确认说明更新、typed roles 仍为 A→B、B 类型独立未被修改，`publishBase` 指向已发布 1.1 revision 4 / digest `abb4e075…`。
+- **F-24 读回误判（4606fcb6）**：上述首次保存实际已写入 1.2 revision 1，但页面显示“已提交修订的本体版本标识、状态或摘要不一致。”和“读回待恢复”。修复前截图 `remaining/l02-readback-error-before-fix.png`。根因是服务端首次保存自动加 `sections.publishBase`，前端却用原始 payload 的 canonical digest 与服务端回读比较；不是数据丢失。新增 `acknowledgedSaveDigest` 仅在规范单对象、基线为严格闭合三字段形状时把服务端基线纳入摘要重算；内容被替换或畸形基线仍拒绝确认。新增 3 条回归，`model-workspace-state.test.mjs` 22/22、前端全量 861/861（`.local/l02-frontend-test-final.log`）、workbench typecheck、frontend build、quality gate 29/29 均退出码 0；登记 `LIFE-08`。
+- **干净重建后复核**：提交后 `npm run dev:restart` 退出码 0；`npm run dev:status` current=running=`4606fcb6d8498e6e2fa5f46592f76ae939399f66`，platformRunning/apiRunning=true。真实 Chrome 从目录“打开草稿 1.2”进入，显示“本体版本 1.2 · 草稿 · 已保存 · 内核修订 1”、新说明和跨类型关系行，无读回错误；GET revision=1、digest `403df349…2eb82d3`、角色边界保留。截图复跑脚本为 `.local/l02-reopen-final.mjs` 与 `.local/capture-l02-evidence.mjs`。
+- **证据与口径**：`p1-l02-cross-type-workbench-local-ui.json` 记录 `publishedRevision=4`、13 项布尔核对全为 true（共 14 个检查字段）与当前 HEAD 重建说明。截图 `screens/19-l02-cross-type-relation-dialog.png`、`screens/20-l02-relation-published-readonly.png`、`screens/20b-l02-publish-confirm-modal.png`、`screens/21-l02-first-save-new-version-confirmed.png`、`screens/22-l02-reopen-saved-new-version.png`；修复前截图见上。注意 `sections.source.working` 是内核归一化快照，不含客户端 `roleContract`；权威角色合同在 typed `relationTypes[].roles`，重新打开时由投影重建。
+- **边界**：只操作本地固定实例。探针类型 `ot-l02-ui-a-20261216`（active 1.1 + 已保存 draft 1.2）与 `ot-l02-ui-b-20261216`（1.0）仅留存于本地，生产未触碰、未发布。L-02 的内核实例写入此前见 `5cea0fa3` 节，此处工作台定义编辑与消费验证分开记账；完整跨类型实例消费、L-01 完整键迁移与 L-06 消费者影响阻断仍待后续。
