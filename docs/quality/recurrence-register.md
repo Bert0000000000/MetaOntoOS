@@ -53,6 +53,10 @@
 
 | KERNEL-01-MIGRATION | P0 数据完整性 | L-01 原子迁移首次本地 apply 复核失败并整体回滚：关系版本节点遗漏 `ownerTypeId` 属性，类型化键与属性不一致 | 迁移重写只给关系容器写 ownerTypeId，回滚也只清容器；关系版本节点仍带旧状态 | 已修复（本地 main，本轮）：apply/rollback 同步 SET/CLEAR `OntoKernelRelationRevision.ownerTypeId`，单测断言关系版本属性；本地重新 dry-run 后 apply 成功更新 10,012 节点，迁移后 0 待迁移/0 问题，证据 l01-type-key-migration-local.json | `node backend/node_modules/tsx/dist/cli.mjs --test backend/tests/ontology-kernel-type-key-migration.test.ts` | Lead | 已修复待生产验证 | 2026-12-17 |
 
+| LIFE-06-MAPPING-GUARD | P0 发布权威 | 有已检查但未应用的 `ready` 映射运行固定引用旧 active 模型快照，此时发布/激活新版本会让运行应用时遇到摘要或版本不匹配；上一轮发布消费者守卫只查已发布应用 | 映射运行以检查时的 active `modelId/version/digest` 固定待写目标，守卫未把这类即将失效的运行纳入发布前判断；核对和提交之间也需要与映射应用互斥 | 已修复（本地 main，本轮）：`PublishConsumerGuard` 新增 `readyMappingRuns` 核对，旧 active 与待应用运行固定引用精确相等时返回 `PUBLISH_MAPPING_RUN_IN_USE`，无旧 active/其他模型/已提交运行放行；与 `appPublish`、映射检查/应用共用工作区资产锁；真实 CSV 映射 8/8（ready→发布被拒且候选仍 draft/active 不变→应用 committed→重试发布成功），证据 l06-mapping-consumer-guard-local-e2e.json；数据服务按不可变版本固定不阻断，其余消费者另评 | `node backend/node_modules/tsx/dist/cli.mjs --tsconfig backend/tsconfig.json --test --test-concurrency=1 backend/tests/publish-consumer-guard.test.ts backend/tests/publish-consumer-probe.test.ts backend/tests/ontology-kernel-publish-consumer.test.ts backend/tests/data-mapping-service.test.ts` | Lead | 已修复待生产验证 | 2026-12-17 |
+
+| LIFE-06-MAPPING-REF | P0 发布权威 | 映射运行守卫单测通过，但真实 PostgreSQL 探针返回的 ready 运行仍绕过阻断，新版本可被发布 | 守卫误把运行载荷的固定引用 `{modelId,version,digest}` 当完整 `ModelDefinition` 重算摘要，真实探针只返回轻量固定引用，导致比较永远不相等；fake 与测试沿用了错误的完整定义形状 | 已修复（本地 main，本轮）：`ReadyMappingRun.model` 改为 `PinnedMappingRef`，核对运行已有 `version/digest` 与发布前 active 的版本和 `canonicalDigest`；损坏引用失败关闭为 `PUBLISH_CONSUMER_CHECK_UNAVAILABLE`；探针/fake 回归轻量引用并新增损坏引用用例，真实守卫复验通过 | `node backend/node_modules/tsx/dist/cli.mjs --tsconfig backend/tsconfig.json --test --test-concurrency=1 backend/tests/publish-consumer-guard.test.ts backend/tests/publish-consumer-probe.test.ts backend/tests/ontology-kernel-publish-consumer.test.ts backend/tests/data-mapping-service.test.ts` | Lead | 已修复待生产验证 | 2026-12-17 |
+
 ## 每轮验收必须复跑的回归集
 
 ```bash

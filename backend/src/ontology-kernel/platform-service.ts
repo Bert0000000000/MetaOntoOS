@@ -116,19 +116,19 @@ export class PlatformKernelService {
        if(fresh?.status==='draft'&&fresh.revision===current.revision){
        const previous=await store.transaction(lease.workspaceId,false,tx=>validActivePublication(tx,modelId));
        const verdict=await this.consumerVerdict(lease,store,previous?.definition??null,fresh.definition);
-       if(verdict)throw new DomainError(verdict.message,verdict.code==='PUBLISH_APPLICATION_IN_USE'?409:503,verdict.code);
+        if(verdict)throw new DomainError(verdict.message,verdict.code==='PUBLISH_APPLICATION_IN_USE'||verdict.code==='PUBLISH_MAPPING_RUN_IN_USE'?409:503,verdict.code);
       }
      }catch(error){
       if(error instanceof DomainError)throw error;
       console.error('PUBLISH_CONSUMER_GUARD_FAILURE',JSON.stringify({operationId:'publish-model:'+modelId+':'+version,error:String((error as Error)?.message??error)}));
-      throw new DomainError('无法核对已发布应用的兼容性，本次发布已拒绝，请稍后重试。',503,'PUBLISH_CONSUMER_CHECK_UNAVAILABLE');
+       throw new DomainError('无法核对已发布应用和待应用映射运行的兼容性，本次发布已拒绝，请稍后重试。',503,'PUBLISH_CONSUMER_CHECK_UNAVAILABLE');
      }
      return await commit();
     });
    }catch(error){
     if(entered)throw error;
     console.error('PUBLISH_CONSUMER_GUARD_UNAVAILABLE',JSON.stringify({operationId:'publish-model:'+modelId+':'+version,error:String((error as Error)?.message??error)}));
-    throw new DomainError('无法核对已发布应用的兼容性，本次发布已拒绝，请稍后重试。',503,'PUBLISH_CONSUMER_CHECK_UNAVAILABLE');
+    throw new DomainError('无法核对已发布应用和待应用映射运行的兼容性，本次发布已拒绝，请稍后重试。',503,'PUBLISH_CONSUMER_CHECK_UNAVAILABLE');
    }
   },'model:publish');
  }
@@ -360,7 +360,7 @@ export class PlatformKernelService {
    return record?{active:{modelId:ref.modelId,version:ref.version,digest:ref.digest},definition:record.definition,record}:null;
   });
  }
-  /** Published-app compatibility preflight, shared by direct publish and kernel commands. */
+  /** Compatibility preflight for active-snapshot consumers, shared by direct publish and kernel commands. */
   private async consumerVerdict(lease:AuthorizationLease,store:InitializableStore,previous:ModelDefinition|null,next:ModelDefinition):Promise<Extract<PublishConsumerVerdict,{ok:false}>|null>{
    if(!this.publishConsumerGuard||!previous)return null;
    const verdict=await this.publishConsumerGuard.verify({

@@ -4,7 +4,7 @@
 
 - 这次不是再拿线上 9 个类型或单测代替真实使用。我们在本地固定实例 `http://127.0.0.1:3103` 上用真实 Chrome 打开实际页面，并用独立审视 Agent 交叉检查代码、组件和窄屏。
 - **上一轮“核心生命周期可用、条件放行”的结论说得过满。** 创建→编辑→校验→发布的 happy path 是通的，但“版本历史、数据摘要、草稿恢复/丢弃、退役、回滚、并发发布、跨类型关系”等生命周期闭环仍有多处缺失或风险，**全生命周期还不具备生产放行条件**。
-- 初轮先修了 6 处已实证问题（3 处生命周期/数据可见性、3 处 UI 样式与遮挡）；随后在目标续做轮又追加 3 项 P0 防线（F-07~F-09，见 §1.1），并完成三项 P1 可靠性/一致性修复（F-10 见 §1.2；F-11 发布基线见 §1.3；F-12 识别提升重试/标记持久化见 §1.4），修复了窄屏工作台页签/导航的可用性（F-13，见 §1.5），统一了关系端点/影响摘要/草稿入口的业务语言（F-14，见 §1.6），让已保存内核草稿在类型列表可见可直达（F-15，见 §1.7），封堵对象/关系跨类型 ID 静默改写（F-16，见 §1.8），为类型发布加数据兼容前置守卫（F-17，见 §1.9），补齐直发发布端点的基线检查（F-18，见 §1.10），修复本体图谱节点名截断/计数口径（F-19，见 §1.11），并对 U-05 做单对象桌面侧栏收敛（F-20，见 §1.12），补齐直发端点对 `auto-*` 的拒绝（F-21，见 §1.13），放行角色允许的跨类型/跨版本关系实例写入（F-22，见 §1.14），并补齐类型归属冲突的业务提示（F-23，见 §1.15），均只在本地固定实例验证，**没有发布到线上**。随后完成工作台跨类型关系端点与角色合同无损往返（L-02 工作台切片，提交 `41d09749`，见 §1.17），并在真实页面首次保存新版本时发现、修复了一个前端读回误判——它把服务端写入的 `publishBase` 当成内容被替换（F-24，提交 `4606fcb6`，见 §1.18）。类型发布前的消费者影响守卫也已接入，并在本地真实应用上验证了破坏性发布被阻断、纯展示变更可通过（L-06 切片，提交 `1606f1ac`、RLS 作用域修复 `d14ee7cc`，见 §1.19）。最后完成对象/关系类型键命名空间与历史迁移的后端切片（L-01 见 §1.20）：实例改按 `(workspace, ownerTypeId, id[, revision])` 存储与读取，补齐来源导入、平台查询、数据服务与类型化详情 API 适配，并在本地固定实例真实迁移 10,012 个 Neo4j 节点后经真实语义 API 按类型读回。随后工作台对象详情/历史、关系详情/参与者与路径预检均携带从已发布目录解析出的类型/所有者作用域（§1.21），本地真实浏览器证明两个类型复用同一对象 ID 可分别读取正确修订，关系及参与者也能按类型读回；**L-01 的本地产品闭环完成**，生产不兼容切换与回滚演练仍未执行。
+- 初轮先修了 6 处已实证问题（3 处生命周期/数据可见性、3 处 UI 样式与遮挡）；随后在目标续做轮又追加 3 项 P0 防线（F-07~F-09，见 §1.1），并完成三项 P1 可靠性/一致性修复（F-10 见 §1.2；F-11 发布基线见 §1.3；F-12 识别提升重试/标记持久化见 §1.4），修复了窄屏工作台页签/导航的可用性（F-13，见 §1.5），统一了关系端点/影响摘要/草稿入口的业务语言（F-14，见 §1.6），让已保存内核草稿在类型列表可见可直达（F-15，见 §1.7），封堵对象/关系跨类型 ID 静默改写（F-16，见 §1.8），为类型发布加数据兼容前置守卫（F-17，见 §1.9），补齐直发发布端点的基线检查（F-18，见 §1.10），修复本体图谱节点名截断/计数口径（F-19，见 §1.11），并对 U-05 做单对象桌面侧栏收敛（F-20，见 §1.12），补齐直发端点对 `auto-*` 的拒绝（F-21，见 §1.13），放行角色允许的跨类型/跨版本关系实例写入（F-22，见 §1.14），并补齐类型归属冲突的业务提示（F-23，见 §1.15），均只在本地固定实例验证，**没有发布到线上**。随后完成工作台跨类型关系端点与角色合同无损往返（L-02 工作台切片，提交 `41d09749`，见 §1.17），并在真实页面首次保存新版本时发现、修复了一个前端读回误判——它把服务端写入的 `publishBase` 当成内容被替换（F-24，提交 `4606fcb6`，见 §1.18）。类型发布前的消费者影响守卫也已接入，并在本地真实应用上验证了破坏性发布被阻断、纯展示变更可通过（L-06 切片，提交 `1606f1ac`、RLS 作用域修复 `d14ee7cc`，见 §1.19）。最后完成对象/关系类型键命名空间与历史迁移的后端切片（L-01 见 §1.20）：实例改按 `(workspace, ownerTypeId, id[, revision])` 存储与读取，补齐来源导入、平台查询、数据服务与类型化详情 API 适配，并在本地固定实例真实迁移 10,012 个 Neo4j 节点后经真实语义 API 按类型读回。随后工作台对象详情/历史、关系详情/参与者与路径预检均携带从已发布目录解析出的类型/所有者作用域（§1.21），本地真实浏览器证明两个类型复用同一对象 ID 可分别读取正确修订，关系及参与者也能按类型读回。最后把待应用的映射运行也纳入发布前消费者守卫，并在本地真实 CSV 映射上验证：存在 ready 运行时发布被拒，应用完成后才放行（§1.22）。**L-01 的本地产品闭环完成**；L-06 已覆盖活跃发布应用与待应用映射运行，生产不兼容切换、回滚演练与其他固定版本消费者仍按边界保留，**没有发布到线上**。
 - 仍然需要修改的功能按优先级分三组：**P0 数据完整性与发布权威（6 项）**、**P1 生命周期闭环（8 项）**、**UI 剩余问题（5 项）**。详见 §3–§5。
 
 ### 本地实测规模与环境
@@ -216,6 +216,13 @@
 - **回归与验证**：定向前端测试 `semantic-read-scope` / `semantic-http` / `semantic-components` / `ontology-workbench-projection` **53/53 通过**（退出码 0），覆盖类型作用域查询串、严格参数/回包校验、目录保守解析、选择与参与者作用域；前端全量 **880/880 通过**（退出码 0），前端 typecheck 与生产构建退出码 0。后端平台目录新增显式 `from` 用例，8 个定向后端测试文件 **67/67 通过**（退出码 0），backend 与宿主 typecheck 退出码 0；`git diff --check` 退出码 0，合并质量门禁 **29/29 通过**（退出码 0）。真实页面仅验证本地已发布目录、当前与所选历史修订；未验证多类型角色参与者自动消歧（按设计不猜）、生产切换与旧构建回滚。
 - **边界**：本轮测试只在本地固定实例，本地探针类型 `ot-l01-ui-a-20261217`、`ot-l01-ui-b-20261217` 与同 ID 对象保留在本地开发库；生产未触碰、未迁移、未发布。L-01 这里是后端键迁移 + 前端类型化读取的本地闭环，生产不兼容切换需另按停写/备份/切换/回读/回滚剧本验收。
 
+### 1.22 续做：发布前阻断存在待应用映射运行的模型（L-06 映射消费者切片，提交待落库）
+
+- **问题与范围**：上一节的应用守卫只核对已发布应用；已经通过检查、尚未应用的映射运行（`ready`）把目标类型固定到检查时的 active `modelId/version/digest`，应用时要求该模型仍为 active 且定义摘要一致。若此时发布/激活离开该快照，运行会失败或数据写不进去。本次在 `PublishConsumerGuard` 中增加 `readyMappingRuns` 核对：发布有旧 active 的模型时，查询同工作区的 ready 运行，若其固定引用的 `modelId/version/digest` 精确等于发布前 active，则拒绝并返回 `PUBLISH_MAPPING_RUN_IN_USE`；无旧 active 的首次发布、其他模型的运行、以及已经应用（`committed`）或不再 ready 的运行不阻断。该判断保守地覆盖所有会让 pending 运行失效的发布/激活，不尝试猜测候选是否“仍兼容”；数据服务固定不可变版本，不受 active 切换影响，仍不在此处阻断。
+- **真实载荷缺陷与修复**：首版单测把 `ReadyMappingRun.model` 当作完整 `ModelDefinition` 调用 `canonicalDigest`，但真实 PostgreSQL 探针只从运行计划里返回轻量固定引用 `{modelId, version, digest}`（完整摘要已在检查时算好），两者永不相等，导致真实 ready 运行没有阻断发布。现在守卫以 `PinnedMappingRef` 读取并校验运行自带的 `version/digest`，仅与发布前 active 定义的 `version + canonicalDigest` 比较；引用缺字段/形状损坏时失败关闭为 `PUBLISH_CONSUMER_CHECK_UNAVAILABLE`。探针 SQL 与 fake 均回归为轻量引用，新增损坏引用回归，防止再次把运行载荷当完整定义。该检查与 `appPublish`、映射检查/应用共用工作区资产的测查锁（发布持排他锁覆盖核对→提交），避免核对后插入新的 ready 运行。
+- **本地真实浏览器/API 复验**：重启本地固定实例加载新构建后，在真实登录会话中创建仅用于本地验收的独立模型 `ot-l06-mapguard-mxqk91bk`（不切走 `local-ontology` 的 active），通过公开内核命令与真实宿主映射 API 完成 **8/8 项检查**：真实 CSV 的 4 个字段检查得到 `ready` 映射运行 `eba97219-e845-4095-bd50-0d75fdb22efc`（100/100 行有效）→ 保存展示文案变化的 `1.1` 草稿后发布 → HTTP 200 / `state: rejected` / `PUBLISH_MAPPING_RUN_IN_USE`，`1.1` 仍为 draft revision 1、active 仍是 `1.0`、ready 运行仍保留 → 应用该运行得到 `state: committed`、运行转 `committed` → 用新操作号重试发布 `1.1` 成功 `committed`，`1.1` 为 published、active 已切到 `1.1`，该探针模型不再有 ready 运行。证据：[l06-mapping-consumer-guard-local-e2e.json](<../../verification/ontology-lifecycle-ui-audit-20261215/l06-mapping-consumer-guard-local-e2e.json>)。小插曲：首次验收脚本先建 ready 运行再保存草稿，保存的图写入使运行乐观 `graphRevision` 过期，应用返回 `REVISION_CONFLICT`；调整为“先保存草稿、再冻结映射检查、再应用”后通过，这是正常的数据写入版本约束，不是守卫绕过，也说明校验到应用之间不应有新的图写入。
+- **回归与边界**：修复后定向后端回归 `publish-consumer-guard` / `publish-consumer-probe` / `ontology-kernel-publish-consumer` / `data-mapping-service` **38/38 通过**（`node backend/node_modules/tsx/dist/cli.mjs --tsconfig backend/tsconfig.json --test --test-concurrency=1 backend/tests/publish-consumer-guard.test.ts backend/tests/publish-consumer-probe.test.ts backend/tests/ontology-kernel-publish-consumer.test.ts backend/tests/data-mapping-service.test.ts`），backend typecheck 退出码 0。完整门禁结果见 §8 本轮交付记录。本轮只在本地固定实例执行，**未触碰生产**；本地探针留下 `ot-l06-mapguard-mxqk91bk`（1.1 published/active、1.0 发布历史、100 条 `mapped-order` 验收对象）以及前一次在 ready 后保存草稿导致应用冲突的 `ot-l06-mapguard-mxqk7bvd`（1.0 active、1.1 draft、一条 conflict 运行），均仅在本地开发库。此前为 `local-ontology` 创建的 ready 运行 `dc32fc36-f510-428e-b251-0e011c9e2f03` 保留为待处理本地数据，未应用。边界：守卫只覆盖“待应用的 ready 映射运行”和活跃发布应用；数据服务以不可变版本固定，不因新版本发布失效；其他消费者/长期运行作业、跨工作区模型与生产并发压测尚未验证，因此不把 L-06 写成全部消费者已闭环。
+
 ### 初轮测试结果（历史基线）
 
 - `npm run typecheck --prefix backend`、`npm run typecheck --prefix integrations/dsh-workbench`、`npm run typecheck --prefix frontend/packages/workbench`：均通过。
@@ -257,6 +264,8 @@
 > **状态更新（L-01 后端切片，详见 §1.20）**：对象/关系实例键已升级为带类型/所有者的命名空间，历史 Neo4j 数据已在本地固定实例原子迁移并核对，平台语义 API 可按类型读回，宿主详情白名单已放行对应参数。旧键构建不兼容、无在线双写；生产流量切换及工作台同 ID 详情消歧仍未完成，**L-01 的存储/迁移/API 后端切片完成，完整产品闭环未宣称关闭**。
 >
 > **状态更新（L-01 工作台切片，详见 §1.21）**：对象详情/历史/路径预检、关系详情/参与者均从已发布目录解析并携带类型/所有者作用域，目录显式所有者可透传；本地真实页面已证明同对象 ID 跨类型分读、同 ID 历史修订属于所选类型、关系与参与者按类型读回。**L-01 本地后端与工作台闭环完成**；生产不兼容键切换与回滚演练仍未执行，未发布生产。
+>
+> **状态更新（L-06 映射消费者切片，详见 §1.22）**：发布/激活会离开旧 active 时，若存在仍为 `ready`、固定引用该旧版本的映射运行，则发布前阻断并返回 `PUBLISH_MAPPING_RUN_IN_USE`；排除真实探针轻量引用误当完整模型比对的缺陷后，本地真实 CSV 映射验证 ready 时阻断、应用后再发布成功。**L-06 已覆盖已发布活跃应用与待应用映射运行**；数据服务固定不可变版本，不因新版本发布失效，其他消费者与生产并发仍保留边界，未发布生产。
 
 ---
 
@@ -303,7 +312,7 @@
 
 ## 6. 建议的下阶段顺序（先功能、后版式）
 
-1. **P0 数据与发布安全（先阻断不可逆损坏）**：L-01 的后端类型键命名空间/历史迁移与工作台按类型读取已在本地完成闭环，后续补生产停写切换与回滚剧本；L-04 单类型后端不变量与删除锁定；L-05 保留 `auto-*` 前缀/内部草稿提升隔离；L-03 发布基线 CAS；L-06 消费者守卫已覆盖活跃应用，仍需扩展映射运行等消费者。
+1. **P0 数据与发布安全（先阻断不可逆损坏）**：L-01 的后端类型键命名空间/历史迁移与工作台按类型读取已在本地完成闭环，后续补生产停写切换与回滚剧本；L-04 单类型后端不变量与删除锁定；L-05 保留 `auto-*` 前缀/内部草稿提升隔离；L-03 发布基线 CAS；L-06 消费者守卫已覆盖活跃应用与待应用映射运行，其余固定版本/长期运行消费者仍需按范围评估。
 2. **P0 关系闭环**：L-02 跨类型关系编辑、实例校验、完整角色/关系属性投影与版本跨读。
 3. **P1 生命周期闭环**：L-07 草稿可见/丢弃；L-08 退役/弃用；L-09 回滚/审计；L-10 版本对比入口；L-11 识别提升持久幂等；L-12 HTTP 已知 4xx 不进入 unknown 死锁；L-13 跨版本读取口径；L-14 关闭旧 snapshot/workspace fallback。
 4. **UI**：U-01 移动端导航与 9 个页签重排（最影响窄屏可用性）；U-04 草稿术语和入口统一；U-02 图谱标签/端点名；U-03 影响摘要分层展示；U-05 桌面三栏信息架构与组件统一。本轮已修的 F-04~F-06 可先保留，不建议用更多 CSS 局部补丁掩盖结构性拥挤。
@@ -328,7 +337,7 @@
 ## 8. 边界声明
 
 - 以上“已修”结论只来自本地固定实例真实浏览器 + 本地测试，**尚未发布生产**；线上版本仍是 `c1c616da`（发布补丁前需按正常发布流程与生产浏览器复核再确认）。
-- L-01~L-14 多数先由独立代码审查与纯函数/内存内核验证得出；此后 L-01 类型键迁移与工作台读取、L-02 工作台跨类型关系、L-06 活跃应用守卫已补本地真库/真实页面验证（见 §1.17–§1.21），其余项目仍按各自章节的边界理解，不应把本地验证写成“线上已发生事故”或“生产已放行”。
+- L-01~L-14 多数先由独立代码审查与纯函数/内存内核验证得出；此后 L-01 类型键迁移与工作台读取、L-02 工作台跨类型关系、L-06 活跃应用与待应用映射运行守卫已补本地真库/真实页面验证（见 §1.17–§1.22），其余项目仍按各自章节的边界理解，不应把本地验证写成“线上已发生事故”或“生产已放行”。
 - UI 问题 U-01~U-05 来自真实页面与独立 UI 审查；F-06 采用的预留视角机制依赖宿主 CSS 变量 `--metaontoos-composer-clearance`，升级官方 DSH 后需要回归该变量仍存在且语义一致。
 - 本地固定实例当前仍运行在 `http://127.0.0.1:3103`（Docker Desktop 于本次复验启动）；本轮仅改代码、文档与验证证据，未修改生产数据。P0 探针均为应被拒绝的公开命令，已核对类型修订/digest 未变、探针自动版本不存在。发布基线 E2E 探针在**本地**创建了一次性类型 `ot-p3-baseline-probe-20261215`（active 1.2 + 草稿 1.1 留存；生产无此数据）。
 - 追加提交：`33ef65ed` `fix(ontology): protect publication with persisted draft baseline`；[p1-publish-baseline-local-api.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-publish-baseline-local-api.json>)。
@@ -353,3 +362,5 @@
 - 追加提交与证据：`1606f1ac` `fix(ontology): guard publication against breaking live applications`、`d14ee7cc` `fix(application): scope publication consumer probe with operator RLS`；修复并实拍本地活跃应用守卫，回归定向 **23/23**；证据 [l06-publish-consumer-guard-local-e2e.json](<../../verification/ontology-lifecycle-ui-audit-20261215/l06-publish-consumer-guard-local-e2e.json>)。本地验证同时改写了本地工作区的 `local-ontology`（保留 2.0 active、2.1 历史已发布、2.2 被拒草稿、2.3 兼容已发布）和本地应用的绑定/修订，仅为本地开发数据，不代表生产状态；L-06 仅关闭活跃应用这一切片，不代表完整消费者守卫已闭环。
 - L-01 证据：[l01-type-key-migration-local.json](<../../verification/ontology-lifecycle-ui-audit-20261215/l01-type-key-migration-local.json>)、[l01-type-key-runtime-check.json](<../../verification/ontology-lifecycle-ui-audit-20261215/l01-type-key-runtime-check.json>)、[l01-workbench-same-id-local-ui.json](<../../verification/ontology-lifecycle-ui-audit-20261215/l01-workbench-same-id-local-ui.json>)、[l01-workbench-relation-scope-local-ui.json](<../../verification/ontology-lifecycle-ui-audit-20261215/l01-workbench-relation-scope-local-ui.json>)；迁移工具 `npm run migrate:ontology:type-keys --prefix backend -- --dry-run --api-config=<config> --report=<report>`，apply/rollback 需显式备份参数；本地迁移 10,012 个节点，语义 API 按类型读回 200、错误类型/所有者 404；真实工作台同 ID 分读与关系/参与者类型化读取见 §1.21。生产停写切换与回滚演练未验证。
 - L-01 本地开发库留存：已完成不兼容类型键迁移；仍运行在本地固定实例，迁移备份仅保存在被忽略的本地目录。生产库未读取、未迁移、未发布；本机未验证在线切换、旧写者并发或回滚演练。
+- L-06 映射消费者切片证据：[l06-mapping-consumer-guard-local-e2e.json](<../../verification/ontology-lifecycle-ui-audit-20261215/l06-mapping-consumer-guard-local-e2e.json>)；修复非法载荷误当完整模型比对及新增就绪运行守卫，真实本地 CSV 映射 8/8 项通过。本地探针 `ot-l06-mapguard-mxqk91bk`（1.1 active/published 与 100 条验收对象）、`ot-l06-mapguard-mxqk7bvd`（1.0 active、1.1 draft、一次正常版本冲突运行）与为 `local-ontology` 保留的待应用运行仅存在于本地开发库；未发布生产。数据服务固定不可变版本不阻断，其他消费者仍未纳入此切片。
+- L-06 映射消费者切片最终本地门禁：`npm run typecheck --prefix backend` 退出码 0；定向后端回归 **38/38**（命令见 §1.22）；`npm test --prefix frontend` **871/871** 通过；`npm run build --prefix frontend` 退出码 0；`npm run typecheck --prefix integrations/dsh-workbench` 退出码 0；`node scripts/quality-gate.mjs` **29/29** 通过。未运行生产发布，真实一次性库 CI 与生产并发验证仍未执行。

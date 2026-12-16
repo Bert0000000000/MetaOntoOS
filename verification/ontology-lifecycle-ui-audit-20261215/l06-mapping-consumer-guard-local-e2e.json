@@ -1,0 +1,406 @@
+{
+  "startedAt": "2026-12-16T20:06:02.926Z",
+  "modelId": "ot-l06-mapguard-mxqk91bk",
+  "typeId": "mapped-order",
+  "baseVersion": "1.0",
+  "candidateVersion": "1.1",
+  "checks": {
+    "create-and-publish-independent-probe-model-1.0": {
+      "ok": true,
+      "detail": {
+        "save10": {
+          "httpStatus": 200,
+          "state": "committed",
+          "code": null,
+          "message": null,
+          "operationId": "ot-l06-mapguard-mxqk91bk-save-10",
+          "receipt": {
+            "kind": "saveModel",
+            "entityId": "ot-l06-mapguard-mxqk91bk",
+            "revision": 1
+          }
+        },
+        "model10Before": {
+          "status": "draft",
+          "revision": 1,
+          "digest": "7534adff192631bb840c1b4f104c1febcdb16d3cc4b541cf882da44c7501b56a"
+        },
+        "publish10": {
+          "httpStatus": 200,
+          "state": "committed",
+          "code": null,
+          "message": null,
+          "operationId": "ot-l06-mapguard-mxqk91bk-publish-10",
+          "receipt": {
+            "kind": "publishModel",
+            "entityId": "ot-l06-mapguard-mxqk91bk",
+            "revision": 2
+          }
+        },
+        "model10After": {
+          "status": "published",
+          "revision": 2,
+          "digest": "7534adff192631bb840c1b4f104c1febcdb16d3cc4b541cf882da44c7501b56a"
+        },
+        "save11": {
+          "httpStatus": 200,
+          "state": "committed",
+          "code": null,
+          "message": null,
+          "operationId": "ot-l06-mapguard-mxqk91bk-save-11",
+          "receipt": {
+            "kind": "saveModel",
+            "entityId": "ot-l06-mapguard-mxqk91bk",
+            "revision": 1
+          }
+        },
+        "candidate11Before": {
+          "status": "draft",
+          "revision": 1,
+          "digest": "4d715ebc3e359dddda21fd25499314e35182283a1d1041f19f9f3fad3a841743"
+        },
+        "publish11WhileReady": {
+          "httpStatus": 200,
+          "state": "rejected",
+          "code": "PUBLISH_MAPPING_RUN_IN_USE",
+          "message": null,
+          "operationId": "ot-l06-mapguard-mxqk91bk-publish-11-blocked",
+          "receipt": null
+        },
+        "candidate11AfterBlock": {
+          "status": "draft",
+          "revision": 1,
+          "digest": "4d715ebc3e359dddda21fd25499314e35182283a1d1041f19f9f3fad3a841743"
+        },
+        "publish11AfterApply": {
+          "httpStatus": 200,
+          "state": "committed",
+          "code": null,
+          "message": null,
+          "operationId": "ot-l06-mapguard-mxqk91bk-publish-11-after-apply",
+          "receipt": {
+            "kind": "publishModel",
+            "entityId": "ot-l06-mapguard-mxqk91bk",
+            "revision": 2
+          }
+        },
+        "candidate11AfterApply": {
+          "status": "published",
+          "revision": 2,
+          "digest": "4d715ebc3e359dddda21fd25499314e35182283a1d1041f19f9f3fad3a841743"
+        }
+      }
+    },
+    "real-mapping-context-exposes-probe-target": {
+      "ok": true,
+      "detail": {
+        "httpStatus": 200,
+        "canManage": true,
+        "targetCount": 340,
+        "sourceCount": 51
+      }
+    },
+    "real-ready-mapping-run-created-from-csv": {
+      "ok": true,
+      "detail": {
+        "httpStatus": 200,
+        "runId": "eba97219-e845-4095-bd50-0d75fdb22efc",
+        "status": "ready",
+        "revision": 0,
+        "model": {
+          "digest": "7534adff192631bb840c1b4f104c1febcdb16d3cc4b541cf882da44c7501b56a",
+          "modelId": "ot-l06-mapguard-mxqk91bk",
+          "version": "1.0"
+        },
+        "typeId": "mapped-order",
+        "fields": 4,
+        "summary": {
+          "totalRows": 100,
+          "validRows": 100,
+          "issueCount": 0,
+          "createCount": 100,
+          "updateCount": 0
+        },
+        "issues": [],
+        "code": null,
+        "message": null
+      }
+    },
+    "publish-1.1-rejected-with-mapping-consumer-code": {
+      "ok": true,
+      "detail": {
+        "httpStatus": 200,
+        "state": "rejected",
+        "code": "PUBLISH_MAPPING_RUN_IN_USE",
+        "message": null,
+        "operationId": "ot-l06-mapguard-mxqk91bk-publish-11-blocked",
+        "receipt": null
+      }
+    },
+    "rejection-keeps-draft-base-active-and-run-ready": {
+      "ok": true,
+      "detail": {
+        "candidate": {
+          "status": "draft",
+          "revision": 1,
+          "digest": "4d715ebc3e359dddda21fd25499314e35182283a1d1041f19f9f3fad3a841743"
+        },
+        "active": {
+          "modelVersion": "1.0",
+          "status": null,
+          "revision": 2
+        },
+        "run": {
+          "httpStatus": 200,
+          "runId": "eba97219-e845-4095-bd50-0d75fdb22efc",
+          "status": "ready",
+          "revision": 0,
+          "model": {
+            "digest": "7534adff192631bb840c1b4f104c1febcdb16d3cc4b541cf882da44c7501b56a",
+            "modelId": "ot-l06-mapguard-mxqk91bk",
+            "version": "1.0"
+          }
+        }
+      }
+    },
+    "apply-real-ready-mapping-run-committed": {
+      "ok": true,
+      "detail": {
+        "response": {
+          "httpStatus": 200,
+          "state": "committed",
+          "status": null,
+          "code": null,
+          "message": null,
+          "keys": [
+            "state",
+            "operationId",
+            "receipt"
+          ]
+        },
+        "run": {
+          "httpStatus": 200,
+          "runId": "eba97219-e845-4095-bd50-0d75fdb22efc",
+          "status": "committed",
+          "revision": 1
+        }
+      }
+    },
+    "publish-1.1-succeeds-after-consuming-run": {
+      "ok": true,
+      "detail": {
+        "command": {
+          "httpStatus": 200,
+          "state": "committed",
+          "code": null,
+          "message": null,
+          "operationId": "ot-l06-mapguard-mxqk91bk-publish-11-after-apply",
+          "receipt": {
+            "kind": "publishModel",
+            "entityId": "ot-l06-mapguard-mxqk91bk",
+            "revision": 2
+          }
+        },
+        "model": {
+          "status": "published",
+          "revision": 2,
+          "digest": "4d715ebc3e359dddda21fd25499314e35182283a1d1041f19f9f3fad3a841743"
+        },
+        "active": {
+          "modelVersion": "1.1",
+          "status": null,
+          "revision": 2
+        }
+      }
+    },
+    "no-ready-runs-remain-for-probe-model": {
+      "ok": true,
+      "detail": []
+    }
+  },
+  "result": {
+    "kernel": {
+      "save10": {
+        "httpStatus": 200,
+        "state": "committed",
+        "code": null,
+        "message": null,
+        "operationId": "ot-l06-mapguard-mxqk91bk-save-10",
+        "receipt": {
+          "kind": "saveModel",
+          "entityId": "ot-l06-mapguard-mxqk91bk",
+          "revision": 1
+        }
+      },
+      "model10Before": {
+        "status": "draft",
+        "revision": 1,
+        "digest": "7534adff192631bb840c1b4f104c1febcdb16d3cc4b541cf882da44c7501b56a"
+      },
+      "publish10": {
+        "httpStatus": 200,
+        "state": "committed",
+        "code": null,
+        "message": null,
+        "operationId": "ot-l06-mapguard-mxqk91bk-publish-10",
+        "receipt": {
+          "kind": "publishModel",
+          "entityId": "ot-l06-mapguard-mxqk91bk",
+          "revision": 2
+        }
+      },
+      "model10After": {
+        "status": "published",
+        "revision": 2,
+        "digest": "7534adff192631bb840c1b4f104c1febcdb16d3cc4b541cf882da44c7501b56a"
+      },
+      "save11": {
+        "httpStatus": 200,
+        "state": "committed",
+        "code": null,
+        "message": null,
+        "operationId": "ot-l06-mapguard-mxqk91bk-save-11",
+        "receipt": {
+          "kind": "saveModel",
+          "entityId": "ot-l06-mapguard-mxqk91bk",
+          "revision": 1
+        }
+      },
+      "candidate11Before": {
+        "status": "draft",
+        "revision": 1,
+        "digest": "4d715ebc3e359dddda21fd25499314e35182283a1d1041f19f9f3fad3a841743"
+      },
+      "publish11WhileReady": {
+        "httpStatus": 200,
+        "state": "rejected",
+        "code": "PUBLISH_MAPPING_RUN_IN_USE",
+        "message": null,
+        "operationId": "ot-l06-mapguard-mxqk91bk-publish-11-blocked",
+        "receipt": null
+      },
+      "candidate11AfterBlock": {
+        "status": "draft",
+        "revision": 1,
+        "digest": "4d715ebc3e359dddda21fd25499314e35182283a1d1041f19f9f3fad3a841743"
+      },
+      "publish11AfterApply": {
+        "httpStatus": 200,
+        "state": "committed",
+        "code": null,
+        "message": null,
+        "operationId": "ot-l06-mapguard-mxqk91bk-publish-11-after-apply",
+        "receipt": {
+          "kind": "publishModel",
+          "entityId": "ot-l06-mapguard-mxqk91bk",
+          "revision": 2
+        }
+      },
+      "candidate11AfterApply": {
+        "status": "published",
+        "revision": 2,
+        "digest": "4d715ebc3e359dddda21fd25499314e35182283a1d1041f19f9f3fad3a841743"
+      }
+    },
+    "mapping": {
+      "context": {
+        "httpStatus": 200,
+        "canManage": true,
+        "targetCount": 340,
+        "sourceCount": 51
+      },
+      "target": {
+        "model": {
+          "modelId": "ot-l06-mapguard-mxqk91bk",
+          "version": "1.0",
+          "digest": "7534adff192631bb840c1b4f104c1febcdb16d3cc4b541cf882da44c7501b56a"
+        },
+        "typeId": "mapped-order",
+        "propertyIds": [
+          "id",
+          "amount",
+          "payment",
+          "review"
+        ]
+      },
+      "checks": {
+        "httpStatus": 200,
+        "runId": "eba97219-e845-4095-bd50-0d75fdb22efc",
+        "status": "ready",
+        "revision": 0,
+        "model": {
+          "digest": "7534adff192631bb840c1b4f104c1febcdb16d3cc4b541cf882da44c7501b56a",
+          "modelId": "ot-l06-mapguard-mxqk91bk",
+          "version": "1.0"
+        },
+        "typeId": "mapped-order",
+        "fields": 4,
+        "summary": {
+          "totalRows": 100,
+          "validRows": 100,
+          "issueCount": 0,
+          "createCount": 100,
+          "updateCount": 0
+        },
+        "issues": [],
+        "code": null,
+        "message": null
+      },
+      "runAfterBlock": {
+        "httpStatus": 200,
+        "runId": "eba97219-e845-4095-bd50-0d75fdb22efc",
+        "status": "ready",
+        "revision": 0,
+        "model": {
+          "digest": "7534adff192631bb840c1b4f104c1febcdb16d3cc4b541cf882da44c7501b56a",
+          "modelId": "ot-l06-mapguard-mxqk91bk",
+          "version": "1.0"
+        }
+      },
+      "readyRunsForModel": []
+    },
+    "active": {
+      "afterBase": {
+        "modelVersion": "1.0",
+        "status": null,
+        "revision": 2
+      },
+      "afterBlock": {
+        "modelVersion": "1.0",
+        "status": null,
+        "revision": 2
+      },
+      "final": {
+        "modelVersion": "1.1",
+        "status": null,
+        "revision": 2
+      }
+    },
+    "afterApply": {
+      "response": {
+        "httpStatus": 200,
+        "state": "committed",
+        "status": null,
+        "code": null,
+        "message": null,
+        "keys": [
+          "state",
+          "operationId",
+          "receipt"
+        ]
+      },
+      "run": {
+        "httpStatus": 200,
+        "runId": "eba97219-e845-4095-bd50-0d75fdb22efc",
+        "status": "committed",
+        "revision": 1
+      }
+    },
+    "input": {
+      "modelId": "ot-l06-mapguard-mxqk91bk",
+      "typeId": "mapped-order"
+    }
+  },
+  "error": null,
+  "endedAt": "2026-12-16T20:06:28.760Z"
+}

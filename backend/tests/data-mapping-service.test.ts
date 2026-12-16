@@ -43,7 +43,7 @@ test('apply/reconcile service retains Graph result when repository update or out
  const {canonicalDigest}=await import('../src/ontology-kernel/validation.ts');
  const committed={state:'committed' as const,operationId:'mapping-'+id,receipt:{kind:'materializeObjects' as const,entityId:id,revision:1 as const}};
  for(const failure of ['update','cleanup'])for(const mode of ['committed','unknown']){
-  let reads=0,updates=0;const transaction={execute:async()=>{reads++;return reads%3===1?[{source_id:id}]:reads%3===2?[{id,payload:{}}]:[{id:'d',source_id:id,payload:{}}];}};
+  let reads=0,updates=0;const transaction={execute:async()=>{reads++;if(reads===1)return[];const read=reads-1;return read%3===1?[{source_id:id}]:read%3===2?[{id,payload:{}}]:[{id:'d',source_id:id,payload:{}}];}};
   const lease={transaction,workspaceId:'w',principalId:'a',authorizationRevision:'1',assertUnexpired:()=>{},authorizer:async()=>({revision:'1'})};
   const authority={withLease:async(_identity:any,fn:any)=>{const result=await fn(lease);if(failure==='cleanup')throw new Error('cleanup');return result;},close:async()=>{}};
   const repository={get:async()=>run,update:async()=>{updates++;if(failure==='update')throw new Error('update');return run;}};
@@ -61,7 +61,7 @@ test('relation property columns convert per row; a failed value blocks its row w
  for(const [column,bad,code] of [['quantity','bad','RELATION_VALUE_INVALID'],['quantity','','RELATION_REQUIRED_VALUE'],['missing','2.5','UNKNOWN_COLUMN']] as const){
   const casePlan=column==='quantity'?plan:{...plan,relations:[{...plan.relations[0],values:[{propertyId:'quantity',columnId:'missing',conversion:'number' as const}]}]};
   let inserted:any,step=0;
-  const responses=[[],[{source_id:sourceId}],[{id:sourceId,payload:{status:'active'},revision:1}],[{id:datasetId,source_id:sourceId,payload:{mode:'copy',status:'active'},revision:1,current_run_id:runId}],[{dataset_id:datasetId,kind:'sync',status:'succeeded',complete:true,row_count:2,checkpoint:{columns},snapshot:{columns:[]}}],[{row:1,values:['P1','产品一','M1','M1','2.5']},{row:2,values:['P2','产品二','M2','M2',bad]}]];
+  const responses=[[],[],[{source_id:sourceId}],[{id:sourceId,payload:{status:'active'},revision:1}],[{id:datasetId,source_id:sourceId,payload:{mode:'copy',status:'active'},revision:1,current_run_id:runId}],[{dataset_id:datasetId,kind:'sync',status:'succeeded',complete:true,row_count:2,checkpoint:{columns},snapshot:{columns:[]}}],[{row:1,values:['P1','产品一','M1','M1','2.5']},{row:2,values:['P2','产品二','M2','M2',bad]}]];
   const lease={transaction:{execute:async()=>responses[step++]},workspaceId:'w',principalId:'a',authorizationRevision:'1',assertUnexpired:()=>{},authorizer:async()=>({revision:'1'})};
   const targetIds=new Set([mappingObjectId(datasetId,targetType,'M1'),mappingObjectId(datasetId,targetType,'M2')]);
   const targets=[...targetIds].map(objectId=>({objectId,typeId:targetType,model:casePlan.model,revision:1,values:{}}));
@@ -97,7 +97,7 @@ test('real Fastify mapping pagination retains inherited headers and rejects forg
 test('governance recheck qualifies same type by modelId while allowing versions of the same model',async()=>{
  const datasetId='a'.repeat(64),plan={datasetId,sourceRunId:id,model:{modelId:'target',version:'2',digest:'b'.repeat(64)},typeId:'thing',identityColumnId:'column-1',fields:[]};
  const attempt=async(previousModelId:string)=>{
-  let statement=0;const responses=[[],[{source_id:id}],[{id,payload:{status:'active'},revision:0}],[{id:datasetId,source_id:id,payload:{mode:'copy',status:'active'},revision:0,current_run_id:id}],[{dataset_id:datasetId,kind:'sync',status:'succeeded',complete:true,row_count:1,checkpoint:{columns:[{id:'column-1',name:'Key'}]},snapshot:{columns:[]}}],[{row:1,values:['A']}]];
+  let statement=0;const responses=[[],[],[{source_id:id}],[{id,payload:{status:'active'},revision:0}],[{id:datasetId,source_id:id,payload:{mode:'copy',status:'active'},revision:0,current_run_id:id}],[{dataset_id:datasetId,kind:'sync',status:'succeeded',complete:true,row_count:1,checkpoint:{columns:[{id:'column-1',name:'Key'}]},snapshot:{columns:[]}}],[{row:1,values:['A']}]];
   const lease={transaction:{execute:async()=>responses[statement++]},workspaceId:'w',principalId:'a',authorizationRevision:'1',assertUnexpired:()=>{},authorizer:async()=>({revision:'1'})};
   const repository={find:async()=>null,get:async()=>({id,input:{plan:{...plan,model:{...plan.model,modelId:previousModelId,version:'1'}},issues:[]}}),insert:async(_l:any,runId:string,_f:string,input:any)=>({id:runId,actor_id:'a',revision:0,status:'ready',input,outcome:null,created_at:new Date(),updated_at:new Date()})};
   const store={initialize:async()=>{},transaction:async(_w:any,_write:any,fn:any)=>fn({getDataRevision:async()=>'1',getModel:async()=>({status:'published',digest:plan.model.digest,definition:{objectTypes:[{id:'thing',properties:[]}]}}),getActiveModel:async()=>plan.model,getObjects:async()=>[]})};
@@ -105,5 +105,40 @@ test('governance recheck qualifies same type by modelId while allowing versions 
   return service.check(undefined,{requestId:id,plan,previousRunId:id});
  };
  await assert.rejects(attempt('unrelated'),{code:'PREVIOUS_RUN_MISMATCH'});
- const same=await attempt('target');assert.equal(same.status,'ready');assert.equal(same.plan.model.version,'2');assert.deepEqual(same.comparison,{previousRunId:id,resolved:0,remaining:0,unmatched:0});
+  const same=await attempt('target');assert.equal(same.status,'ready');assert.equal(same.plan.model.version,'2');assert.deepEqual(same.comparison,{previousRunId:id,resolved:0,remaining:0,unmatched:0});
+});
+
+const sqlText=(query:any):string=>(query?.queryChunks??[]).map((chunk:any)=>typeof chunk==='string'?chunk:Array.isArray(chunk?.value)?chunk.value.join(''):'').join('');
+const eventLease=(workspaceId:string,events:string[],extraExecute:(text:string)=>unknown[]|undefined=()=>undefined)=>{
+  const transaction={execute:async(query:any)=>{
+    const text=sqlText(query);
+    if(text.includes('pg_advisory_xact_lock_shared')&&text.includes('application-assets-v1')){events.push('shared-publication-lock');return[];}
+    const answer=extraExecute(text);
+    if(answer!==undefined)return answer;
+    events.push('unexpected-query');
+    return[];
+  }};
+  return {transaction,workspaceId,principalId:'a',authorizationRevision:'1',assertUnexpired:()=>{},authorizer:async()=>({revision:'1'})};
+};
+test('a mapping check takes the shared publication lock before locking the run or reading its snapshot',async()=>{
+  const events:string[]=[];
+  const lease=eventLease('workspace-a',events,text=>{
+    if(text.includes(':mapping:')){events.push('run-lock');return[];}
+    return undefined;
+  });
+  const repository={find:async()=>{events.push('repository.find');throw new Error('stop-after-lock');}};
+  const service=new DataMappingService({ontologyKernel:{}} as any,{withLease:async(_identity:any,run:any)=>run(lease),close:async()=>{}} as any,repository as any,()=>({initialize:async()=>{}} as any));
+  const plan={datasetId:'a'.repeat(64),sourceRunId:id,model:{modelId:'orders-model',version:'1.0',digest:'b'.repeat(64)},typeId:'orders',identityColumnId:'column-1',fields:[]};
+  await assert.rejects(service.check(undefined,{requestId:id,plan}),/stop-after-lock/);
+  assert.deepEqual(events,['shared-publication-lock','run-lock','repository.find']);
+});
+test('applying or reconciling a mapping run takes the shared publication lock before reading the run hint',async()=>{
+  for(const action of ['apply','reconcile'] as const){
+    const events:string[]=[];
+    const lease=eventLease('workspace-a',events);
+    const repository={get:async()=>{events.push('repository.get');throw new Error('stop-after-lock');}};
+    const service=new DataMappingService({ontologyKernel:{}} as any,{withLease:async(_identity:any,run:any)=>run(lease),close:async()=>{}} as any,repository as any,()=>({initialize:async()=>{}} as any));
+    await assert.rejects(service[action](undefined,id,0),/stop-after-lock/);
+    assert.deepEqual(events,['shared-publication-lock','repository.get'],action);
+  }
 });

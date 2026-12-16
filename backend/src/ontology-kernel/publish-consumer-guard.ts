@@ -4,6 +4,7 @@ import type {OntologySnapshot} from '../../../frontend/packages/workbench/src/co
 import type {ApplicationSelection} from '../../../frontend/packages/workbench/src/contracts/application.mjs';
 import {workbenchModelFromDefinition} from '../../../frontend/packages/workbench/src/services/ontology-workbench-projection.ts';
 import {DEFINITION_PIN_VERSION, definitionScope, fingerprint, resolveProvider, wholeModelDefinition} from '../application/provider.ts';
+import {canonicalDigest} from './validation.ts';
 
 /** The published-application fields needed to decide whether a model activation would strand it. */
 export type PublishedConsumer = {
@@ -20,6 +21,17 @@ export type PublishedConsumer = {
   publishedDefinitionVersion?: number;
 };
 
+/** The pinned reference persisted on a validated mapping plan; never a full definition. */
+export type PinnedMappingModel = {modelId: string; version: string; digest: string};
+
+/** A checked mapping run waits to write objects against the exact active model snapshot. */
+export type ReadyMappingRun = {
+  id: string;
+  typeId: string;
+  datasetId: string;
+  model: PinnedMappingModel;
+};
+
 /**
  * The probe owns the same PostgreSQL session advisory lock that application asset transactions
  * take in shared mode. The guard's callback (verification and the kernel commit) therefore runs
@@ -28,12 +40,13 @@ export type PublishedConsumer = {
 export interface PublishConsumerProbe {
   withExclusivePublicationLock<T>(workspaceId: string, run: () => Promise<T>): Promise<T>;
   publishedApplications(workspaceId: string, modelId: string, limit: number): Promise<PublishedConsumer[]>;
+  readyMappingRuns(workspaceId: string, modelId: string, limit: number): Promise<ReadyMappingRun[]>;
   close?(): Promise<void>;
 }
 
 export type PublishConsumerVerdict =
   | {ok: true; checked: number}
-  | {ok: false; code: 'PUBLISH_APPLICATION_IN_USE' | 'PUBLISH_CONSUMER_CHECK_UNAVAILABLE'; message: string; blocking?: Array<{id: string; name: string}>};
+  | {ok: false; code: 'PUBLISH_APPLICATION_IN_USE' | 'PUBLISH_MAPPING_RUN_IN_USE' | 'PUBLISH_CONSUMER_CHECK_UNAVAILABLE'; message: string; blocking?: Array<{id: string; name: string}>};
 
 export interface VerifyPublishConsumersInput {
   workspaceId: string;
@@ -49,7 +62,7 @@ export type PublishConsumerGuardLike = Pick<PublishConsumerGuard, 'withPublicati
 const unavailable: Extract<PublishConsumerVerdict, {ok: false}> = {
   ok: false,
   code: 'PUBLISH_CONSUMER_CHECK_UNAVAILABLE',
-  message: '无法核对已发布应用的兼容性，本次发布已拒绝，请稍后重试。',
+  message: '无法核对已发布应用和待应用映射运行的兼容性，本次发布已拒绝，请稍后重试。',
 };
 
 const snapshotOf = (definition: ModelDefinition): OntologySnapshot => ({
@@ -66,12 +79,14 @@ const consumerLabel = (app: PublishedConsumer): string => {
 };
 
 /**
- * Pre-commit publication guard for published workbench applications.
+ * Pre-commit publication guard for published workbench applications and ready mapping runs.
  *
  * Applications follow the active model snapshot. An app is affected only when its capability is
  * usable against the previously active snapshot and would cease to be usable against the candidate.
  * Apps that were already stale before this publication do not block a repair or another change.
- * Data-service consumers pin an immutable model version and are intentionally not considered here.
+ * A ready mapping run has passed check but writes objects only while its pinned definition is still
+ * the active one, so any publication away from that snapshot would strand it. Data-service consumers
+ * pin an immutable model version and are intentionally not considered here.
  */
 export class PublishConsumerGuard {
   constructor(private readonly probe: PublishConsumerProbe, private readonly maxApps = 500) {}
@@ -82,6 +97,7 @@ export class PublishConsumerGuard {
 
   async verify(input: VerifyPublishConsumersInput): Promise<PublishConsumerVerdict> {
     if (!input.previousDefinition) return {ok: true, checked: 0};
+    const previousDefinition = input.previousDefinition;
     try {
       const apps = await this.probe.publishedApplications(input.workspaceId, input.modelId, this.maxApps + 1);
       if (apps.length > this.maxApps) {
@@ -134,14 +150,36 @@ export class PublishConsumerGuard {
         }
         if (!stillUsable) blocking.push({id: String(app.id).slice(0, 128), name: consumerLabel(app)});
       }
-      if (!blocking.length) return {ok: true, checked};
-      const names = blocking.slice(0, 3).map(app => `「${app.name}」`).join('、');
-      const more = blocking.length > 3 ? `等 ${blocking.length} 个应用` : '';
+      if (blocking.length) {
+        const names = blocking.slice(0, 3).map(app => `「${app.name}」`).join('、');
+        const more = blocking.length > 3 ? `等 ${blocking.length} 个应用` : '';
+        return {
+          ok: false,
+          code: 'PUBLISH_APPLICATION_IN_USE',
+          message: `发布后将使已发布应用${names}${more}无法继续使用。请先调整应用配置或退役这些应用，再发布该版本。`,
+          blocking,
+        };
+      }
+      const runs = await this.probe.readyMappingRuns(input.workspaceId, input.modelId, this.maxApps + 1);
+      if (runs.length > this.maxApps) {
+        console.error('PUBLISH_CONSUMER_GUARD_LIMIT', JSON.stringify({workspaceId: input.workspaceId, modelId: input.modelId, maxApps: this.maxApps, consumer: 'mapping'}));
+        return unavailable;
+      }
+      const previousDigest = canonicalDigest(previousDefinition);
+      const candidates = runs.filter(run => run.model?.modelId === input.modelId);
+      if (candidates.some(run => typeof run.model.version !== 'string' || !run.model.version || typeof run.model.digest !== 'string' || !run.model.digest)) {
+        console.error('PUBLISH_CONSUMER_GUARD_UNAVAILABLE', JSON.stringify({workspaceId: input.workspaceId, modelId: input.modelId, error: 'MAPPING_MODEL_REF_INVALID', consumer: 'mapping'}));
+        return unavailable;
+      }
+      const blockingRuns = candidates.filter(run => run.model.version === previousDefinition.version && run.model.digest === previousDigest);
+      if (!blockingRuns.length) return {ok: true, checked};
+      checked += blockingRuns.length;
+      const runBlocking = blockingRuns.slice(0, 20).map(run => ({id: String(run.id).slice(0, 128), name: `${run.typeId} · ${run.datasetId}`.slice(0, 120)}));
       return {
         ok: false,
-        code: 'PUBLISH_APPLICATION_IN_USE',
-        message: `发布后将使已发布应用${names}${more}无法继续使用。请先调整应用配置或退役这些应用，再发布该版本。`,
-        blocking,
+        code: 'PUBLISH_MAPPING_RUN_IN_USE',
+        message: `发布后将使 ${blockingRuns.length} 条待应用的映射运行无法继续使用。请先应用这些映射运行，再发布该版本。`,
+        blocking: runBlocking,
       };
     } catch (error) {
       console.error('PUBLISH_CONSUMER_GUARD_UNAVAILABLE', JSON.stringify({workspaceId: input.workspaceId, modelId: input.modelId, error: String((error as Error)?.message ?? error)}));

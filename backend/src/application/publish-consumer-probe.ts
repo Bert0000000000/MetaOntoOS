@@ -1,6 +1,6 @@
 import postgres from 'postgres';
 import type {RuntimeConfig} from '../config.ts';
-import type {PublishedConsumer, PublishConsumerProbe} from '../ontology-kernel/publish-consumer-guard.ts';
+import type {PublishedConsumer, PublishConsumerProbe, ReadyMappingRun} from '../ontology-kernel/publish-consumer-guard.ts';
 import {workspaceAssetsLockKey} from '../data/asset-lock.ts';
 
 type LockQuery = (strings: TemplateStringsArray, ...values: unknown[]) => PromiseLike<readonly Record<string, unknown>[]>;
@@ -11,13 +11,13 @@ const delay = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, M
 const timeoutError = () => new Error('PUBLISH_CONSUMER_LOCK_TIMEOUT');
 
 /**
- * Dedicated PostgreSQL session for serialising model activation against application publication.
+ * Dedicated PostgreSQL session for serialising model activation against active-snapshot consumers.
  *
- * Application writes hold the shared form of `application-assets-v1:<workspace>` for their whole
- * transaction. A publish guard reserves a separate PostgreSQL client (never the application pool),
- * holds the exclusive form across verification and the kernel commit, and only uses that reserved
- * session for its own read query. This prevents a same-pool deadlock between the lock holder and
- * the guarded transaction.
+ * Application writes and mapping check/apply transactions hold the shared form of
+ * `application-assets-v1:<workspace>` for their whole transaction. A publish guard reserves a
+ * separate PostgreSQL client (never the application pool), holds the exclusive form across
+ * verification and the kernel commit, and only uses that reserved session for its own read
+ * queries. This prevents a same-pool deadlock between the lock holder and a guarded transaction.
  */
 export class PostgresPublishConsumerProbe implements PublishConsumerProbe {
   private readonly client: LockClient;
@@ -96,6 +96,46 @@ export class PostgresPublishConsumerProbe implements PublishConsumerProbe {
       await active.connection`commit`;
       transaction = false;
       return rows.map(row => row.record as PublishedConsumer);
+    } catch (error) {
+      if (transaction) {
+        try { await active.connection`rollback`; } catch { /* the session is released below */ }
+      }
+      throw error;
+    }
+  }
+
+  async readyMappingRuns(workspaceId: string, modelId: string, limit: number): Promise<ReadyMappingRun[]> {
+    const active = this.active;
+    if (!active || active.workspaceId !== workspaceId) throw new Error('PUBLISH_CONSUMER_PROBE_UNLOCKED');
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 1000) throw new Error('PUBLISH_CONSUMER_PROBE_LIMIT');
+    // Mapping rows use the same operator-scoped workspace isolation as applications. Bind both
+    // settings on the reserved session so a missing scope cannot silently hide a ready consumer.
+    let transaction = false;
+    try {
+      await active.connection`begin`;
+      transaction = true;
+      await active.connection`select set_config('metaontoos.workspace_id', ${workspaceId}, ${true}), set_config('metaontoos.operator_id', ${this.operatorId}, ${true})`;
+      const rows = await active.connection`
+        select id,
+          input->'plan'->>'typeId' as type_id,
+          input->'plan'->>'datasetId' as dataset_id,
+          input->'plan'->'model' as model
+        from metaontoos_data.mapping_runs
+        where workspace_id = ${workspaceId}
+          and status = 'ready'
+          and input->'plan'->'model'->>'modelId' = ${modelId}
+        limit ${limit}
+      `;
+      await active.connection`commit`;
+      transaction = false;
+      return rows.map(row => ({
+        id: String(row.id),
+        typeId: String(row.type_id ?? ''),
+        datasetId: String(row.dataset_id ?? ''),
+        // mapping_checks stores the bounded {modelId,version,digest} ref here, never a full
+        // definition. Keep the ref intact so the guard compares its digest instead of hashing it.
+        model: row.model as ReadyMappingRun['model'],
+      }));
     } catch (error) {
       if (transaction) {
         try { await active.connection`rollback`; } catch { /* the session is released below */ }

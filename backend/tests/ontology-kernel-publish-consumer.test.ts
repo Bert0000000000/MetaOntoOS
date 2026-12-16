@@ -30,7 +30,7 @@ const identity={principalId:'alice'} as never;
 const working=(properties:unknown[])=>({objects:[{id:'mat',properties,key:'mat',name:'物料'}],relations:[],actions:[],flows:[],bindings:[],rules:[],identityRules:[],valueRules:[],measures:[]});
 const properties=[{id:'name',type:'string'},{id:'safety',type:'number',origin:'platform'}];
 const definition=(version:string)=>({modelId:workspace,version,objectTypes:[{id:'mat',properties:properties.map(item=>({id:item.id,kind:item.type as never,required:false,...(item.origin?{origin:item.origin}:{})}))}],relationTypes:[],sections:{source:{working:working(properties)}}});
-type GuardState={mode:'allow'|'block'|'throw'|'unavailable';events:string[];inputs:any[];beforeLock?:(call:number)=>Promise<void>};
+type GuardState={mode:'allow'|'block'|'mapping'|'throw'|'unavailable';events:string[];inputs:any[];beforeLock?:(call:number)=>Promise<void>};
 function fixture(){
  const store=memoryStore(),state:GuardState={mode:'allow',events:[],inputs:[]};
  let lockCalls=0;
@@ -38,8 +38,9 @@ function fixture(){
   withPublicationLock:async(_workspaceId:string,run:()=>Promise<any>)=>{state.events.push('lock:start');const call=++lockCalls;try{if(state.beforeLock)await state.beforeLock(call);return await run();}finally{state.events.push('lock:end');}},
   verify:async(input:any)=>{
    state.events.push('verify');state.inputs.push(input);
-   if(state.mode==='throw')throw new Error('probe exploded');
-   if(state.mode==='block')return {ok:false,code:'PUBLISH_APPLICATION_IN_USE',message:'发布后将使已发布应用「订单复核」无法继续使用。',blocking:[{id:'app-1',name:'订单复核'}]};
+    if(state.mode==='throw')throw new Error('probe exploded');
+    if(state.mode==='block')return {ok:false,code:'PUBLISH_APPLICATION_IN_USE',message:'发布后将使已发布应用「订单复核」无法继续使用。',blocking:[{id:'app-1',name:'订单复核'}]};
+    if(state.mode==='mapping')return {ok:false,code:'PUBLISH_MAPPING_RUN_IN_USE',message:'发布后将使 1 条待应用的映射运行无法继续使用。请先应用这些映射运行，再发布该版本。',blocking:[{id:'run-1',name:'order · dataset-1'}]};
    if(state.mode==='unavailable')return {ok:false,code:'PUBLISH_CONSUMER_CHECK_UNAVAILABLE',message:'无法核对已发布应用的兼容性，本次发布已拒绝，请稍后重试。'};
    return {ok:true,checked:1};
   },
@@ -119,6 +120,22 @@ test('the direct publishModelVersion endpoint enforces the same compatibility gu
  assert.equal(result.published,true);assert.equal(result.already,false);
  assert.equal(store.activeOf(workspace,workspace)?.version,'1.1');
   assert.equal((await api.publishModelVersion(identity,workspace,'1.1')).already,true);
+});
+
+test('a ready mapping run blocks both direct publish and activation with a 409 conflict before commit',async()=>{
+ const {store,state,api,command}=await seeded();
+ state.mode='mapping';
+ await assert.rejects(api.publishModelVersion(identity,workspace,'1.1'),{status:409,code:'PUBLISH_MAPPING_RUN_IN_USE'});
+ assert.equal(store.activeOf(workspace,workspace)?.version,'1.0');
+ assert.equal((await store.transaction(workspace,false,tx=>tx.getModel({modelId:workspace,version:'1.1'})))?.status,'draft');
+ const refused=await command('publish-11-mapping-waiting','publishModel',{modelId:workspace,version:'1.1'},1);
+ assert.deepEqual(refused,{state:'rejected',operationId:'publish-11-mapping-waiting',code:'PUBLISH_MAPPING_RUN_IN_USE'});
+ state.mode='allow';
+ assert.equal((await api.publishModelVersion(identity,workspace,'1.1')).already,false);
+ state.mode='mapping';
+ const rollback=await command('rollback-mapping-waiting','activateModel',{modelId:workspace,version:'1.0'},2);
+ assert.deepEqual(rollback,{state:'rejected',operationId:'rollback-mapping-waiting',code:'PUBLISH_MAPPING_RUN_IN_USE'});
+ assert.equal(store.activeOf(workspace,workspace)?.version,'1.1');
 });
 
 test('a direct publisher that waited behind another publisher reports the already-published result',async()=>{

@@ -14,6 +14,7 @@ import {MappingRepository,publicRun} from './repository.ts';
 import {snapshot,assetSnapshot,lockSource,leaseTx} from './snapshot.ts';
 import {validateMappingPlan,scanMapping,compareIssues,enumValueSets,assetMappingDatasetId,assetSnapshotRunId,relationBindings,relationValuesForRow,relationObjectId,mappingObjectId,mappingIdentityColumns} from './validation.ts';
 import {assetIdentity,dataPermission} from '../data/domain.ts';
+import {lockWorkspaceAssets} from '../data/asset-lock.ts';
 import type {CheckInput,StoredRun,MappingOutcome,MappingPlan} from './contracts.ts';
 import type {Candidate} from './contracts.ts';
 import type {MappingContext} from '../../../frontend/packages/workbench/src/contracts/data-mapping.ts';
@@ -52,9 +53,13 @@ export class DataMappingService {
  runs(identity:Identity,page=1,pageSize=20,filter:{datasetId?:string;assetId?:string;status?:string}={}){return this.lease(identity,lease=>this.repository.list(lease,page,pageSize,filter));}
  coverage(identity:Identity,assetIds:string[]){return this.lease(identity,lease=>this.repository.latestByAsset(lease,assetIds));}
  run(identity:Identity,id:string){integrationUuid(id);return this.lease(identity,async lease=>publicRun(await this.repository.get(lease,id),lease.principalId));}
- async check(identity:Identity,input:{requestId:string;plan:MappingPlan;previousRunId?:string}){const id=integrationUuid(input.requestId),plan=validateMappingPlan(input.plan);if(input.previousRunId)integrationUuid(input.previousRunId);const fingerprint=canonicalDigest(input);
-  return this.lease(identity,async(lease,store)=>{
-   await leaseTx(lease).execute(sql`select pg_advisory_xact_lock(hashtextextended(${lease.workspaceId+':mapping:'+id},0))`);
+  async check(identity:Identity,input:{requestId:string;plan:MappingPlan;previousRunId?:string}){const id=integrationUuid(input.requestId),plan=validateMappingPlan(input.plan);if(input.previousRunId)integrationUuid(input.previousRunId);const fingerprint=canonicalDigest(input);
+   return this.lease(identity,async(lease,store)=>{
+    // Hold the shared publication lock before reading the active model. A model publication takes
+    // the exclusive form of this lock, so a check cannot insert a ready run for an old snapshot
+    // after the publication guard has already looked for ready runs.
+    await lockWorkspaceAssets(leaseTx(lease),lease.workspaceId);
+    await leaseTx(lease).execute(sql`select pg_advisory_xact_lock(hashtextextended(${lease.workspaceId+':mapping:'+id},0))`);
    const old=await this.repository.find(lease,id);if(old){if(old.actor_id!==lease.principalId)fail('FORBIDDEN');if(old.fingerprint!==fingerprint)fail('OPERATION_CONFLICT');await mappingAccess(lease,this.batch(old));return publicRun(old,lease.principalId);}
    if(plan.assetId)await assertAssetAccess(lease,this.config);
    const frozen=plan.assetId?await assetSnapshot(lease,plan.assetId,plan.assetRevision!):await snapshot(lease,plan.datasetId,plan.sourceRunId);
@@ -107,8 +112,11 @@ export class DataMappingService {
  }
  apply(identity:Identity,id:string,revision:number){return this.execute(identity,id,revision,false);}
  reconcile(identity:Identity,id:string,revision:number){return this.execute(identity,id,revision,true);}
- private execute(identity:Identity,id:string,revision:number,reconcile:boolean):Promise<MappingOutcome>{integrationUuid(id);return preserveMappingOutcome(async remember=>this.lease(identity,async(lease,store)=>{
-  const hint=await this.repository.get(lease,id);if(!hint.input.plan.assetId)await lockSource(lease,hint.input.plan.datasetId);const run=await this.repository.get(lease,id,true),batch=this.batch(run),engine=new SourceImportService(store);await mappingAccess(lease,batch);if(run.input.plan.assetId)await assertAssetAccess(lease,this.config);
+  private execute(identity:Identity,id:string,revision:number,reconcile:boolean):Promise<MappingOutcome>{integrationUuid(id);return preserveMappingOutcome(async remember=>this.lease(identity,async(lease,store)=>{
+   // Applying or reconciling changes a ready run's status. Serialise the whole transaction with the
+   // publication guard so it either sees this run before apply or waits until apply has finished.
+   await lockWorkspaceAssets(leaseTx(lease),lease.workspaceId);
+   const hint=await this.repository.get(lease,id);if(!hint.input.plan.assetId)await lockSource(lease,hint.input.plan.datasetId);const run=await this.repository.get(lease,id,true),batch=this.batch(run),engine=new SourceImportService(store);await mappingAccess(lease,batch);if(run.input.plan.assetId)await assertAssetAccess(lease,this.config);
   if(Number(run.revision)!==revision){const prior=await engine.findCommitted(lease,batch);if(prior){remember(prior);return prior;}return {state:'conflict',operationId:'mapping-'+id,code:'REVISION_CONFLICT',actualRevision:Number(run.revision)};}
   let outcome:MappingOutcome;
   if(reconcile){outcome=await engine.reconcile(lease,batch);}
