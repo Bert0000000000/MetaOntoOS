@@ -4,7 +4,7 @@
 
 - 这次不是再拿线上 9 个类型或单测代替真实使用。我们在本地固定实例 `http://127.0.0.1:3103` 上用真实 Chrome 打开实际页面，并用独立审视 Agent 交叉检查代码、组件和窄屏。
 - **上一轮“核心生命周期可用、条件放行”的结论说得过满。** 创建→编辑→校验→发布的 happy path 是通的，但“版本历史、数据摘要、草稿恢复/丢弃、退役、回滚、并发发布、跨类型关系”等生命周期闭环仍有多处缺失或风险，**全生命周期还不具备生产放行条件**。
-- 初轮先修了 6 处已实证问题（3 处生命周期/数据可见性、3 处 UI 样式与遮挡）；随后在目标续做轮又追加 3 项 P0 防线（F-07~F-09，见 §1.1），并完成三项 P1 可靠性/一致性修复（F-10 见 §1.2；F-11 发布基线见 §1.3；F-12 识别提升重试/标记持久化见 §1.4），修复了窄屏工作台页签/导航的可用性（F-13，见 §1.5），统一了关系端点/影响摘要/草稿入口的业务语言（F-14，见 §1.6），让已保存内核草稿在类型列表可见可直达（F-15，见 §1.7），封堵对象/关系跨类型 ID 静默改写（F-16，见 §1.8），为类型发布加数据兼容前置守卫（F-17，见 §1.9），补齐直发发布端点的基线检查（F-18，见 §1.10），修复本体图谱节点名截断/计数口径（F-19，见 §1.11），并对 U-05 做单对象桌面侧栏收敛（F-20，见 §1.12），补齐直发端点对 `auto-*` 的拒绝（F-21，见 §1.13），并放行角色允许的跨类型/跨版本关系实例写入（F-22，见 §1.14），均只在本地固定实例验证，**没有发布到线上**。
+- 初轮先修了 6 处已实证问题（3 处生命周期/数据可见性、3 处 UI 样式与遮挡）；随后在目标续做轮又追加 3 项 P0 防线（F-07~F-09，见 §1.1），并完成三项 P1 可靠性/一致性修复（F-10 见 §1.2；F-11 发布基线见 §1.3；F-12 识别提升重试/标记持久化见 §1.4），修复了窄屏工作台页签/导航的可用性（F-13，见 §1.5），统一了关系端点/影响摘要/草稿入口的业务语言（F-14，见 §1.6），让已保存内核草稿在类型列表可见可直达（F-15，见 §1.7），封堵对象/关系跨类型 ID 静默改写（F-16，见 §1.8），为类型发布加数据兼容前置守卫（F-17，见 §1.9），补齐直发发布端点的基线检查（F-18，见 §1.10），修复本体图谱节点名截断/计数口径（F-19，见 §1.11），并对 U-05 做单对象桌面侧栏收敛（F-20，见 §1.12），补齐直发端点对 `auto-*` 的拒绝（F-21，见 §1.13），放行角色允许的跨类型/跨版本关系实例写入（F-22，见 §1.14），并补齐类型归属冲突的业务提示（F-23，见 §1.15），均只在本地固定实例验证，**没有发布到线上**。
 - 仍然需要修改的功能按优先级分三组：**P0 数据完整性与发布权威（6 项）**、**P1 生命周期闭环（8 项）**、**UI 剩余问题（5 项）**。详见 §3–§5。
 
 ### 本地实测规模与环境
@@ -160,6 +160,13 @@
 - **L-02 尚未闭环**：工作台关系表单的起点/终点选择仍来自当前 `model.working.objects`（单类型模型只有自身），没有加载其他已发布类型的对象实例；`ontology-workbench-projection.ts` 仍从 `from/to/cardinality` 重造简化 roles，保存带多角色/角色基数/关系属性的内核定义时会丢失原定义。页面读取/路径/数据服务投影在跨类型关系下的行为也尚未实测。不能把本次内核放行当作 L-02 完整完成。
 - **回归登记**：`docs/quality/recurrence-register.md` LIFE-02-KERNEL。
 
+### 1.15 续做：对象/关系类型归属冲突给出可操作提示（提交 `3e4817ff`，组件单测验证）
+
+- **L-01 的 UI 错误体验切片**：后端 `5cea0fa3` 之前已有防线（`fbb794b4`），已有对象/关系再次保存若试图改成另一类型或另一模型会返回 `OBJECT_TYPE_CONFLICT` / `RELATION_TYPE_CONFLICT`。但 `model-messages.ts` 未收录，工作台统一落到“本体操作未完成，请核对输入或重新读取。（CODE）”，用户不知道如何恢复。
+- 现在两条错误分别显示业务说明：该对象/关系已登记为另一种类型或属于另一个本体模型，不能通过保存改写类型或模型归属；请恢复原类型与原模型，或为新对象/关系换一个标识。保存/采纳的冲突仍由原有 pending 流程中止，不改变内核防线。
+- 回归：`model-workspace-components.test.mjs` 增补两项 `modelIssue` 与 `modelError` 文案断言；该文件 **45/45**、workbench typecheck 通过；登记 `KERNEL-01-UI`。仅本地单测，尚未在本地页面实点此冲突，生产未验证。
+- **L-01 仍未闭环**：标识仍是 workspace 级，完整类型键命名空间迁移、旧数据迁移与核对、以及运行期跨类型同 ID 的数据服务读取都不能算完成（台账 KERNEL-01 仍为待处理）。
+
 ### 本轮测试结果
 
 - `npm run typecheck --prefix backend`、`npm run typecheck --prefix integrations/dsh-workbench`、`npm run typecheck --prefix frontend/packages/workbench`：均通过。
@@ -267,6 +274,7 @@
 - UI 问题 U-01~U-05 来自真实页面与独立 UI 审查；F-06 采用的预留视角机制依赖宿主 CSS 变量 `--metaontoos-composer-clearance`，升级官方 DSH 后需要回归该变量仍存在且语义一致。
 - 本地固定实例当前仍运行在 `http://127.0.0.1:3103`（Docker Desktop 于本次复验启动）；本轮仅改代码、文档与验证证据，未修改生产数据。P0 探针均为应被拒绝的公开命令，已核对类型修订/digest 未变、探针自动版本不存在。发布基线 E2E 探针在**本地**创建了一次性类型 `ot-p3-baseline-probe-20261215`（active 1.2 + 草稿 1.1 留存；生产无此数据）。
 - 追加提交：`33ef65ed` `fix(ontology): protect publication with persisted draft baseline`；[p1-publish-baseline-local-api.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-publish-baseline-local-api.json>)。
+- 追加提交与证据：`5cea0fa3` `feat(kernel): allow cross-type and cross-version relation participants`；`3e4817ff` `feat(workbench): explain object and relation type conflicts in business language`；回归 `node --test frontend/packages/workbench/tests/model-workspace-components.test.mjs`。
 - 追加提交与证据：`5cea0fa3` `feat(kernel): allow cross-type and cross-version relation participants`；回归 `npx tsx --test backend/tests/ontology-kernel-service.test.ts`。
 - 追加提交与证据：`b4875928` `fix(kernel): reject auto-* versions at the direct publish endpoint`；回归 `npx tsx --test backend/tests/ontology-kernel-platform-service.test.ts`。
 - 追加提交与证据：`032f007e` `fix(workbench): reclaim the redundant sidebar for single-object type models`；组件回归 `node --test frontend/packages/workbench/tests/model-workspace-editor.test.mjs`（真实浏览器实拍待运行时启动完成）。

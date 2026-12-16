@@ -41,6 +41,7 @@
 
 | LIFE-05 | P1 内部草稿边界 | `publishModelVersion` 直发端点不检查版本前缀，可把 `auto-*` 内部工作副本作为用户版本发布 | 直发端点绕过公开 `command(publishModel)` 的保留前缀守卫 | 已修复（本地 main，b4875928）：直发端点在读取 store 前拒绝 `auto-*`，返回 409 `RESERVED_INTERNAL_VERSION` | `npx tsx --test backend/tests/ontology-kernel-platform-service.test.ts` | Lead | 已修复待生产验证 | 2026-12-16 |
 | LIFE-02-KERNEL | P1 关系生命周期 | 内核 `validateRelation` 要求参与对象与关系同 model/version，角色明确允许的跨类型、跨版本 canonical 对象也被 `MODEL_MISMATCH` 拒绝；关系基数按版本而非类型统计 | canonical 对象（modelId===typeId）只校验角色 typeId 白名单；legacy 共享库仍要求完整 digest；`maxRelationsPerObject` 按 modelId+typeId 跨版本计数。仅内核切片，工作台表单/投影与消费者尚未闭环 | 已修复（本地 main，5cea0fa3）：服务 15/15、内核平台 143/143、domain+service 25/25；新增跨类型成功、错误端点类型、alpha@2 引用 alpha@1 对象回归 | `npx tsx --test backend/tests/ontology-kernel-service.test.ts` | Lead | 已修复待生产验证 | 2026-12-16 |
+| KERNEL-01-UI | P1 错误可操作性 | 对象/关系试图改写类型或模型归属被后端拒绝后，前端仅显示“本体操作未完成”加英文错误码，用户不知道恢复方法 | `model-messages.ts` 缺少 `OBJECT_TYPE_CONFLICT` / `RELATION_TYPE_CONFLICT` 业务映射 | 已修复（本地 main，3e4817ff）：两条错误显示已登记为另一类型/另一模型、不能改写归属、恢复原定义或更换标识；L-01 完整键迁移仍待处理 | `node --test frontend/packages/workbench/tests/model-workspace-components.test.mjs` | Lead | 已修复待生产验证 | 2026-12-16 |
 
 ## 每轮验收必须复跑的回归集
 
