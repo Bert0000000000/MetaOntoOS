@@ -56,8 +56,8 @@ x-metaontoos-account / x-identity / x-workspace / … → 422 CALLER_IDENTITY_FO
 | GET | `/api/data/semantic/catalog` | 已发布本体版本与类型目录，字段级权限已投影 |
 | GET | `/api/data/semantic/objects` | 对象分页；`modelId`(必填)、`version`(必填)、`page`、`pageSize`(≤50)、`typeId`、`search`、`dataRevision` |
 | GET | `/api/data/semantic/relations` | 关系分页，参数同上 |
-| GET | `/api/data/semantic/objects/:id` | 单个对象；可选 `revision` |
-| GET | `/api/data/semantic/relations/:id` | 单个关系；可选 `revision` |
+| GET | `/api/data/semantic/objects/:id` | 单个对象；可选 `revision`、`typeId`（按对象类型消除同名歧义） |
+| GET | `/api/data/semantic/relations/:id` | 单个关系；可选 `revision`、`ownerTypeId`（按归属类型消除同名歧义） |
 | GET | `/api/data/semantic/paths` | 两个对象之间的多跳路径；`modelId`、`version`、`from`、`to` 必填，`maxDepth`(≤4，默认 3)、`limit`(≤20，默认 10)、`dataRevision` |
 | GET | `/api/ontology/kernel/models` | 本体版本目录；`page`、`pageSize`(≤50)、`dataRevision` |
 | GET | `/api/ontology/kernel/models/active` | 工作区当前 active 本体版本；与目录中的 `workspaceActive` 同源 |
@@ -66,6 +66,8 @@ x-metaontoos-account / x-identity / x-workspace / … → 422 CALLER_IDENTITY_FO
 | GET | `/api/ontology/kernel/operations/:id` | 读取幂等操作标记，`unknown` 后用它核对 |
 
 读接口只暴露**已发布**的本体版本；已发布但未被工作区 active 指针选中的历史版本仍可被显式 `version` 读取，草稿、未发布版本不在对外范围内。
+
+对象实例以 `(workspace, typeId, objectId)` 为身份，关系实例以 `(workspace, ownerTypeId, relationId)` 为身份，修订再追加 `revision`。只提供 `:id` 且同一可见范围内存在多个类型命中时，详情接口返回 HTTP 409（`code` 分别为 `OBJECT_ID_AMBIGUOUS`、`RELATION_ID_AMBIGUOUS`），不挑选其中任意一行；同时提供 `typeId` / `ownerTypeId` 时只在该类型内查找，类型不匹配返回 404。分页、详情和内核写命令均适用这一身份规则；历史单键数据通过内核迁移工具一次性迁移。
 
 `GET /api/ontology/kernel/models` 的条目包含 `active`（该 `modelId` 的 active 指针是否指向此已发布修订）、`activeInModel`（同义显式字段）与 `workspaceActive`（`activeInModel` 且 `modelId` 等于绑定工作区）。`workspaceActive` 是加性字段；旧后端可省略，消费方此时回退原有 `active` 选择。单个目录最多一个 `workspaceActive === true`，且它必然同时 `active === true`。
 

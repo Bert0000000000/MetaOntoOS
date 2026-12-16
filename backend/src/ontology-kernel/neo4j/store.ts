@@ -1,5 +1,6 @@
-import {KernelError,type KernelStore,type KernelTransaction,type ModelDefinition,type ModelKey,type ModelRecord,type ModelRef,type ObjectRecord,type OperationRecord,type RelationRecord} from '../contracts.ts';
+import {KernelError,type KernelStore,type KernelTransaction,type ModelDefinition,type ModelKey,type ModelRecord,type ModelRef,type ObjectRecord,type OperationRecord,type RelationRecord,type RelationScope} from '../contracts.ts';
 import {identifier} from '../validation.ts';
+import {relationOwnerTypeId} from '../type-keys.ts';
 import {Neo4jClient,type ClientOptions,type QueryTransaction} from './client.ts';
 
 /** All keys encode namespace/workspace plus stable domain identity, never elementId. */
@@ -156,38 +157,66 @@ class GraphTransaction implements KernelTransaction {
       SET a.modelId=$modelId,a.version=$version,a.digest=$digest`,{key:this.key('activeModel',ref.modelId),...ref});
   }
   private object(r:any):ObjectRecord {return {objectId:r.objectId,revision:r.revision,typeId:r.typeId,model:{modelId:r.modelId,version:r.modelVersion,digest:r.modelDigest},values:JSON.parse(r.valuesJson),...(r.sourceJson?{source:JSON.parse(r.sourceJson)}:{})};}
-  async getObject(objectId:string,revision?:number):Promise<ObjectRecord|null>{
-    const [row]=await this.query(`MATCH (i:OntoKernelObject {namespace:$namespace,workspaceId:$workspaceId,key:$key})-[:HAS_REVISION]->(r:OntoKernelObjectRevision {namespace:$namespace,workspaceId:$workspaceId})
-      WHERE r.revision=coalesce($revision,i.currentRevision) RETURN properties(r) AS r`,{key:this.key('object',objectId),revision:revision??null});
-    return row?this.object(row.r):null;
+  async getObject(objectId:string,revision?:number,typeId?:string):Promise<ObjectRecord|null>{
+    if(typeId!==undefined){
+      identifier(typeId);
+      const [row]=await this.query(`MATCH (i:OntoKernelObject {namespace:$namespace,workspaceId:$workspaceId,key:$key})-[:HAS_REVISION]->(r:OntoKernelObjectRevision {namespace:$namespace,workspaceId:$workspaceId})
+        WHERE r.revision=coalesce($revision,i.currentRevision) RETURN properties(r) AS r`,{key:this.key('object',typeId,objectId),revision:revision??null});
+      return row?this.object(row.r):null;
+    }
+    const rows=await this.query(`MATCH (i:OntoKernelObject {namespace:$namespace,workspaceId:$workspaceId,objectId:$objectId})-[:HAS_REVISION]->(r:OntoKernelObjectRevision {namespace:$namespace,workspaceId:$workspaceId})
+      WHERE r.revision=coalesce($revision,i.currentRevision) RETURN properties(r) AS r`,{objectId,revision:revision??null});
+    if(rows.length>1)throw new KernelError('OBJECT_ID_AMBIGUOUS','Object id exists in multiple types');
+    return rows[0]?this.object(rows[0].r):null;
   }
-  async getObjects(objectIds:string[]):Promise<ObjectRecord[]>{
+  async getObjectCandidates(objectId:string):Promise<ObjectRecord[]>{
+    const rows=await this.query(`MATCH (i:OntoKernelObject {namespace:$namespace,workspaceId:$workspaceId,objectId:$objectId})-[:HAS_REVISION]->(r:OntoKernelObjectRevision {namespace:$namespace,workspaceId:$workspaceId})
+      WHERE r.revision=i.currentRevision RETURN properties(r) AS r ORDER BY r.typeId`,{objectId});
+    return rows.map(row=>this.object(row.r));
+  }
+  async getObjects(objectIds:string[],typeId?:string):Promise<ObjectRecord[]>{
     if(objectIds.length>2000)throw new KernelError('MAPPING_INPUT_TOO_LARGE','Batch too large');
-    const rows=await this.query(`UNWIND $keys AS key MATCH (i:OntoKernelObject {namespace:$namespace,workspaceId:$workspaceId,key:key})-[:HAS_REVISION]->(r:OntoKernelObjectRevision {namespace:$namespace,workspaceId:$workspaceId}) WHERE r.revision=i.currentRevision RETURN properties(r) AS r`,{keys:objectIds.map(id=>this.key('object',id))});
+    if(typeId!==undefined){
+      identifier(typeId);
+      const rows=await this.query(`UNWIND $keys AS key MATCH (i:OntoKernelObject {namespace:$namespace,workspaceId:$workspaceId,key:key})-[:HAS_REVISION]->(r:OntoKernelObjectRevision {namespace:$namespace,workspaceId:$workspaceId}) WHERE r.revision=i.currentRevision RETURN properties(r) AS r`,{keys:objectIds.map(id=>this.key('object',typeId,id))});
+      return rows.map(row=>this.object(row.r));
+    }
+    const rows=await this.query(`UNWIND $objectIds AS objectId MATCH (i:OntoKernelObject {namespace:$namespace,workspaceId:$workspaceId,objectId:objectId})-[:HAS_REVISION]->(r:OntoKernelObjectRevision {namespace:$namespace,workspaceId:$workspaceId}) WHERE r.revision=i.currentRevision RETURN properties(r) AS r` ,{objectIds});
     return rows.map(row=>this.object(row.r));
   }
   /**
    * History is read from the immutable revision nodes only; `getObject` keeps its current-revision
    * semantics. The limit is enforced before the query so a caller cannot request an unbounded scan.
    */
-  async objectRevisionIds(objectId:string,limit:number):Promise<number[]>{
+  async objectRevisionIds(objectId:string,limit:number,typeId?:string):Promise<number[]>{
     identifier(objectId);
     if(!Number.isSafeInteger(limit)||limit<1||limit>50)throw new KernelError('INVALID_REQUEST','Invalid history limit');
-    const rows=await this.query(`MATCH (i:OntoKernelObject {namespace:$namespace,workspaceId:$workspaceId,key:$key})-[:HAS_REVISION]->(r:OntoKernelObjectRevision {namespace:$namespace,workspaceId:$workspaceId}) RETURN r.revision AS revision ORDER BY r.revision DESC LIMIT $limit`,{key:this.key('object',objectId),limit});
-    return rows.map(row=>{
-      if(!Number.isSafeInteger(row.revision)||row.revision<1)throw new KernelError('STORE_PROTOCOL_FAILED','Invalid object revision');
-      return row.revision as number;
-    });
+    if(typeId!==undefined){
+      identifier(typeId);
+      const rows=await this.query(`MATCH (i:OntoKernelObject {namespace:$namespace,workspaceId:$workspaceId,key:$key})-[:HAS_REVISION]->(r:OntoKernelObjectRevision {namespace:$namespace,workspaceId:$workspaceId}) RETURN r.revision AS revision ORDER BY r.revision DESC LIMIT $limit`,{key:this.key('object',typeId,objectId),limit});
+      return rows.map(row=>{
+        if(!Number.isSafeInteger(row.revision)||row.revision<1)throw new KernelError('STORE_PROTOCOL_FAILED','Invalid object revision');
+        return row.revision as number;
+      });
+    }
+    const rows=await this.query(`MATCH (i:OntoKernelObject {namespace:$namespace,workspaceId:$workspaceId,objectId:$objectId}) OPTIONAL MATCH (i)-[:HAS_REVISION]->(r:OntoKernelObjectRevision {namespace:$namespace,workspaceId:$workspaceId}) RETURN i.key AS container, collect(r.revision) AS revisions`,{objectId});
+    if(rows.length>1)throw new KernelError('OBJECT_ID_AMBIGUOUS','Object id exists in multiple types');
+    const revisions=((rows[0]?.revisions??[]) as unknown[]).filter(value=>typeof value==='number').sort((a,b)=>(b as number)-(a as number)).slice(0,limit) as number[];
+    if(rows.length===1&&revisions.length===0&&Number(rows[0].revisions?.length??0)>0)throw new KernelError('STORE_PROTOCOL_FAILED','Invalid object revision');
+    return revisions;
   }
   async appendObject(record:ObjectRecord):Promise<void>{return this.appendObjects([record]);}
   async appendObjects(records:ObjectRecord[]):Promise<void>{
     if(records.length>2000)throw new KernelError('MAPPING_INPUT_TOO_LARGE','Batch too large');
     if(!records.length)return;
-    const rows=records.map(record=>({key:this.key('object',record.objectId),revisionKey:this.key('objectRevision',record.objectId,record.revision),objectId:record.objectId,revision:record.revision,typeId:record.typeId,modelId:record.model.modelId,modelVersion:record.model.version,modelDigest:record.model.digest,valuesJson:JSON.stringify(record.values),sourceJson:record.source?JSON.stringify(record.source):null}));
+    const rows=records.map(record=>{
+      identifier(record.typeId);
+      return {key:this.key('object',record.typeId,record.objectId),revisionKey:this.key('objectRevision',record.typeId,record.objectId,record.revision),objectId:record.objectId,revision:record.revision,typeId:record.typeId,modelId:record.model.modelId,modelVersion:record.model.version,modelDigest:record.model.digest,valuesJson:JSON.stringify(record.values),sourceJson:record.source?JSON.stringify(record.source):null};
+    });
     const [result]=await this.query(`UNWIND $rows AS row
       MATCH (m:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId,modelId:row.modelId,version:row.modelVersion,digest:row.modelDigest,status:'published'})-[:HAS_OBJECT_TYPE]->(t:OntoKernelObjectType {namespace:$namespace,workspaceId:$workspaceId,id:row.typeId})
-      MERGE (i:OntoKernelEntity:OntoKernelObject {key:row.key}) ON CREATE SET i.namespace=$namespace,i.workspaceId=$workspaceId,i.objectId=row.objectId
-      WITH row,m,t,i WHERE i.namespace=$namespace AND i.workspaceId=$workspaceId AND i.objectId=row.objectId
+      MERGE (i:OntoKernelEntity:OntoKernelObject {key:row.key}) ON CREATE SET i.namespace=$namespace,i.workspaceId=$workspaceId,i.objectId=row.objectId,i.typeId=row.typeId
+      WITH row,m,t,i WHERE i.namespace=$namespace AND i.workspaceId=$workspaceId AND i.objectId=row.objectId AND i.typeId=row.typeId
       CREATE (r:OntoKernelEntity:OntoKernelObjectRevision {key:row.revisionKey,namespace:$namespace,workspaceId:$workspaceId,objectId:row.objectId,revision:row.revision,typeId:row.typeId,modelId:row.modelId,modelVersion:row.modelVersion,modelDigest:row.modelDigest,valuesJson:row.valuesJson,sourceJson:row.sourceJson})
       CREATE (i)-[:HAS_REVISION]->(r) CREATE (r)-[:INSTANCE_OF]->(t) CREATE (r)-[:USES_MODEL]->(m) SET i.currentRevision=row.revision RETURN count(r) AS written`,{rows});
     if(result?.written!==records.length)throw new KernelError('STORE_PROTOCOL_FAILED','Incomplete batch');
@@ -196,28 +225,65 @@ class GraphTransaction implements KernelTransaction {
     const r=row.r,values=typeof r.valuesJson==='string'?JSON.parse(r.valuesJson) as Record<string,string|number|boolean>:undefined;
     return {relationId:r.relationId,revision:r.revision,typeId:r.typeId,model:{modelId:r.modelId,version:r.modelVersion,digest:r.modelDigest},...(values&&Object.keys(values).length?{values}:{}),authority:{kind:r.authorityKind},participants:row.participants};
   }
-  private async relations(key:string|null,revision?:number):Promise<RelationRecord[]>{
+  private async relations(filter:{key?:string;relationId?:string;ownerTypeId?:string},revision?:number):Promise<RelationRecord[]>{
     const rows=await this.query(`MATCH (i:OntoKernelRelation {namespace:$namespace,workspaceId:$workspaceId})-[:HAS_REVISION]->(r:OntoKernelRelationRevision {namespace:$namespace,workspaceId:$workspaceId})
-      WHERE ($key IS NULL OR i.key=$key) AND r.revision=coalesce($revision,i.currentRevision)
+      WHERE ($key IS NULL OR i.key=$key) AND ($relationId IS NULL OR i.relationId=$relationId) AND ($ownerTypeId IS NULL OR i.ownerTypeId=$ownerTypeId) AND r.revision=coalesce($revision,i.currentRevision)
       OPTIONAL MATCH (r)-[p:PARTICIPANT]->(o:OntoKernelObjectRevision {namespace:$namespace,workspaceId:$workspaceId})
       WITH r,p,o ORDER BY p.position
-      RETURN properties(r) AS r,collect(CASE WHEN p IS NULL THEN null ELSE {roleId:p.roleId,objectId:o.objectId,objectRevision:p.objectRevision} END) AS participants`,{key,revision:revision??null});return rows.map(row=>this.relation(row as {r:any;participants:any[]}));
+      RETURN properties(r) AS r,collect(CASE WHEN p IS NULL THEN null ELSE {roleId:p.roleId,objectId:o.objectId,objectRevision:p.objectRevision} END) AS participants`,{key:filter.key??null,relationId:filter.relationId??null,ownerTypeId:filter.ownerTypeId??null,revision:revision??null});return rows.map(row=>this.relation(row as {r:any;participants:any[]}));
   }
-  async getRelation(relationId:string,revision?:number):Promise<RelationRecord|null>{return (await this.relations(this.key('relation',relationId),revision))[0]??null;}
-  async listRelations():Promise<RelationRecord[]>{return this.relations(null);}
-  async appendRelation(record:RelationRecord):Promise<void>{
-    const revisionKey=this.key('relationRevision',record.relationId,record.revision);
+  async getRelation(relationId:string,revision?:number,ownerTypeId?:string):Promise<RelationRecord|null>{
+    if(ownerTypeId!==undefined){
+      identifier(ownerTypeId);
+      return (await this.relations({key:this.key('relation',ownerTypeId,relationId)},revision))[0]??null;
+    }
+    const rows=await this.relations({relationId},revision);
+    if(rows.length>1)throw new KernelError('RELATION_ID_AMBIGUOUS','Relation id exists in multiple owner types');
+    return rows[0]??null;
+  }
+  async listRelations(ownerTypeId?:string):Promise<RelationRecord[]>{
+    if(ownerTypeId!==undefined)identifier(ownerTypeId);
+    return this.relations(ownerTypeId===undefined?{}:{ownerTypeId});
+  }
+  /** Compatibility for adapters calling the store directly without a resolved model scope. */
+  private async derivedRelationOwner(record:RelationRecord):Promise<string>{
+    const [row]=await this.query(`MATCH (r:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId,modelId:$modelId,version:$modelVersion,digest:$modelDigest,status:'published'}) RETURN r.definition AS definition`,{modelId:record.model.modelId,modelVersion:record.model.version,modelDigest:record.model.digest});
+    if(typeof row?.definition==='string'){
+      try{
+        const definition=JSON.parse(row.definition) as ModelDefinition;
+        const type=definition.relationTypes?.find(item=>item.id===record.typeId);
+        if(type)return relationOwnerTypeId(type);
+      }catch{/* a malformed mirror cannot supply an ownership scope */ }
+    }
+    throw new KernelError('RELATION_OWNER_REQUIRED','Relation owner type is unavailable');
+  }
+  async appendRelation(record:RelationRecord,scope?:RelationScope):Promise<void>{
+    const ownerTypeId=scope?.ownerTypeId??await this.derivedRelationOwner(record);
+    identifier(ownerTypeId);
+    const relationKey=this.key('relation',ownerTypeId,record.relationId),revisionKey=this.key('relationRevision',ownerTypeId,record.relationId,record.revision);
     await this.query(`MATCH (m:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId,modelId:$modelId,version:$modelVersion,digest:$modelDigest,status:'published'})-[:HAS_RELATION_TYPE]->(t:OntoKernelRelationType {namespace:$namespace,workspaceId:$workspaceId,id:$typeId})
-      MERGE (i:OntoKernelEntity:OntoKernelRelation {key:$key}) ON CREATE SET i.namespace=$namespace,i.workspaceId=$workspaceId,i.relationId=$relationId
-      CREATE (r:OntoKernelEntity:OntoKernelRelationRevision {key:$revisionKey,namespace:$namespace,workspaceId:$workspaceId,relationId:$relationId,revision:$revision,typeId:$typeId,modelId:$modelId,modelVersion:$modelVersion,modelDigest:$modelDigest,authorityKind:$authorityKind,valuesJson:$valuesJson})
+      MERGE (i:OntoKernelEntity:OntoKernelRelation {key:$relationKey}) ON CREATE SET i.namespace=$namespace,i.workspaceId=$workspaceId,i.relationId=$relationId,i.ownerTypeId=$ownerTypeId
+      CREATE (r:OntoKernelEntity:OntoKernelRelationRevision {key:$revisionKey,namespace:$namespace,workspaceId:$workspaceId,relationId:$relationId,ownerTypeId:$ownerTypeId,revision:$revision,typeId:$typeId,modelId:$modelId,modelVersion:$modelVersion,modelDigest:$modelDigest,authorityKind:$authorityKind,valuesJson:$valuesJson})
       CREATE (i)-[:HAS_REVISION]->(r) CREATE (r)-[:INSTANCE_OF]->(t) CREATE (r)-[:USES_MODEL]->(m) SET i.currentRevision=$revision`,{
-      key:this.key('relation',record.relationId),revisionKey,relationId:record.relationId,revision:record.revision,typeId:record.typeId,modelId:record.model.modelId,modelVersion:record.model.version,modelDigest:record.model.digest,authorityKind:record.authority.kind,valuesJson:record.values&&Object.keys(record.values).length?JSON.stringify(record.values):null});
-    for(const [position,p] of record.participants.entries())await this.query(`MATCH (r:OntoKernelRelationRevision {namespace:$namespace,workspaceId:$workspaceId,key:$revisionKey}), (o:OntoKernelObjectRevision {namespace:$namespace,workspaceId:$workspaceId,key:$objectKey})
-      CREATE (r)-[:PARTICIPANT {roleId:$roleId,objectRevision:$objectRevision,position:$position}]->(o)`,{revisionKey,objectKey:this.key('objectRevision',p.objectId,p.objectRevision),...p,position});
+      relationKey,revisionKey,relationId:record.relationId,ownerTypeId,revision:record.revision,typeId:record.typeId,modelId:record.model.modelId,modelVersion:record.model.version,modelDigest:record.model.digest,authorityKind:record.authority.kind,valuesJson:record.values&&Object.keys(record.values).length?JSON.stringify(record.values):null});
+    for(const [position,p] of record.participants.entries()){
+      let objectKey:string|undefined;
+      if(scope?.participantTypeIds?.[position]!==undefined){
+        identifier(scope.participantTypeIds[position]!);
+        objectKey=this.key('objectRevision',scope.participantTypeIds[position]!,p.objectId,p.objectRevision);
+      }else{
+        const candidates=await this.query(`MATCH (o:OntoKernelObjectRevision {namespace:$namespace,workspaceId:$workspaceId,objectId:$objectId,revision:$objectRevision}) RETURN o.key AS key`,{objectId:p.objectId,objectRevision:p.objectRevision});
+        if(candidates.length>1)throw new KernelError('OBJECT_ID_AMBIGUOUS','Relation participant id exists in multiple types');
+        if(!candidates.length)throw new KernelError('OBJECT_NOT_FOUND','Relation participant revision was not found');
+        objectKey=candidates[0]!.key as string;
+      }
+      await this.query(`MATCH (r:OntoKernelRelationRevision {namespace:$namespace,workspaceId:$workspaceId,key:$revisionKey}), (o:OntoKernelObjectRevision {namespace:$namespace,workspaceId:$workspaceId,key:$objectKey})
+        CREATE (r)-[:PARTICIPANT {roleId:$roleId,objectRevision:$objectRevision,position:$position}]->(o)`,{revisionKey,objectKey,...p,position});
+    }
   }
-  async appendRelations(records:RelationRecord[]):Promise<void>{
+  async appendRelations(records:RelationRecord[],scopes?:RelationScope[]):Promise<void>{
     if(records.length>2000)throw new KernelError('MAPPING_INPUT_TOO_LARGE','Batch too large');
-    for(const record of records)await this.appendRelation(record);
+    for(const [index,record] of records.entries())await this.appendRelation(record,scopes?.[index]);
   }
   async getOperation(operationId:string):Promise<OperationRecord|null>{
     const [row]=await this.query(`MATCH (o:OntoKernelOperation {namespace:$namespace,workspaceId:$workspaceId,key:$key}) RETURN o.operationId AS operationId,o.principalId AS principalId,o.digest AS digest,o.resultJson AS resultJson`,{key:this.key('operation',operationId)});

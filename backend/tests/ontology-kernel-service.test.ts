@@ -11,10 +11,22 @@ function memoryStore():KernelStore&{activeOf:(workspaceId:string,modelId:string)
     const pending=structuredClone(state),key=(kind:string,id:string)=>JSON.stringify([workspaceId,kind,id]);
     const get=async(kind:string,id:string,revision?:number)=>{const all=pending.get(key(kind,id))??[];return structuredClone(revision===undefined?all.at(-1)??null:all.find((v:any)=>v.revision===revision)??null);};
     const append=async(kind:string,id:string,value:any)=>{const k=key(kind,id);pending.set(k,[...(pending.get(k)??[]),structuredClone(value)]);};
+    const entityKey=(kind:'object'|'relation',scope:string,id:string)=>JSON.stringify([workspaceId,kind,scope,id]);
+    const entityRevision=(entries:any[],revision?:number)=>structuredClone(revision===undefined?entries.at(-1)??null:entries.find((v:any)=>v.revision===revision)??null);
+    const getScoped=(kind:'object'|'relation',id:string,revision?:number,scope?:string)=>{
+      if(scope!==undefined)return entityRevision(pending.get(entityKey(kind,scope,id))??[],revision);
+      const matches=[...pending.entries()].filter(([k])=>{const p=JSON.parse(k);return Array.isArray(p)&&p.length===4&&p[0]===workspaceId&&p[1]===kind&&p[3]===id;});
+      if(matches.length>1)throw new KernelError(kind==='object'?'OBJECT_ID_AMBIGUOUS':'RELATION_ID_AMBIGUOUS','Ambiguous id');
+      return matches[0]?entityRevision(matches[0][1],revision):null;
+    };
+    const allScoped=(kind:'object'|'relation',id:string)=>[...pending.entries()].filter(([k])=>{const p=JSON.parse(k);return Array.isArray(p)&&p.length===4&&p[0]===workspaceId&&p[1]===kind&&p[3]===id;}).map(([,entries])=>entityRevision(entries)).filter(Boolean);
     const tx:KernelTransaction={getModel:(k,r)=>get('model',JSON.stringify(k),r),saveModel:r=>append('model',JSON.stringify({modelId:r.definition.modelId,version:r.definition.version}),r),
       getActiveModel:async id=>pending.get(key('active',id))??null,setActiveModel:async r=>{pending.set(key('active',r.modelId),structuredClone(r));},
-      getObject:(id,r)=>get('object',id,r),appendObject:r=>append('object',r.objectId,r),getRelation:(id,r)=>get('relation',id,r),appendRelation:r=>append('relation',r.relationId,r),
-      listRelations:async()=>[...pending.entries()].filter(([k])=>{const [w,t]=JSON.parse(k);return w===workspaceId&&t==='relation';}).map(([,v])=>v.at(-1)),
+      getObject:(id,r,typeId)=>getScoped('object',id,r,typeId),getObjectCandidates:async id=>allScoped('object',id),
+      appendObject:async r=>{const k=entityKey('object',r.typeId,r.objectId);pending.set(k,[...(pending.get(k)??[]),structuredClone(r)]);},
+      getRelation:(id,r,ownerTypeId)=>getScoped('relation',id,r,ownerTypeId),
+      appendRelation:async(r,scope)=>{if(!scope)throw new KernelError('RELATION_OWNER_REQUIRED','Owner required');const k=entityKey('relation',scope.ownerTypeId,r.relationId);pending.set(k,[...(pending.get(k)??[]),structuredClone(r)]);},
+      listRelations:async ownerTypeId=>[...pending.entries()].filter(([k])=>{const p=JSON.parse(k);return Array.isArray(p)&&p.length===4&&p[0]===workspaceId&&p[1]==='relation'&&(ownerTypeId===undefined||p[2]===ownerTypeId);}).map(([,v])=>v.at(-1)),
       getOperation:async id=>pending.get(key('operation',id))??null,saveOperation:async r=>{pending.set(key('operation',r.operationId),structuredClone(r));}};
     const result=await callback(tx);if(write)state=pending;return result;
   },activeOf:(workspaceId:string,modelId:string)=>structuredClone(state.get(JSON.stringify([workspaceId,'active',modelId]))??null)};
@@ -192,9 +204,9 @@ test('activateModel requires model:publish and cannot write without authorizatio
   assert.equal(await denied.readOperation(actor,{workspaceId:'w',operationId:'activate-denied'}),null);
   assert.deepEqual(store.activeOf('w','m'),{modelId:'m',version:'2',digest:canonicalDigest(second)});
 });
-test('workspace-scoped object and relation ids cannot silently switch type under another type model',async()=>{
+test('object and relation ids are scoped by type or owner so equal ids coexist and unscoped reads report ambiguity',async()=>{
   const m={...definition,relationTypes:[{id:'optional',roles:[{id:'member',objectTypeIds:['thing'],min:0,max:1}]}]};
-  const n={modelId:'n',version:'1',objectTypes:[{id:'thing',properties:[]},{id:'other',properties:[{id:'name',kind:'string' as const,required:true},{id:'secret',kind:'string' as const,required:false}]}],relationTypes:[{id:'link',roles:[{id:'member',objectTypeIds:['thing'],min:0,max:1}]},{id:'link2',roles:[{id:'member',objectTypeIds:['thing'],min:0,max:1}]}]};
+  const n={modelId:'n',version:'1',objectTypes:[{id:'thing',properties:[]},{id:'other',properties:[{id:'name',kind:'string' as const,required:true},{id:'secret',kind:'string' as const,required:false}]}],relationTypes:[{id:'link',roles:[{id:'member',objectTypeIds:['thing'],min:0,max:1}]},{id:'link2',roles:[{id:'member',objectTypeIds:['other'],min:0,max:1}]}]};
   const store=memoryStore(),service=new OntologyKernelService(store,allow);
   for(const model of [m,n]){
     assert.equal((await service.execute(actor,command('save-'+model.modelId,'saveModel',model))).state,'committed');
@@ -203,15 +215,17 @@ test('workspace-scoped object and relation ids cannot silently switch type under
   const mref={...object.model,digest:canonicalDigest(m)},nref={modelId:'n',version:'1',digest:canonicalDigest(n)};
   assert.equal((await service.execute(actor,command('object','putObject',{...object,model:mref}))).state,'committed');
   assert.equal((await service.execute(actor,command('relation','putRelation',{relationId:'r',model:mref,typeId:'optional',authority:{kind:'platform'},participants:[{roleId:'member',objectId:'o'}]}))).state,'committed');
-  assert.deepEqual(await service.execute(actor,command('object-type-switch','putObject',{...object,typeId:'other',model:nref,values:{name:'two'}},1)),{state:'rejected',operationId:'object-type-switch',code:'OBJECT_TYPE_CONFLICT'});
-  const unchangedObject=await service.readObject(actor,{workspaceId:'w',objectId:'o'});
-  assert.equal(unchangedObject?.typeId,'thing');assert.equal(unchangedObject?.revision,1);
-  // A relation type switch is only a collision when the new relation payload itself validates;
-  // use an object and relation declared by the same target model, then switch type in place.
+  assert.equal((await service.execute(actor,command('object-other','putObject',{objectId:'o',typeId:'other',model:nref,values:{name:'two'}}))).state,'committed');
+  assert.equal((await service.readObject(actor,{workspaceId:'w',objectId:'o',typeId:'thing'}))?.values.name,'one');
+  assert.equal((await service.readObject(actor,{workspaceId:'w',objectId:'o',typeId:'other'}))?.values.name,'two');
+  await assert.rejects(service.readObject(actor,{workspaceId:'w',objectId:'o'}),{code:'OBJECT_ID_AMBIGUOUS'});
   assert.equal((await service.execute(actor,command('object-n','putObject',{objectId:'o2',typeId:'thing',model:nref,values:{}}))).state,'committed');
   assert.equal((await service.execute(actor,command('relation-n','putRelation',{relationId:'r2',model:nref,typeId:'link',authority:{kind:'platform'},participants:[{roleId:'member',objectId:'o2'}]}))).state,'committed');
-  assert.deepEqual(await service.execute(actor,command('relation-type-switch','putRelation',{relationId:'r2',model:nref,typeId:'link2',authority:{kind:'platform'},participants:[{roleId:'member',objectId:'o2'}]},1)),{state:'rejected',operationId:'relation-type-switch',code:'RELATION_TYPE_CONFLICT'});
-  const unchangedRelation=await service.readRelation(actor,{workspaceId:'w',relationId:'r'});
+  assert.equal((await service.execute(actor,command('relation-other-owner','putRelation',{relationId:'r2',model:nref,typeId:'link2',authority:{kind:'platform'},participants:[{roleId:'member',objectId:'o'}]}))).state,'committed');
+  assert.equal((await service.readRelation(actor,{workspaceId:'w',relationId:'r2',ownerTypeId:'thing'}))?.typeId,'link');
+  assert.equal((await service.readRelation(actor,{workspaceId:'w',relationId:'r2',ownerTypeId:'other'}))?.typeId,'link2');
+  await assert.rejects(service.readRelation(actor,{workspaceId:'w',relationId:'r2'}),{code:'RELATION_ID_AMBIGUOUS'});
+  const unchangedRelation=await service.readRelation(actor,{workspaceId:'w',relationId:'r',ownerTypeId:'thing'});
   assert.equal(unchangedRelation?.typeId,'optional');assert.equal(unchangedRelation?.revision,1);
 });
 test('a relation type may link canonical objects of another type and another type version when its roles allow them',async()=>{

@@ -1,0 +1,50 @@
+{
+  "kind": "ontology-type-key-migration",
+  "generatedAt": "2026-12-16T17:44:50.103Z",
+  "mode": "apply",
+  "result": "migrated",
+  "writesPerformed": 10012,
+  "workspaceId": "local-ontology",
+  "namespace": "metaontoos_local",
+  "before": {
+    "namespace": "metaontoos_local",
+    "plannedChanges": 10012,
+    "issueCount": 0,
+    "issues": [],
+    "summary": {
+      "objects": {
+        "containers": 5005,
+        "legacyContainers": 5005,
+        "revisions": 5005,
+        "legacyRevisions": 5005
+      },
+      "relations": {
+        "containers": 1,
+        "legacyContainers": 1,
+        "revisions": 1,
+        "legacyRevisions": 1
+      }
+    }
+  },
+  "after": {
+    "namespace": "metaontoos_local",
+    "plannedChanges": 0,
+    "issueCount": 0,
+    "issues": [],
+    "summary": {
+      "objects": {
+        "containers": 5005,
+        "legacyContainers": 0,
+        "revisions": 5005,
+        "legacyRevisions": 0
+      },
+      "relations": {
+        "containers": 1,
+        "legacyContainers": 0,
+        "revisions": 1,
+        "legacyRevisions": 0
+      }
+    }
+  },
+  "backupPath": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\.local\\l01-type-key-backup-20261217.json"
+}

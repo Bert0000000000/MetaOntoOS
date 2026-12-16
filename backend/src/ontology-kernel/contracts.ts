@@ -76,6 +76,8 @@ export type ObjectRecord = ObjectInput & {revision:number;source?:SourceRef};
 export type RelationValue = string|number|boolean;
 export type RelationInput = {relationId:string;model:ModelRef;typeId:string;participants:Array<{roleId:string;objectId:string}>;values?:Record<string,RelationValue>;authority:{kind:'platform'}};
 export type RelationRecord = Omit<RelationInput,'participants'> & {revision:number;participants:Array<{roleId:string;objectId:string;objectRevision:number}>};
+/** Explicit ownership for a relation write; participant type ids keep equal bare ids unambiguous. */
+export type RelationScope = {ownerTypeId:string;participantTypeIds?:string[]};
 /** One object-level formal release. The snapshot is the object draft projection captured by the workbench. */
 export type ObjectRelease = {
   objectId:string;objectName?:string;objectKey?:string;version:string;note?:string;scope?:string;
@@ -113,21 +115,23 @@ export interface KernelTransaction {
   saveModel(record:ModelRecord):Promise<void>;
   getActiveModel(modelId:string):Promise<ModelRef|null>;
   setActiveModel(ref:ModelRef):Promise<void>;
-  getObjects?(objectIds:string[]):Promise<ObjectRecord[]>;
+  getObjects?(objectIds:string[],typeId?:string):Promise<ObjectRecord[]>;
   appendObjects?(records:ObjectRecord[]):Promise<void>;
-  getObject(objectId:string,revision?:number):Promise<ObjectRecord|null>;
+  getObject(objectId:string,revision?:number,typeId?:string):Promise<ObjectRecord|null>;
+  /** Every type-local object sharing a bare id; used only to resolve a typed relation participant. */
+  getObjectCandidates?(objectId:string):Promise<ObjectRecord[]>;
   /**
    * Optional history browse used by platform record maintenance. Returns revision numbers newest
    * first, bounded by the caller (≤50). Adapters that cannot browse history omit it; the service
    * then reports HISTORY_UNAVAILABLE instead of inventing versions.
    */
-  objectRevisionIds?(objectId:string,limit:number):Promise<number[]>;
+  objectRevisionIds?(objectId:string,limit:number,typeId?:string):Promise<number[]>;
   appendObject(record:ObjectRecord):Promise<void>;
-  getRelation(relationId:string,revision?:number):Promise<RelationRecord|null>;
-  appendRelation(record:RelationRecord):Promise<void>;
+  getRelation(relationId:string,revision?:number,ownerTypeId?:string):Promise<RelationRecord|null>;
+  appendRelation(record:RelationRecord,scope?:RelationScope):Promise<void>;
   /** Optional batched form used by source import; adapters may fall back to appendRelation. */
-  appendRelations?(records:RelationRecord[]):Promise<void>;
-  listRelations():Promise<RelationRecord[]>;
+  appendRelations?(records:RelationRecord[],scopes?:RelationScope[]):Promise<void>;
+  listRelations(ownerTypeId?:string):Promise<RelationRecord[]>;
   getOperation(operationId:string):Promise<OperationRecord|null>;
   saveOperation(record:OperationRecord):Promise<void>;
   /** Optional browse capability; older kernel-only adapters need not implement it. */

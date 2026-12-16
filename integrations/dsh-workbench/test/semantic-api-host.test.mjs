@@ -17,6 +17,20 @@ test('semantic proxy forwards fixed routes with only the server token and unique
  assert.equal(f.seen[5].url,'/api/data/semantic/objects/%E8%AE%BE%E5%A4%87%20A?revision=2');
  for(const s of [401,403,409,503]){f.respond(s,'{"code":"SEMANTIC_FAILURE"}');assert.equal((await f.get('/status')).status,s);}
 });
+test('semantic detail forwards the typed instance disambiguator only on its matching endpoint',async t=>{
+ // L-01: object ids are unique per type and relation ids per owner type. Once legacy single-key
+ // rows are migrated, callers that already know the type can still resolve an ambiguous id without
+ // guessing from whichever row happens to be found first. The host must not widen the envelope to
+ // arbitrary or cross-endpoint query fields.
+ const f=await fixture(t);
+ assert.equal((await f.get('/objects/device-1?revision=2&typeId=thing-a')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/semantic/objects/device-1?revision=2&typeId=thing-a');
+ assert.equal((await f.get('/relations/link-1?revision=1&ownerTypeId=thing-a')).status,200);
+ assert.equal(f.seen.at(-1).url,'/api/data/semantic/relations/link-1?revision=1&ownerTypeId=thing-a');
+ const before=f.seen.length;
+ for(const path of ['/objects/device-1?ownerTypeId=thing-a','/relations/link-1?typeId=thing-a','/relations/link-1?ownerTypeId=..','/objects/device-1?revision=1&typeId=thing-a&typeId=thing-b','/objects/device-1?revision=1&typeId=thing-a&workspaceId=other'])assert.equal((await f.get(path)).status,400,path);
+ assert.equal(f.seen.length,before);
+});
 test('semantic proxy publishes the contract API version on every answer and passes an upstream value through',async t=>{
  const f=await fixture(t);
  // C-39: the contract requires X-MetaOntoOS-Api-Version on every /api/data/semantic and

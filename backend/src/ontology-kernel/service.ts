@@ -1,7 +1,8 @@
-import {KernelError,StoreOutcomeUnknown,type Actor,type Authorizer,type AuthorizationRequest,type Command,type CommandResult,type KernelStore,type KernelTransaction,type ModelKey,type ModelRef,type ObjectRecord,type Receipt,type RecognitionAdoptionExecutor} from './contracts.ts';
+import {KernelError,StoreOutcomeUnknown,type Actor,type Authorizer,type AuthorizationRequest,type Command,type CommandResult,type KernelStore,type KernelTransaction,type ModelKey,type ModelRef,type ObjectRecord,type Receipt,type RecognitionAdoptionExecutor,type RelationScope} from './contracts.ts';
 import {composeObjectRelease} from './object-release.ts';
 import {adoptionCandidates,canonicalDigest,fail,identifier,revision,shape,sourceBatchId,validateModel,validateObject,validateRelation,publishObjectRelease} from './validation.ts';
 import {readPublishBase} from './publish-baseline.ts';
+import {relationOwnerTypeId} from './type-keys.ts';
 
 /** Trusted server code supplies both the actor and authorizer; this class is not an HTTP authentication layer. */
 export class OntologyKernelService {
@@ -26,6 +27,12 @@ export class OntologyKernelService {
     const model=await tx.getModel({modelId:ref.modelId,version:ref.version}),active=await tx.getActiveModel(ref.modelId);
     if(!model||model.status!=='published'||!active||canonicalDigest(active)!==canonicalDigest(ref)||model.digest!==ref.digest)fail('MODEL_NOT_ACTIVE');
     return model.definition;
+  }
+  private async relationOwner(tx:KernelTransaction,ref:ModelRef,typeId:string):Promise<string>{
+    const record=await tx.getModel({modelId:ref.modelId,version:ref.version});
+    const type=record?.definition.relationTypes?.find(item=>item.id===typeId);
+    if(!type)fail('UNKNOWN_RELATION_TYPE');
+    return relationOwnerTypeId(type);
   }
   async execute(actor:Actor,input:Command):Promise<CommandResult>{
     const operationId=typeof input?.operationId==='string'?input.operationId:'';
@@ -61,10 +68,11 @@ export class OntologyKernelService {
           // Derive this server-internal scope from immutable history; do not expose it in operation records.
           const previousRevision=prior.result.receipt.revision-1;
           if(command.kind==='putObject'&&previousRevision>0){
-            const previous=await tx.getObject(entityId,previousRevision);if(!previous)fail('HISTORY_UNAVAILABLE');
+            const previous=await tx.getObject(entityId,previousRevision,command.payload.typeId);if(!previous)fail('HISTORY_UNAVAILABLE');
             for(const field of Object.keys(previous.values)){if(!Object.hasOwn(command.payload.values,field))await auth.check('object:write',entityId,field);}
           }else if(command.kind==='putRelation'){
-            const previous=previousRevision>0?await tx.getRelation(entityId,previousRevision):null;
+            const ownerTypeId=await this.relationOwner(tx,command.payload.model,command.payload.typeId);
+            const previous=previousRevision>0?await tx.getRelation(entityId,previousRevision,ownerTypeId):null;
             if(previousRevision>0&&!previous)fail('HISTORY_UNAVAILABLE');
             const objectIds=new Set([...command.payload.participants,...(previous?.participants??[])].map(p=>p.objectId));
             for(const objectId of objectIds)await auth.check('object:read',objectId);
@@ -122,20 +130,32 @@ export class OntologyKernelService {
           receipt={kind:command.kind,entityId,revision:next.revision};
         }else if(command.kind==='putObject'){
           const model=await this.published(tx,command.payload.model);validateObject(command.payload,model);
-          const previous=await tx.getObject(entityId);if(previous?.source)fail('SOURCE_OBJECT_READ_ONLY');this.expected(command.expectedRevision,previous?.revision??0);
-          // Object identifiers are workspace-scoped in the current kernel key layout. Refuse to let
-          // a write under another type silently overwrite that object and change its typeId.
-          if(previous&&previous.typeId!==command.payload.typeId)fail('OBJECT_TYPE_CONFLICT');
+          const previous=await tx.getObject(entityId,undefined,command.payload.typeId);if(previous?.source)fail('SOURCE_OBJECT_READ_ONLY');this.expected(command.expectedRevision,previous?.revision??0);
           for(const field of Object.keys(previous?.values??{})){if(!Object.hasOwn(command.payload.values,field))await auth.check('object:write',entityId,field);}
           const next={...command.payload,revision:(previous?.revision??0)+1};await tx.appendObject(next);receipt={kind:command.kind,entityId,revision:next.revision};
         }else{
-          const model=await this.published(tx,command.payload.model),previous=await tx.getRelation(entityId);this.expected(command.expectedRevision,previous?.revision??0);
+          const model=await this.published(tx,command.payload.model);
+          const relationType=model.relationTypes.find(item=>item.id===command.payload.typeId);if(!relationType)fail('UNKNOWN_RELATION_TYPE');
+          const ownerTypeId=relationOwnerTypeId(relationType);
+          const previous=await tx.getRelation(entityId,undefined,ownerTypeId);this.expected(command.expectedRevision,previous?.revision??0);
           const affectedObjects=new Set([...command.payload.participants,...(previous?.participants??[])].map(p=>p.objectId));
           for(const objectId of affectedObjects)await auth.check('object:read',objectId);
-          const objects:ObjectRecord[]=[];for(const id of new Set(command.payload.participants.map(p=>p.objectId))){const object=await tx.getObject(id);if(object)objects.push(object);}
-          const participants=validateRelation(command.payload,model,objects,await tx.listRelations());
+          const candidates=new Map<string,ObjectRecord[]>();
+          for(const id of new Set(command.payload.participants.map(p=>p.objectId))){
+            if(tx.getObjectCandidates)candidates.set(id,await tx.getObjectCandidates(id));
+            else{const object=await tx.getObject(id);candidates.set(id,object?[object]:[]);}
+          }
+          const participants=validateRelation(command.payload,model,[...candidates.values()].flat(),await tx.listRelations(ownerTypeId));
+          const participantTypeIds=participants.map(p=>{
+            const role=relationType.roles.find(item=>item.id===p.roleId);if(!role)fail('UNKNOWN_ROLE');
+            const allowed=(candidates.get(p.objectId)??[]).filter(o=>role.objectTypeIds.includes(o.typeId));
+            if(allowed.length>1)fail('OBJECT_ID_AMBIGUOUS');if(allowed.length!==1)fail('PARTICIPANT_TYPE');
+            return allowed[0]!.typeId;
+          });
           if(previous&&previous.typeId!==command.payload.typeId)fail('RELATION_TYPE_CONFLICT');
-          const next={...command.payload,participants,revision:(previous?.revision??0)+1};await tx.appendRelation(next);receipt={kind:command.kind,entityId,revision:next.revision};
+          const next={...command.payload,participants,revision:(previous?.revision??0)+1};
+          const relationScope:RelationScope={ownerTypeId,participantTypeIds};
+          await tx.appendRelation(next,relationScope);receipt={kind:command.kind,entityId,revision:next.revision};
         }
         const result:Extract<CommandResult,{state:'committed'}>={state:'committed',operationId:command.operationId,receipt,...(already?{already}:{})};
         await tx.saveOperation({operationId:command.operationId,principalId:principal.principalId,digest,result});
@@ -155,10 +175,11 @@ export class OntologyKernelService {
     await auth.check('model:read',scope.key.modelId);
     return this.store.transaction(scope.workspaceId,false,async tx=>{const result=await tx.getModel(scope.key,scope.revision);await auth.recheck();return result;});
   }
-  async readObject(actor:Actor,input:{workspaceId:string;objectId:string;revision?:number}){
+  async readObject(actor:Actor,input:{workspaceId:string;objectId:string;revision?:number;typeId?:string}){
     const scope=structuredClone(input),auth=this.authorization({...actor},scope.workspaceId);identifier(scope.objectId);if(scope.revision!==undefined)revision(scope.revision);await auth.check('object:read',scope.objectId);
+    if(scope.typeId!==undefined)identifier(scope.typeId);
     return this.store.transaction(scope.workspaceId,false,async tx=>{
-      const object=await tx.getObject(scope.objectId,scope.revision);if(!object){await auth.recheck();return null;}
+      const object=await tx.getObject(scope.objectId,scope.revision,scope.typeId);if(!object){await auth.recheck();return null;}
       const values:ObjectRecord['values']={};for(const [field,value] of Object.entries(object.values)){
         try{await auth.check('object:read',scope.objectId,field);Object.defineProperty(values,field,{value,enumerable:true,writable:true,configurable:true});}
         catch(error){if(!(error instanceof KernelError&&error.code==='FORBIDDEN'))throw error;}
@@ -168,9 +189,10 @@ export class OntologyKernelService {
       return {...publicObject,values,...(publicSource?{source:publicSource}:{})};
     });
   }
-  async readRelation(actor:Actor,input:{workspaceId:string;relationId:string;revision?:number}){
+  async readRelation(actor:Actor,input:{workspaceId:string;relationId:string;revision?:number;ownerTypeId?:string}){
     const scope=structuredClone(input),auth=this.authorization({...actor},scope.workspaceId);identifier(scope.relationId);if(scope.revision!==undefined)revision(scope.revision);await auth.check('relation:read',scope.relationId);
-    return this.store.transaction(scope.workspaceId,false,async tx=>{const result=await tx.getRelation(scope.relationId,scope.revision);if(result)for(const p of result.participants)await auth.check('object:read',p.objectId);await auth.recheck();return result;});
+    if(scope.ownerTypeId!==undefined)identifier(scope.ownerTypeId);
+    return this.store.transaction(scope.workspaceId,false,async tx=>{const result=await tx.getRelation(scope.relationId,scope.revision,scope.ownerTypeId);if(result)for(const p of result.participants)await auth.check('object:read',p.objectId);await auth.recheck();return result;});
   }
   async readOperation(actor:Actor,input:{workspaceId:string;operationId:string}){
     const scope=structuredClone(input),principal={...actor},auth=this.authorization(principal,scope.workspaceId);identifier(scope.operationId);await auth.check('operation:read',scope.operationId);

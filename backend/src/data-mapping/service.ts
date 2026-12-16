@@ -81,7 +81,7 @@ export class DataMappingService {
           const targetObjectId=mappingObjectId(plan.datasetId,binding.targetTypeId,foreignKey);
           targetIds.add(targetObjectId);pairs.push({sourceObjectId:object.objectId,targetObjectId,row:object.row,keyDigest:object.keyDigest,foreignKey});
         }
-        const existing=new Set((await tx.getObjects([...targetIds])).map(object=>object.objectId));
+        const existing=new Set((await tx.getObjects([...targetIds],binding.targetTypeId)).map(object=>object.objectId));
         for(const pair of pairs){
           if(!existing.has(pair.targetObjectId)&&!inBatch.has(pair.targetObjectId)){addRowIssue({row:pair.row,code:'UNRESOLVED_FOREIGN_KEY',message:'外键指向的目标对象不存在；请先用同一数据源映射该目标类型。',keyDigest:pair.keyDigest});continue;}
           // Relation properties are converted here, from the same frozen row as the object values.
@@ -95,7 +95,7 @@ export class DataMappingService {
       scan.issues.sort((a,b)=>a.row-b.row);
     }
     const blockedRows=new Set(scan.issues.map(issue=>issue.row));scan.objects=scan.objects.filter(object=>!blockedRows.has(object.row));
-    const current=new Map((await tx.getObjects(scan.objects.map(o=>o.objectId))).map(o=>[o.objectId,o])),expected:CheckInput['expected']=[];
+    const current=new Map((await tx.getObjects(scan.objects.map(o=>o.objectId),plan.typeId)).map(o=>[o.objectId,o])),expected:CheckInput['expected']=[];
     for(const object of scan.objects){const previous=current.get(object.objectId);if(previous&&(!previous.source||previous.source.datasetId!==plan.datasetId||previous.typeId!==plan.typeId||previous.source.keyDigest!==object.keyDigest)){scan.issues.push({row:object.row,keyDigest:object.keyDigest,code:'SOURCE_OWNERSHIP_CONFLICT',message:'此行的对象已被其他权威来源占用。'});continue;}expected.push({objectId:object.objectId,revision:previous?.revision??0,fields:[...new Set([...Object.keys(object.values),...Object.keys(previous?.values??{})])]});}
     if(scan.issues.some(issue=>issue.code==='SOURCE_OWNERSHIP_CONFLICT')){const conflicted=new Set(scan.issues.map(issue=>issue.row));scan.objects=scan.objects.filter(object=>!conflicted.has(object.row));}
     scan.issues.sort((a,b)=>a.row-b.row);

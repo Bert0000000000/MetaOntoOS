@@ -1,7 +1,8 @@
-import {KernelError,StoreOutcomeUnknown,type KernelStore,type ObjectRecord,type ModelRef,type KernelTransaction,type RelationInput,type RelationRecord,type ModelDefinition} from './contracts.ts';
+import {KernelError,StoreOutcomeUnknown,type KernelStore,type ObjectRecord,type ModelRef,type KernelTransaction,type RelationInput,type RelationRecord,type ModelDefinition,type RelationScope} from './contracts.ts';
 import {canonicalDigest,fail,validateObject,validateRelation} from './validation.ts';
 import type {AuthorizationLease} from './platform-authority.ts';
 import type {MappingOutcome} from '../data-mapping/contracts.ts';
+import {relationOwnerTypeId} from './type-keys.ts';
 export type SourceBatch={id:string;actorId:string;graphRevision:string;planDigest:string;inputDigest:string;batchId?:string;model:ModelRef;expected:{objectId:string;revision:number;fields:string[]}[];objects:ObjectRecord[];relations?:RelationInput[];digest:string};
 export async function mappingAccess(lease:AuthorizationLease,batch?:Pick<SourceBatch,'actorId'|'expected'|'relations'>){
  if(batch&&batch.actorId!==lease.principalId)fail('FORBIDDEN');
@@ -29,19 +30,32 @@ export class SourceImportService {
   if(error instanceof StoreOutcomeUnknown)return {state:'unknown',operationId,reconciliationRequired:true};
   if(error instanceof KernelError)return error.code==='REVISION_CONFLICT'||error.code==='OPERATION_CONFLICT'?{state:'conflict',operationId,code:error.code,...(error.actualRevision===undefined?{}:{actualRevision:error.actualRevision})}:{state:'rejected',operationId,code:error.code};throw error;
  }
- private async appendRelations(tx:KernelTransaction,relations:RelationInput[],definition:ModelDefinition){
-  if(!tx.appendRelations||!tx.getObjects)fail('BULK_STORE_REQUIRED');
-  const ids=[...new Set(relations.flatMap(relation=>relation.participants.map(participant=>participant.objectId)))];
-  const objects=new Map((await tx.getObjects(ids)).map(object=>[object.objectId,object]));
-  const existing=await tx.listRelations(),records:RelationRecord[]=[];
-  for(const relation of relations){
-    // A deterministic relation id plus this check makes replays and re-runs of the same mapping
-    // no-ops instead of stacking revisions of the same edge.
-    if(await tx.getRelation(relation.relationId))continue;
-    const participants=relation.participants.map(participant=>{const object=objects.get(participant.objectId);if(!object)fail('OBJECT_NOT_FOUND');return object;});
-    records.push({relationId:relation.relationId,model:relation.model,typeId:relation.typeId,...(relation.values?{values:relation.values}:{}),authority:relation.authority,revision:1,participants:validateRelation(relation,definition,participants,existing)});
-  }
-  if(records.length)await tx.appendRelations(records);
+  private async appendRelations(tx:KernelTransaction,relations:RelationInput[],definition:ModelDefinition){
+    if(!tx.appendRelations||!tx.getObjects)fail('BULK_STORE_REQUIRED');
+    const ids=[...new Set(relations.flatMap(relation=>relation.participants.map(participant=>participant.objectId)))];
+    const candidates=new Map<string,ObjectRecord[]>();
+    for(const id of ids){
+      if(tx.getObjectCandidates)candidates.set(id,await tx.getObjectCandidates(id));
+      else{const object=await tx.getObject(id);candidates.set(id,object?[object]:[]);}
+    }
+    const records:RelationRecord[]=[],scopes:RelationScope[]=[];
+    for(const relation of relations){
+      const type=definition.relationTypes.find(item=>item.id===relation.typeId);if(!type)fail('UNKNOWN_RELATION_TYPE');
+      const ownerTypeId=relationOwnerTypeId(type),existing=await tx.listRelations(ownerTypeId);
+      // A deterministic relation id plus this check makes replays and re-runs of the same mapping
+      // no-ops instead of stacking revisions of the same edge.
+      if(await tx.getRelation(relation.relationId,undefined,ownerTypeId))continue;
+      const participants=validateRelation(relation,definition,[...candidates.values()].flat(),existing);
+      const participantTypeIds=participants.map(p=>{
+        const role=type.roles.find(item=>item.id===p.roleId);if(!role)fail('UNKNOWN_ROLE');
+        const allowed=(candidates.get(p.objectId)??[]).filter(o=>role.objectTypeIds.includes(o.typeId));
+        if(allowed.length>1)fail('OBJECT_ID_AMBIGUOUS');if(allowed.length!==1)fail('PARTICIPANT_TYPE');
+        return allowed[0]!.typeId;
+      });
+      records.push({relationId:relation.relationId,model:relation.model,typeId:relation.typeId,...(relation.values?{values:relation.values}:{}),authority:relation.authority,revision:1,participants});
+      scopes.push({ownerTypeId,participantTypeIds});
+    }
+    if(records.length)await tx.appendRelations(records,scopes);
  }
  async apply(lease:AuthorizationLease,batch:SourceBatch):Promise<MappingOutcome>{const operationId='mapping-'+batch.id;try{
   await mappingAccess(lease,batch);
@@ -51,9 +65,13 @@ export class SourceImportService {
    // Neo4j's workspace write lock increments N on admission. The frozen check saw N, this transaction sees N+1.
    if(!/^\d+$/.test(batch.graphRevision)||BigInt(await tx.getDataRevision())!==BigInt(batch.graphRevision)+1n)fail('REVISION_CONFLICT');
    const model=await tx.getModel(batch.model),active=await tx.getActiveModel(batch.model.modelId);if(!model||model.status!=='published'||model.digest!==batch.model.digest||canonicalDigest(active)!==canonicalDigest(batch.model))fail('MODEL_NOT_ACTIVE');
-   const current=new Map((await tx.getObjects(batch.expected.map(e=>e.objectId))).map(o=>[o.objectId,o]));
+    const current=new Map<string,ObjectRecord>();
+    const byType=new Map<string,string[]>();
+    const requestedType=new Map(batch.objects.map(object=>[object.objectId,object.typeId]));
+    for(const expected of batch.expected){const typeId=requestedType.get(expected.objectId);if(typeId)byType.set(typeId,[...(byType.get(typeId)??[]),expected.objectId]);}
+    for(const [typeId,ids] of byType)for(const object of await tx.getObjects(ids,typeId))current.set(typeId+'|'+object.objectId,object);
    if(batch.expected.length!==batch.objects.length||new Set(batch.objects.map(o=>o.objectId)).size!==batch.objects.length||Buffer.byteLength(JSON.stringify(batch.objects))>2*1024*1024)fail('INVALID_BATCH');
-   for(const object of batch.objects){const expected=batch.expected.find(e=>e.objectId===object.objectId),old=current.get(object.objectId);if(!expected||expected.revision!==(old?.revision??0)||object.revision!==expected.revision+1)fail('REVISION_CONFLICT');
+    for(const object of batch.objects){const expected=batch.expected.find(e=>e.objectId===object.objectId),old=current.get(object.typeId+'|'+object.objectId);if(!expected||expected.revision!==(old?.revision??0)||object.revision!==expected.revision+1)fail('REVISION_CONFLICT');
     if(!object.source||object.source.mappingRunId!==batch.id||object.source.inputDigest!==batch.inputDigest||object.source.planDigest!==batch.planDigest)fail('INVALID_SOURCE');
     if(batch.batchId!==undefined&&object.source.batchId!==batch.batchId)fail('INVALID_SOURCE');
     if(old&&(!old.source||old.source.datasetId!==object.source.datasetId||old.typeId!==object.typeId||old.source.keyDigest!==object.source.keyDigest))fail('SOURCE_OWNERSHIP_CONFLICT');

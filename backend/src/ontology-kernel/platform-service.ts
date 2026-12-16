@@ -15,6 +15,7 @@ import {isCanonicalTypeModel,readPublishBase,withPublishBase,type PublishBase} f
 import {typePublishDataConflict,type TypePublishDataConflict} from './type-publish-guard.ts';
 import {composeObjectRelease} from './object-release.ts';
 import type {PublishConsumerGuardLike,PublishConsumerVerdict} from './publish-consumer-guard.ts';
+import {relationOwnerTypeId} from './type-keys.ts';
 
 type BrowseTransaction=KernelTransaction&Required<Pick<KernelTransaction,'getDataRevision'|'listPublishedModels'|'listEntityIds'>>;
 type InitializableStore=KernelStore&{initialize():Promise<void>};
@@ -153,10 +154,14 @@ export class PlatformKernelService {
  });}
   async page(identity:Identity,kind:'objects'|'relations',query:SemanticQuery):Promise<SemanticPage<SemanticObject|SemanticRelation>>{return this.run(identity,async(lease,store,kernel)=>{
   await this.readAccess(lease);const page=query.page??1,pageSize=query.pageSize??20;
-  const start=await store.transaction(lease.workspaceId,false,async tx=>{const dataRevision=await browse(tx).getDataRevision();if(query.dataRevision!==undefined&&query.dataRevision!==dataRevision)changed();const model=await tx.getModel(query);if(!model||model.status!=='published')throw new DomainError('模型版本不存在。',404,'MODEL_NOT_FOUND');const typeModel=model.definition.objectTypes.length===1&&model.definition.objectTypes[0]?.id===model.definition.modelId;const selected=await browse(tx).listEntityIds(kind,{modelId:query.modelId,version:query.version,...(typeModel?{allVersions:true}:{}),...(query.typeId?{typeId:query.typeId}:{}),...(query.search?{search:query.search}:{}),offset:(page-1)*pageSize,limit:pageSize});return {dataRevision,typeModel,model:{modelId:query.modelId,version:query.version,digest:model.digest},...selected};});
+  const start=await store.transaction(lease.workspaceId,false,async tx=>{const dataRevision=await browse(tx).getDataRevision();if(query.dataRevision!==undefined&&query.dataRevision!==dataRevision)changed();const model=await tx.getModel(query);if(!model||model.status!=='published')throw new DomainError('模型版本不存在。',404,'MODEL_NOT_FOUND');const typeModel=model.definition.objectTypes.length===1&&model.definition.objectTypes[0]?.id===model.definition.modelId;const selected=await browse(tx).listEntityIds(kind,{modelId:query.modelId,version:query.version,...(typeModel?{allVersions:true}:{}),...(query.typeId?{typeId:query.typeId}:{}),...(query.search?{search:query.search}:{}),offset:(page-1)*pageSize,limit:pageSize});
+   const relationType=kind==='relations'&&query.typeId?model.definition.relationTypes.find(item=>item.id===query.typeId):undefined;
+   const typeId=kind==='objects'?(query.typeId??(typeModel?query.modelId:undefined)):undefined;
+   const ownerTypeId=kind==='relations'?(typeModel?query.modelId:relationType?relationOwnerTypeId(relationType):undefined):undefined;
+   return {dataRevision,typeModel,scope:{...(typeId?{typeId}:{}),...(ownerTypeId?{ownerTypeId}:{})},model:{modelId:query.modelId,version:query.version,digest:model.digest},...selected};});
   const totalPages=Math.max(1,Math.ceil(start.total/pageSize));if(page>totalPages)throw new DomainError('页码超出当前范围。',422,'SEMANTIC_PAGE_OUT_OF_RANGE');
   const items:Array<SemanticObject|SemanticRelation>=[];
-  for(const id of start.ids){const value=kind==='objects'?await kernel.readObject(lease,{workspaceId:lease.workspaceId,objectId:id}):await kernel.readRelation(lease,{workspaceId:lease.workspaceId,relationId:id});if(!value)changed();items.push(value!);}
+  for(const id of start.ids){const value=kind==='objects'?await kernel.readObject(lease,{workspaceId:lease.workspaceId,objectId:id,...(start.scope.typeId?{typeId:start.scope.typeId}:{})}):await kernel.readRelation(lease,{workspaceId:lease.workspaceId,relationId:id,...(start.scope.ownerTypeId?{ownerTypeId:start.scope.ownerTypeId}:{})});if(!value)changed();items.push(value!);}
   // ADR 0024: a type-model reads its instances across the type's versions. The row's stored model
   // remains the provenance authority in the graph revision, but the page is the requested type
   // version so the semantic contract stays self-consistent.
@@ -175,7 +180,12 @@ export class PlatformKernelService {
    const dataRevision=await modelRevision(tx);if(q.dataRevision!==undefined&&q.dataRevision!==dataRevision)changed();
    const model=await tx.getModel({modelId:q.modelId,version:q.version});if(!model||model.status!=='published')throw new DomainError('模型版本不存在。',404,'MODEL_NOT_FOUND');
    const relations=(await tx.listRelations()).filter(relation=>relation.model.modelId===q.modelId&&relation.model.version===q.version);
-   return {dataRevision,digest:model.digest,relations};
+   const owners=new Map(relations.map(relation=>{
+    const type=model.definition.relationTypes.find(item=>item.id===relation.typeId);
+    return [relation.relationId,type?relationOwnerTypeId(type):undefined] as const;
+   }));
+   const objectTypeId=model.definition.objectTypes.length===1?model.definition.objectTypes[0]!.id:undefined;
+   return {dataRevision,digest:model.digest,relations,owners,objectTypeId};
   });
   const found=findObjectPaths(start.relations,{from:q.from,to:q.to,maxDepth:q.maxDepth,limit:q.limit});
   const hidden=(error:unknown)=>error instanceof KernelError&&error.code==='FORBIDDEN';
@@ -183,13 +193,13 @@ export class PlatformKernelService {
   for(const candidate of found.paths){
    const objects:SemanticObject[]=[];let visible=true;
    for(const objectId of candidate.objects){
-    try{const object=await kernel.readObject(lease,{workspaceId:lease.workspaceId,objectId});if(!object){visible=false;break;}objects.push(object);}
+     try{const object=await kernel.readObject(lease,{workspaceId:lease.workspaceId,objectId,...(start.objectTypeId?{typeId:start.objectTypeId}:{})});if(!object){visible=false;break;}objects.push(object);}
     catch(error){if(hidden(error)){visible=false;break;}throw error;}
    }
    if(!visible)continue;
    const relations:SemanticRelation[]=[];
    for(const relation of candidate.relations){
-    try{const value=await kernel.readRelation(lease,{workspaceId:lease.workspaceId,relationId:relation.relationId});if(!value){visible=false;break;}relations.push(value);}
+    try{const ownerTypeId=start.owners.get(relation.relationId);const value=await kernel.readRelation(lease,{workspaceId:lease.workspaceId,relationId:relation.relationId,...(ownerTypeId?{ownerTypeId}:{})});if(!value){visible=false;break;}relations.push(value);}
     catch(error){if(hidden(error)){visible=false;break;}throw error;}
    }
    if(!visible)continue;
@@ -198,7 +208,7 @@ export class PlatformKernelService {
   if(start.dataRevision!==await store.transaction(lease.workspaceId,false,modelRevision))changed();lease.assertUnexpired();
   return {engine:'neo4j',model:{modelId:q.modelId,version:q.version,digest:start.digest},dataRevision:start.dataRevision,authorizationRevision:lease.authorizationRevision,paths,truncated:found.truncated,limits:{maxDepth:q.maxDepth,limit:q.limit}};
  },'object:read',q.from);}
- object(identity:Identity,id:string,revision?:number){return this.run(identity,(lease,_store,kernel)=>kernel.readObject(lease,{workspaceId:lease.workspaceId,objectId:id,revision}),'object:read',id);}
+  object(identity:Identity,id:string,revision?:number,typeId?:string){return this.run(identity,(lease,_store,kernel)=>kernel.readObject(lease,{workspaceId:lease.workspaceId,objectId:id,revision,...(typeId?{typeId}:{})}),'object:read',id);}
  /**
   * Read one published object type as a bounded tabular projection for a data service. Field
   * authorization runs inside the same lease as the object reads: a property hidden from the
@@ -243,7 +253,7 @@ export class PlatformKernelService {
    }
    const rows:Array<{row:number;values:string[]}>=[];
    for(const id of snapshot.ids){
-    const object=await kernel.readObject(lease,{workspaceId:lease.workspaceId,objectId:id});
+    const object=await kernel.readObject(lease,{workspaceId:lease.workspaceId,objectId:id,typeId:query.typeId});
     if(!object)throw new DomainError('语义对象已变化，请重新读取。',409,'SEMANTIC_REVISION_CHANGED');
     const values:Record<string,string|number|boolean>=object.values??{};
     rows.push({row:rows.length+1,values:columns.map(column=>{
@@ -259,7 +269,7 @@ export class PlatformKernelService {
    return boundedSemanticResult({model:{modelId:query.modelId,version:query.version,digest:snapshot.model.digest},dataRevision:snapshot.dataRevision,columns,rows,total:snapshot.total});
   },'object:read');
  }
- relation(identity:Identity,id:string,revision?:number){return this.run(identity,(lease,_store,kernel)=>kernel.readRelation(lease,{workspaceId:lease.workspaceId,relationId:id,revision}));}
+ relation(identity:Identity,id:string,revision?:number,ownerTypeId?:string){return this.run(identity,(lease,_store,kernel)=>kernel.readRelation(lease,{workspaceId:lease.workspaceId,relationId:id,revision,...(ownerTypeId?{ownerTypeId}:{})}));}
  model(identity:Identity,modelId:string,version:string,revision?:number){return this.run(identity,(lease,_store,kernel)=>kernel.readModel(lease,{workspaceId:lease.workspaceId,key:{modelId,version},revision}),'model:read');}
  /**
   * Read the active published model. ADR 0024: a caller may name one object type explicitly; without
@@ -452,8 +462,8 @@ export class PlatformKernelService {
    const relationPage=await tx.listEntityIds('relations',{modelId:next.modelId,version:active.definition.version,allVersions:true,offset:0,limit:5001});
    if(page.total===0&&relationPage.total===0)return null;
    const ids=page.ids.slice(0,5000),relationIds=relationPage.ids.slice(0,5000);
-   const objects:ObjectRecord[]=tx.getObjects?await tx.getObjects(ids):(await Promise.all(ids.map(id=>tx.getObject(id)))).filter((entry):entry is ObjectRecord=>Boolean(entry));
-   const relations:RelationRecord[]=(await Promise.all(relationIds.map(id=>tx.getRelation(id)))).filter((entry):entry is RelationRecord=>Boolean(entry));
+   const objects:ObjectRecord[]=tx.getObjects?await tx.getObjects(ids,next.modelId):(await Promise.all(ids.map(id=>tx.getObject(id,undefined,next.modelId)))).filter((entry):entry is ObjectRecord=>Boolean(entry));
+   const relations:RelationRecord[]=(await Promise.all(relationIds.map(id=>tx.getRelation(id,undefined,next.modelId)))).filter((entry):entry is RelationRecord=>Boolean(entry));
    return typePublishDataConflict(active.definition,next,objects,relations,{truncated:page.total>ids.length||relationPage.total>relationIds.length});
   });
  }

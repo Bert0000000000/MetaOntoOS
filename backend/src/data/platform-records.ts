@@ -110,7 +110,7 @@ export class PlatformRecordService {
   return matches[0]!;
  }
  private async readRecord(lease:AuthorizationLease,kernel:OntologyKernelService,typeId:string,objectId:string):Promise<PlatformRecord|null>{
-  const record=await kernel.readObject(lease,{workspaceId:lease.workspaceId,objectId});
+  const record=await kernel.readObject(lease,{workspaceId:lease.workspaceId,objectId,typeId});
   return record&&record.typeId===typeId?record as PlatformRecord:null;
  }
  /**
@@ -124,7 +124,7 @@ export class PlatformRecordService {
   const receipt=prior.result.receipt;
   if(receipt.kind!=='putObject'||receipt.entityId!==request.objectId)throw new DomainError('同一操作标识已用于不同的记录写入。',409,'OPERATION_CONFLICT');
   const previousRevision=receipt.revision-1;
-  const previous=await store.transaction(lease.workspaceId,false,tx=>tx.getObject(request.objectId,receipt.revision));
+  const previous=await store.transaction(lease.workspaceId,false,tx=>tx.getObject(request.objectId,receipt.revision,typeId));
   if(!previous||previous.revision!==receipt.revision)throw new DomainError('操作历史不可读，无法确认重放内容。',503,'HISTORY_UNAVAILABLE');
   if(previous.typeId!==typeId||request.expectedRevision!==previousRevision||canonicalDigest(previous.values)!==canonicalDigest(request.values))throw new DomainError('同一操作标识不能更换写入内容。',409,'OPERATION_CONFLICT');
   const command:Command={workspaceId:lease.workspaceId,operationId:request.operationId,expectedRevision:previousRevision,kind:'putObject',payload:{objectId:request.objectId,model:previous.model,typeId:previous.typeId,values:previous.values}};

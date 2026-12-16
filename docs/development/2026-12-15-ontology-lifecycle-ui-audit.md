@@ -4,7 +4,7 @@
 
 - 这次不是再拿线上 9 个类型或单测代替真实使用。我们在本地固定实例 `http://127.0.0.1:3103` 上用真实 Chrome 打开实际页面，并用独立审视 Agent 交叉检查代码、组件和窄屏。
 - **上一轮“核心生命周期可用、条件放行”的结论说得过满。** 创建→编辑→校验→发布的 happy path 是通的，但“版本历史、数据摘要、草稿恢复/丢弃、退役、回滚、并发发布、跨类型关系”等生命周期闭环仍有多处缺失或风险，**全生命周期还不具备生产放行条件**。
-- 初轮先修了 6 处已实证问题（3 处生命周期/数据可见性、3 处 UI 样式与遮挡）；随后在目标续做轮又追加 3 项 P0 防线（F-07~F-09，见 §1.1），并完成三项 P1 可靠性/一致性修复（F-10 见 §1.2；F-11 发布基线见 §1.3；F-12 识别提升重试/标记持久化见 §1.4），修复了窄屏工作台页签/导航的可用性（F-13，见 §1.5），统一了关系端点/影响摘要/草稿入口的业务语言（F-14，见 §1.6），让已保存内核草稿在类型列表可见可直达（F-15，见 §1.7），封堵对象/关系跨类型 ID 静默改写（F-16，见 §1.8），为类型发布加数据兼容前置守卫（F-17，见 §1.9），补齐直发发布端点的基线检查（F-18，见 §1.10），修复本体图谱节点名截断/计数口径（F-19，见 §1.11），并对 U-05 做单对象桌面侧栏收敛（F-20，见 §1.12），补齐直发端点对 `auto-*` 的拒绝（F-21，见 §1.13），放行角色允许的跨类型/跨版本关系实例写入（F-22，见 §1.14），并补齐类型归属冲突的业务提示（F-23，见 §1.15），均只在本地固定实例验证，**没有发布到线上**。随后完成工作台跨类型关系端点与角色合同无损往返（L-02 工作台切片，提交 `41d09749`，见 §1.17），并在真实页面首次保存新版本时发现、修复了一个前端读回误判——它把服务端写入的 `publishBase` 当成内容被替换（F-24，提交 `4606fcb6`，见 §1.18）。类型发布前的消费者影响守卫也已接入，并在本地真实应用上验证了破坏性发布被阻断、纯展示变更可通过（L-06 切片，提交 `1606f1ac`、RLS 作用域修复 `d14ee7cc`，见 §1.19）。
+- 初轮先修了 6 处已实证问题（3 处生命周期/数据可见性、3 处 UI 样式与遮挡）；随后在目标续做轮又追加 3 项 P0 防线（F-07~F-09，见 §1.1），并完成三项 P1 可靠性/一致性修复（F-10 见 §1.2；F-11 发布基线见 §1.3；F-12 识别提升重试/标记持久化见 §1.4），修复了窄屏工作台页签/导航的可用性（F-13，见 §1.5），统一了关系端点/影响摘要/草稿入口的业务语言（F-14，见 §1.6），让已保存内核草稿在类型列表可见可直达（F-15，见 §1.7），封堵对象/关系跨类型 ID 静默改写（F-16，见 §1.8），为类型发布加数据兼容前置守卫（F-17，见 §1.9），补齐直发发布端点的基线检查（F-18，见 §1.10），修复本体图谱节点名截断/计数口径（F-19，见 §1.11），并对 U-05 做单对象桌面侧栏收敛（F-20，见 §1.12），补齐直发端点对 `auto-*` 的拒绝（F-21，见 §1.13），放行角色允许的跨类型/跨版本关系实例写入（F-22，见 §1.14），并补齐类型归属冲突的业务提示（F-23，见 §1.15），均只在本地固定实例验证，**没有发布到线上**。随后完成工作台跨类型关系端点与角色合同无损往返（L-02 工作台切片，提交 `41d09749`，见 §1.17），并在真实页面首次保存新版本时发现、修复了一个前端读回误判——它把服务端写入的 `publishBase` 当成内容被替换（F-24，提交 `4606fcb6`，见 §1.18）。类型发布前的消费者影响守卫也已接入，并在本地真实应用上验证了破坏性发布被阻断、纯展示变更可通过（L-06 切片，提交 `1606f1ac`、RLS 作用域修复 `d14ee7cc`，见 §1.19）。最后完成对象/关系类型键命名空间与历史迁移的后端切片（L-01 见 §1.20）：实例改按 `(workspace, ownerTypeId, id[, revision])` 存储与读取，补齐来源导入、平台查询、数据服务与类型化详情 API 适配，并在本地固定实例真实迁移 10,012 个 Neo4j 节点后经真实语义 API 按类型读回。
 - 仍然需要修改的功能按优先级分三组：**P0 数据完整性与发布权威（6 项）**、**P1 生命周期闭环（8 项）**、**UI 剩余问题（5 项）**。详见 §3–§5。
 
 ### 本地实测规模与环境
@@ -197,6 +197,15 @@
 - **本地真实浏览器/API 复验**：在本地固定实例切到含真实发布应用的本地工作区（`local-ontology`，临时授权策略只作用于本次探针），真实页面会话携带公开命令调用，最终 **14/14 项检查通过**：发布前应用 `已发布` 且可执行 → 保存仅改动作赋值（破坏性变更 `2.2`）后执行应用不再兼容 → 公开发布返回 HTTP 200 / `state: rejected` / `PUBLISH_APPLICATION_IN_USE`，`2.2` 仍是 draft revision 1，active 仍是 `2.0`，应用仍为已发布且可执行；随后保存并发布只改对象展示名称的 `2.3` → `committed`，`2.3` 已发布且 active，应用仍可执行；再 `activateModel` 回到兼容的 `2.0` 仍成功，应用最终保持已发布/可执行；临时共享授权策略和用户组已清理。证据：[l06-publish-consumer-guard-local-e2e.json](<../../verification/ontology-lifecycle-ui-audit-20261215/l06-publish-consumer-guard-local-e2e.json>)（原始状态、拒绝码、版本/active 回执与清理结果，不含全量模型正文）。
 - **回归与边界**：修复后的定向回归 `publish-consumer-probe` / `publish-consumer-guard` / `ontology-kernel-publish-consumer` / `ontology-lifecycle-public-guard` / `application-lock-order` **23/23**，backend typecheck 退出码 0；`npm run build --prefix frontend`（含前端 typecheck）退出码 0，`node scripts/quality-gate.mjs` **29/29** 通过，`git diff --check` 退出码 0；前端源码在 L-06 未改，本轮先前全量 **870/870** 通过。默认 `npm test --prefix backend` 的整套 661 项未全绿（631 pass / 17 fail / 13 skip），失败均为该账号未开启的验收/一次性库/真库写入门控，不能写成全量通过；真实由人工 CI 一次性库环境验证仍待执行。**L-06 仅完成活跃发布应用的发布前阻断**：数据服务固定旧版本不受影响；映射运行、数据服务/其他非应用消费者未纳入首版阻断范围，不能写成 L-06 全部关闭。探针只在本地开发库执行：`local-ontology` 因此保留 `2.0` active、`2.1`（守卫盲区时误发布，已作为历史版本留存）、被拒的 `2.2` 草稿、兼容的 `2.3` 已发布版本，以及本地验证应用；生产未发布、未触碰。
 
+### 1.20 续做：对象/关系类型键命名空间与历史迁移（L-01 后端切片，本地真库迁移和 API 验证）
+
+- **根因与目标**：F-16（`fbb794b4`）只阻止了把已有对象/关系静默改成另一类型，Neo4j 容器键仍只有 `workspace + 业务 ID`，合法复用同一 ID 的两个类型仍会互撞。本次把类型归属放进持久键：对象容器按 `workspace + typeId + objectId`、对象版本再带 `revision`；关系容器按 `workspace + ownerTypeId + relationId`、关系版本再带 `revision`。`ownerTypeId` 对 canonical 关系取定义的角色所有者（第一角色允许的源类型），旧共享模型按既有 `relationOwner` 兼容解析，无法解析时写入失败关闭为 `RELATION_OWNER_REQUIRED`。
+- **实现**：`backend/src/ontology-kernel/neo4j/store.ts` 的写入、当前/history 读取、批量读取均走类型化键；已知类型时只访问该类型键，不带类型的旧式查询只在唯一命中时返回，多类型命中抛 `OBJECT_ID_AMBIGUOUS` / `RELATION_ID_AMBIGUOUS`，类型/所有者不符为不存在。平台服务、`source-import.ts`、`data-mapping/service.ts`、`data/platform-records.ts` 把已知的 `typeId`/`ownerTypeId` 传到读、写、版本回放与批处理；平台语义读契约新增可选对象 `typeId`、关系 `ownerTypeId` 查询参数，宿主白名单只对对应详情端点放行并补充拒绝交叉/重复/注入参数回归。`type-keys.ts` 集中解析规范关系所有者；`validation.ts` 校验跨类型参与/owner 预设。
+- **可审计迁移工具**：新增 `backend/scripts/migrate-ontology-type-keys.ts`（`backend/package.json` 入口 `migrate:ontology:type-keys`）与 `neo4j/type-key-migration.ts`。默认在只回滚的只读事务审计；`--apply --backup=<新文件>` 在同一 Neo4j 事务内先审计、拒绝 `KEY_COLLISION`/`UNSUPPORTED_KEY_SHAPE`/关系 owner 冲突等、以 `wx` 写回滚备份、重写容器与版本键并包含 `ownerTypeId` 属性，迁移后再次审计，任一遗留即整体回滚；`--rollback=<备份>` 在单事务恢复并复核。没有修改运行配置或把内核密码写入报告；备份只落在 `backend/.local/`（忽略区）。
+- **本地真库实测**：首次 apply 在事务内复核时发现关系版本遗漏 `ownerTypeId` 属性（事务已完整回滚，无残留），修复并补单测后重新 `--dry-run`（10,012 个待迁移节点、0 问题），再 apply 提交成功：对象容器 5,005、对象版本 5,005、关系容器 1、关系版本 1，合计 **10,012 节点**；迁移后审计 0 待迁移、0 问题。备份为本地忽略文件 `backend/.local/l01-type-key-backup-20261217.json`，报告见 [l01-type-key-migration-local.json](<../../verification/ontology-lifecycle-ui-audit-20261215/l01-type-key-migration-local.json>)。随后 `npm run dev:restart` 退出码 0，重启固定实例。
+- **真实 API 核对（迁移后的新键）**：[l01-type-key-runtime-check.json](<../../verification/ontology-lifecycle-ui-audit-20261215/l01-type-key-runtime-check.json>) 由真实登录会话同源请求 `/metaontoos-platform/semantic-data-api` 生成：对象 `src_d6d2…a666d` 带 `?typeId=ot-log-0005` 返回 200（该对象 revision 2、model/values/source 齐全），同 ID 换成 `?typeId=ot-log-0015` 返回 404 `NOT_FOUND`；关系 `demo-device-link-001` 带 `?ownerTypeId=ot-demo-0001` 返回 200，换错误 owner 返回 404；`/status`、`/catalog` 与内核 `/models/active` 均 200。此前 `?revision=1` 的 404 是探针用错样本修订，实际样本为 revision 2，不是产品缺陷。
+- **验证与边界**：本轮复核的 8 个定向后端测试文件（内核服务、平台服务、类型键迁移、发布消费者内核/守卫/探针、应用锁顺序、生命周期公共守卫）**66/66 通过**（退出码 0），backend typecheck 退出码 0；合并质量门禁 **29/29 通过**（退出码 0）。宿主白名单新增用例通过（整文件本轮两次复跑均为 **36/37**，既有 `kernel command envelope keeps 256 KiB...` 用例在发送侧报 `ECONNRESET`，本轮未改该用例，不能写成宿主全量通过）；宿主 typecheck 退出码 0，前端源码本轮未改，先前全量 **870/870** 与 frontend build 通过保留。L-01 **只完成存储/ API/迁移的后端切片**：这是不兼容的键格式切换，没有在线双写或自动流量切换，本轮仅在本地空闲固定实例迁移后重启新构建验证，生产必须先停旧写者并按备份/切换/回读流程另行验收；回滚备份恢复的是旧键，需要重启旧构建。工作台业务对象详情 UI 仍以“仅 ID + 可选 revision”发起调用，未把已选类型/所有者传入详情以做跨类型同 ID 的消歧，也未在页面实测同 ID 碰撞场景，因此不把 L-01 写成完整产品闭环。
+
 ### 初轮测试结果（历史基线）
 
 - `npm run typecheck --prefix backend`、`npm run typecheck --prefix integrations/dsh-workbench`、`npm run typecheck --prefix frontend/packages/workbench`：均通过。
@@ -234,6 +243,8 @@
 > **状态更新（`5cea0fa3`、`41d09749`、`4606fcb6`，详见 §1.14、§1.17–§1.18）**：L-02 已完成角色允许的关系实例写入内核切片、工作台跨类型关系端点与角色合同无损往返，并修复新版本首次保存读回误判。**L-02 作为完整产品闭环仍未关闭**：页面/路径/数据服务对跨类型关系实例的消费与历史数据核对尚未实测；L-01 的完整类型键命名空间迁移仍在后续范围。
 >
 > **状态更新（`1606f1ac`、`d14ee7cc`，详见 §1.19）**：L-06 已接入类型发布前活跃应用消费者影响守卫，并修复真实库保留会话的 RLS 双作用域；本地真实应用实测破坏性发布被拒、纯展示变化可通过。固定版本的数据服务不因此阻断，映射运行/其他消费者尚未纳入，**L-06 仍未完整关闭**。
+>
+> **状态更新（L-01 后端切片，详见 §1.20）**：对象/关系实例键已升级为带类型/所有者的命名空间，历史 Neo4j 数据已在本地固定实例原子迁移并核对，平台语义 API 可按类型读回，宿主详情白名单已放行对应参数。旧键构建不兼容、无在线双写；生产流量切换及工作台同 ID 详情消歧仍未完成，**L-01 的存储/迁移/API 后端切片完成，完整产品闭环未宣称关闭**。
 
 ---
 
@@ -280,7 +291,7 @@
 
 ## 6. 建议的下阶段顺序（先功能、后版式）
 
-1. **P0 数据与发布安全（先阻断不可逆损坏）**：L-01 对象/关系键类型命名空间 + 迁移；L-04 单类型后端不变量与删除锁定；L-05 保留 `auto-*` 前缀/内部草稿提升隔离；L-03 发布基线 CAS；L-06 类型级数据兼容守卫。
+1. **P0 数据与发布安全（先阻断不可逆损坏）**：L-01 后端对象/关系类型键命名空间与迁移已完成本地切片，后续补工作台详情按类型消歧与生产切换剧本；L-04 单类型后端不变量与删除锁定；L-05 保留 `auto-*` 前缀/内部草稿提升隔离；L-03 发布基线 CAS；L-06 消费者守卫已覆盖活跃应用，仍需扩展映射运行等消费者。
 2. **P0 关系闭环**：L-02 跨类型关系编辑、实例校验、完整角色/关系属性投影与版本跨读。
 3. **P1 生命周期闭环**：L-07 草稿可见/丢弃；L-08 退役/弃用；L-09 回滚/审计；L-10 版本对比入口；L-11 识别提升持久幂等；L-12 HTTP 已知 4xx 不进入 unknown 死锁；L-13 跨版本读取口径；L-14 关闭旧 snapshot/workspace fallback。
 4. **UI**：U-01 移动端导航与 9 个页签重排（最影响窄屏可用性）；U-04 草稿术语和入口统一；U-02 图谱标签/端点名；U-03 影响摘要分层展示；U-05 桌面三栏信息架构与组件统一。本轮已修的 F-04~F-06 可先保留，不建议用更多 CSS 局部补丁掩盖结构性拥挤。
@@ -328,3 +339,5 @@
 - 追加提交与证据：`4606fcb6` `fix(workbench): acknowledge server publication baseline on saved draft readback`；修复 F-24 新版本首次保存读回误判，回归 `node --test frontend/packages/workbench/tests/model-workspace-state.test.mjs`（22/22）；[p1-l02-cross-type-workbench-local-ui.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-l02-cross-type-workbench-local-ui.json>)、`screens/19`–`22` 与 `remaining/l02-readback-error-before-fix.png`，README 末尾注明真实页面与干净重建验证边界。
 - 本地探针留存：本轮真实页面验证在**本地固定实例**创建了 `ot-l02-ui-a-20261216`（已发布 active 1.1 + 已保存草稿 1.2）与 `ot-l02-ui-b-20261216`（1.0），与更早的 `ot-p3-baseline-probe-20261215` 一样只存在本地开发库；生产未触碰、未发布。L-02 仅登记内核/工作台定义切片，未标记完整闭环；L-01 完整键命名空间迁移及跨类型实例消费验证仍未完成。
 - 追加提交与证据：`1606f1ac` `fix(ontology): guard publication against breaking live applications`、`d14ee7cc` `fix(application): scope publication consumer probe with operator RLS`；修复并实拍本地活跃应用守卫，回归定向 **23/23**；证据 [l06-publish-consumer-guard-local-e2e.json](<../../verification/ontology-lifecycle-ui-audit-20261215/l06-publish-consumer-guard-local-e2e.json>)。本地验证同时改写了本地工作区的 `local-ontology`（保留 2.0 active、2.1 历史已发布、2.2 被拒草稿、2.3 兼容已发布）和本地应用的绑定/修订，仅为本地开发数据，不代表生产状态；L-06 仅关闭活跃应用这一切片，不代表完整消费者守卫已闭环。
+- L-01 后端切片证据：[l01-type-key-migration-local.json](<../../verification/ontology-lifecycle-ui-audit-20261215/l01-type-key-migration-local.json>)、[l01-type-key-runtime-check.json](<../../verification/ontology-lifecycle-ui-audit-20261215/l01-type-key-runtime-check.json>)；迁移工具 `npm run migrate:ontology:type-keys --prefix backend -- --dry-run --api-config=<config> --report=<report>`，apply/rollback 需显式备份参数；本地迁移 10,012 个节点，语义 API 按类型读回 200、错误类型/所有者 404。工作台同 ID 详情消歧、生产停写切换与回滚演练未验证，见 §1.20 边界。
+- L-01 本地开发库留存：已完成不兼容类型键迁移；仍运行在本地固定实例，迁移备份仅保存在被忽略的本地目录。生产库未读取、未迁移、未发布；本机未验证在线切换、旧写者并发或回滚演练。

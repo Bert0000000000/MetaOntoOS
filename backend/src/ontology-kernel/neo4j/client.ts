@@ -27,7 +27,7 @@ export class Neo4jClient {
     if(result.errors?.length)throw new KernelError('STORE_QUERY_FAILED','Database request failed');
     return result;
   }
-  async transaction<T>(callback:(tx:QueryTransaction)=>Promise<T>):Promise<T>{
+  async transaction<T>(callback:(tx:QueryTransaction)=>Promise<T>,options:{readOnly?:boolean}={}):Promise<T>{
     const opened=await this.request('/tx','POST',{}),id=opened.transaction?.id;
     if(!id||typeof id!=='string')throw new KernelError('STORE_PROTOCOL_FAILED','Missing transaction identity');
     const path='/tx/'+encodeURIComponent(id);
@@ -42,6 +42,7 @@ export class Neo4jClient {
       try{await this.request(path,'DELETE');}catch{/* Cleanup cannot replace the original failed stage. */}
       throw error;
     }
+    if(options.readOnly){await this.request(path,'DELETE');return result;}
     try{
       const committed=await this.request(path+'/commit','POST',{});
       if(!Array.isArray(committed.bookmarks)||!committed.bookmarks.length||committed.transaction)throw new KernelError('STORE_PROTOCOL_FAILED','Missing commit proof');

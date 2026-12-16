@@ -279,6 +279,7 @@ npm start --prefix integrations/dsh-workbench
 | 后端领域测试 | `npm test --prefix backend` | 领域、HTTP 注入与配置测试 |
 | 后端数据库测试 | `npm run test:db --prefix backend` | 真实读取、并发 CAS、历史不可变与 RLS |
 | 数据中心只读核验 | `node --import ./node_modules/tsx/dist/loader.mjs scripts/verify-data-core.ts`（在 `backend/` 运行） | 真实目录、空表、末页、来源与消费者；核对数据及本体摘要不变 |
+| 本体类型键迁移 | `npm run migrate:ontology:type-keys --prefix backend -- --dry-run --api-config=<config> --report=<report>` | 默认只读审计；`--apply --backup=<新文件>` 单事务迁移并复核，`--rollback=<备份>` 回退；备份含实例键，只写入忽略区，不兼容旧键构建，切换前须停旧写者 |
 | 前端检查 | `npm run typecheck --prefix frontend`、`npm test --prefix frontend`、`npm run build --prefix frontend` | 类型、单元测试与生产构建 |
 | dsh 集成检查 | `npm test --prefix integrations/dsh-workbench`、`npm run typecheck --prefix integrations/dsh-workbench` | 宿主、插件、网关与运行时测试 |
 | 实际浏览器验收 | `npm run test:ontology --prefix integrations/dsh-workbench` 等 | 需要已启动的固定环境或隔离实例 |

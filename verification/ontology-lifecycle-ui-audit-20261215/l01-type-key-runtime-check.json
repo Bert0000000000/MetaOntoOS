@@ -1,0 +1,57 @@
+{
+  "checkedAt": "2026-12-16T17:58:36.496Z",
+  "baseUrl": "http://127.0.0.1:3103",
+  "status": 200,
+  "typedObject": {
+    "status": 200,
+    "keys": [
+      "objectId",
+      "revision",
+      "typeId",
+      "model",
+      "values",
+      "source"
+    ],
+    "objectId": "src_d6d2d4f12f94bf4c999b8a1dad61d9c138e778f9e17dc8e46bc48379ef7a666d",
+    "typeId": "ot-log-0005",
+    "revision": 2
+  },
+  "wrongObjectType": {
+    "status": 404,
+    "code": "NOT_FOUND"
+  },
+  "messages": {
+    "wrongType": "对象不存在。",
+    "wrongOwner": "关系不存在。"
+  },
+  "typedRelation": {
+    "status": 200,
+    "relationId": "demo-device-link-001",
+    "typeId": "rel-demo-linked-device",
+    "revision": 1
+  },
+  "wrongRelationOwner": {
+    "status": 404,
+    "code": "NOT_FOUND"
+  },
+  "catalogStatus": 200,
+  "activeStatus": 200,
+  "rawSample": {
+    "objectKeys": [
+      "objectId",
+      "revision",
+      "typeId",
+      "model",
+      "values",
+      "source"
+    ],
+    "relationKeys": [
+      "relationId",
+      "revision",
+      "typeId",
+      "model",
+      "authority",
+      "participants"
+    ]
+  }
+}
