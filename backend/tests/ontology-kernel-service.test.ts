@@ -214,3 +214,30 @@ test('workspace-scoped object and relation ids cannot silently switch type under
   const unchangedRelation=await service.readRelation(actor,{workspaceId:'w',relationId:'r'});
   assert.equal(unchangedRelation?.typeId,'optional');assert.equal(unchangedRelation?.revision,1);
 });
+test('a relation type may link canonical objects of another type and another type version when its roles allow them',async()=>{
+  const alpha={modelId:'alpha',version:'1',objectTypes:[{id:'alpha',properties:[{id:'name',kind:'string' as const,required:true}]}],relationTypes:[{id:'owns',roles:[{id:'owner',objectTypeIds:['alpha'],min:1,max:1},{id:'target',objectTypeIds:['beta'],min:1,max:1}],properties:[{id:'qty',kind:'number' as const,required:false}]}]};
+  const beta={modelId:'beta',version:'1',objectTypes:[{id:'beta',properties:[{id:'name',kind:'string' as const,required:true}]}],relationTypes:[]};
+  const store=memoryStore(),service=new OntologyKernelService(store,allow);
+  for(const model of [alpha,beta]){
+    assert.equal((await service.execute(actor,command('save-'+model.modelId,'saveModel',model))).state,'committed');
+    assert.equal((await service.execute(actor,command('publish-'+model.modelId,'publishModel',{modelId:model.modelId,version:model.version},1))).state,'committed');
+  }
+  const alphaRef={modelId:'alpha',version:'1',digest:canonicalDigest(alpha)},betaRef={modelId:'beta',version:'1',digest:canonicalDigest(beta)};
+  assert.equal((await service.execute(actor,command('object-a','putObject',{objectId:'a1',typeId:'alpha',model:alphaRef,values:{name:'甲'}}))).state,'committed');
+  assert.equal((await service.execute(actor,command('object-b','putObject',{objectId:'b1',typeId:'beta',model:betaRef,values:{name:'乙'}}))).state,'committed');
+  const relation={relationId:'cross-1',model:alphaRef,typeId:'owns',authority:{kind:'platform'},participants:[{roleId:'owner',objectId:'a1'},{roleId:'target',objectId:'b1'}],values:{qty:2}};
+  assert.equal((await service.execute(actor,command('relation-cross','putRelation',relation))).state,'committed');
+  const stored=await service.readRelation(actor,{workspaceId:'w',relationId:'cross-1'});
+  assert.deepEqual(stored?.participants.map(participant=>[participant.roleId,participant.objectId,participant.objectRevision]),[['owner','a1',1],['target','b1',1]]);
+  assert.deepEqual(stored?.values,{qty:2});
+  // Wrong endpoint type is still rejected even though the object exists and its model is canonical.
+  assert.deepEqual(await service.execute(actor,command('relation-wrong-type','putRelation',{...relation,relationId:'cross-bad',participants:[{roleId:'owner',objectId:'a1'},{roleId:'target',objectId:'a1'}]})),{state:'rejected',operationId:'relation-wrong-type',code:'PARTICIPANT_TYPE'});
+  // A newer version of the owner type can link an object written under the older active version.
+  const alpha2={...alpha,version:'2'};
+  assert.equal((await service.execute(actor,command('save-alpha-2','saveModel',alpha2))).state,'committed');
+  assert.equal((await service.execute(actor,command('publish-alpha-2','publishModel',{modelId:'alpha',version:'2'},1))).state,'committed');
+  const alpha2Ref={modelId:'alpha',version:'2',digest:canonicalDigest(alpha2)};
+  assert.equal((await service.execute(actor,command('relation-v2','putRelation',{...relation,relationId:'cross-2',model:alpha2Ref}))).state,'committed');
+  const v2=await service.readRelation(actor,{workspaceId:'w',relationId:'cross-2'});
+  assert.equal(v2?.model.version,'2');assert.deepEqual(v2?.participants.map(participant=>participant.objectId),['a1','b1']);
+});

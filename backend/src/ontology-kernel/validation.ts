@@ -358,10 +358,14 @@ export function validateRelation(input:RelationInput,model:ModelDefinition,objec
     identifier(p.roleId);identifier(p.objectId);const role=type.roles.find(r=>r.id===p.roleId);if(!role)fail('UNKNOWN_ROLE');
     const key=JSON.stringify([p.roleId,p.objectId]);if(seen.has(key))fail('DUPLICATE_PARTICIPANT');seen.add(key);
     const o=objects.find(o=>o.objectId===p.objectId);if(!o)fail('OBJECT_NOT_FOUND');
-    if(canonicalDigest(o.model)!==canonicalDigest(input.model))fail('MODEL_MISMATCH');
     if(!role.objectTypeIds.includes(o.typeId))fail('PARTICIPANT_TYPE');
+    // A canonical type owns its own model id: cross-type (and cross-version) endpoints are valid
+    // when the role explicitly permits that object type. Legacy shared-library models still need
+    // the exact owning model so a coincidental type id from another library cannot be linked.
+    const sameModel=canonicalDigest(o.model)===canonicalDigest(input.model);
+    if(!sameModel&&o.model.modelId!==o.typeId)fail('MODEL_MISMATCH');
     if(role.maxRelationsPerObject!==undefined){
-      const count=relations.filter(r=>r.relationId!==input.relationId&&r.model.modelId===input.model.modelId&&r.model.version===input.model.version&&r.typeId===input.typeId&&r.participants.some(q=>q.roleId===p.roleId&&q.objectId===p.objectId)).length;
+      const count=relations.filter(r=>r.relationId!==input.relationId&&r.model.modelId===input.model.modelId&&r.typeId===input.typeId&&r.participants.some(q=>q.roleId===p.roleId&&q.objectId===p.objectId)).length;
       if(count>=role.maxRelationsPerObject)fail('RELATION_LIMIT');
     }
     return {...p,objectRevision:o.revision};
