@@ -148,7 +148,7 @@ export class PlatformKernelService {
    for(const type of d.objectTypes){let propertyCount=0;for(const p of type.properties){try{await lease.authorizer({workspaceId:lease.workspaceId,principalId:lease.principalId,action:'object:read',field:p.id});propertyCount++;}catch(error){if(!(error instanceof KernelError&&error.code==='FORBIDDEN'))throw error;}}objectTypes.push({id:type.id,propertyCount});}
     // ADR 0024: every model is an object type with its own active pointer. There is no workspace
     // model, so no entry is marked as the platform-wide current model.
-    models.push({model:{modelId:d.modelId,version:d.version,digest:record.digest},active:activeInModel,activeInModel,objectTypes,relationTypes:d.relationTypes.map(type=>({id:type.id,roles:type.roles.map(role=>({id:role.id,objectTypeIds:role.objectTypeIds,min:role.min,max:role.max}))}))});
+    models.push({model:{modelId:d.modelId,version:d.version,digest:record.digest},active:activeInModel,activeInModel,objectTypes,relationTypes:d.relationTypes.map(type=>({id:type.id,...(type.from?{from:type.from}:{}),roles:type.roles.map(role=>({id:role.id,objectTypeIds:role.objectTypeIds,min:role.min,max:role.max}))}))});
   }return models;});
   if(dataRevision!==await store.transaction(lease.workspaceId,false,tx=>browse(tx).getDataRevision()))changed();lease.assertUnexpired();return {engine:'neo4j',dataRevision,authorizationRevision:lease.authorizationRevision,models};
  });}

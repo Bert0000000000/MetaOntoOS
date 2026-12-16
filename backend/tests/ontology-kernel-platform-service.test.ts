@@ -71,6 +71,14 @@ test('semantic catalog exposes each model active pointer and no workspace marker
  assert.equal(catalog.models.filter((m:any)=>m.active).length,2);
  assert.ok(catalog.models.every((m:any)=>m.workspaceActive===undefined),'the workspace marker is retired');
 });
+test('semantic catalog preserves the optional explicit owner of a relation type for scoped detail reads',async()=>{
+ const f=fixture();
+ const withOwner={...model,definition:{...model.definition,relationTypes:[{id:'located-in',from:'site',roles:[{id:'source',objectTypeIds:['thing'],min:1,max:1}]}]}};
+ (f.tx as any).listPublishedModels=async()=>[withOwner];
+ const api=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j'}},f.authority,()=>f.store);
+ const catalog=await api.catalog(identity);
+ assert.deepEqual(catalog.models[0].relationTypes,[{id:'located-in',from:'site',roles:[{id:'source',objectTypeIds:['thing'],min:1,max:1}]}]);
+});
 test('direct type-version publication is blocked when a property with instances would be removed',async()=>{
  const f=fixture();
  const activeRecord={definition:{modelId:'ot-warehouse',version:'1.0',objectTypes:[{id:'ot-warehouse',properties:[{id:'name',kind:'string',required:true},{id:'legacy',kind:'string',required:false}]}],relationTypes:[]},digest:'a'.repeat(64),revision:1,status:'published'};

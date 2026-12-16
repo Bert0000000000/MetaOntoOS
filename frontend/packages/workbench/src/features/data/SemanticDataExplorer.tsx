@@ -5,6 +5,7 @@ import type {OntologyKernelService} from '../../contracts/ontology-kernel.ts';
 import type {PlatformRecordsService} from '../../contracts/platform-records.ts';
 import {workbenchModelFromDefinition} from '../../services/ontology-workbench-projection.ts';
 import {catalogTypes} from '../../services/semantic-type-selection.ts';
+import {catalogOnlyObjectTypeId,catalogParticipantObjectTypeId,catalogRelationOwnerTypeId} from '../../services/semantic-read-scope.ts';
 import {objectTypeDisplayName} from '../ontology/kernel/ontology-display.ts';
 import {useWorkbenchUI} from '../../ui/WorkbenchUI';
 import {PlatformRecordsPanel} from './PlatformRecordsPanel';
@@ -12,7 +13,7 @@ import {fieldLabel,recordTitle} from './OntologyObjectDataPreview';
 
 type Kind='objects'|'relations';
 type Entry=SemanticObject|SemanticRelation;
-type Selection={kind:Kind;id:string;revision?:number;model:SemanticModelRef};
+type Selection={kind:Kind;id:string;revision?:number;model:SemanticModelRef;typeId?:string;ownerTypeId?:string};
 const errorText=(error:unknown)=>{const e=error as {message?:string;code?:string;status?:number};return [e.message??'本体数据读取失败。',e.status,e.code].filter(Boolean).join(' · ');};
 const aborted=(error:unknown)=>(error as {name?:string})?.name==='AbortError';
 const businessTypeNames:Record<string,string>={'material':'物料','inventory':'库存情况','warehouse':'仓库','supplier':'供应商','purchase-order':'采购订单主体','purchase-order-line':'采购订单明细','bom':'BOM'};
@@ -78,7 +79,7 @@ function publishedObjectLineage(model:OntologyModel,modelVersion:string|null,rev
 /** Read-only data execution surface; definitions remain in the ontology center.
  * The published model and lineage come from the semantic kernel; there is no legacy ontology reader
  * on this surface anymore. */
-export function SemanticDataExplorer({service,records,kernel,identityKey,onOpenDataset,initialObject}:{service:SemanticDataService;records?:PlatformRecordsService;kernel?:OntologyKernelService;identityKey?:string;onOpenDataset?:(id:string)=>void;initialObject?:{objectId:string;modelId?:string;version?:string}}){
+export function SemanticDataExplorer({service,records,kernel,identityKey,onOpenDataset,initialObject}:{service:SemanticDataService;records?:PlatformRecordsService;kernel?:OntologyKernelService;identityKey?:string;onOpenDataset?:(id:string)=>void;initialObject?:{objectId:string;modelId?:string;version?:string;typeId?:string}}){
  const {Button,Input}=useWorkbenchUI();
  const identity=useRef({service,identityKey,generation:0});
  if(identity.current.service!==service||identity.current.identityKey!==identityKey)identity.current={service,identityKey,generation:identity.current.generation+1};
@@ -124,7 +125,7 @@ export function SemanticDataExplorer({service,records,kernel,identityKey,onOpenD
  // then filter the object list to its type and open the same read-only detail the user could click.
  useEffect(()=>{
   if(!initialObject||!catalog||typeEntries.length===0)return;
-  const key=JSON.stringify([initialObject.objectId,initialObject.modelId??'',initialObject.version??'']);
+  const key=JSON.stringify([initialObject.objectId,initialObject.modelId??'',initialObject.version??'',initialObject.typeId??'']);
   if(deepLinkStarted.current===key)return;
   deepLinkStarted.current=key;
   // Resolve the exact published type version named by the link, then switch the page to that type's
@@ -135,15 +136,26 @@ export function SemanticDataExplorer({service,records,kernel,identityKey,onOpenD
   if(index<0)index=typeEntries.findIndex(entry=>entry.model.modelId===initialObject.modelId);
   if(index<0)index=0;
   if(index<0||!typeEntries[index]){setDeepLink({owner,status:'error',objectId:initialObject.objectId,error:'没有可读取的已发布对象类型，无法打开深层链接对象。'});return;}
-  const pageTarget=target??typeEntries[index]!;
+  let pageTarget=target??typeEntries[index]!;
+  // Some chart links name only the object type. Resolve that declared type against the
+  // verified active catalog instead of checking it against the alphabetically first page
+  // target; refuse to guess when two active models declare the same type id.
+  if(initialObject.typeId!==undefined&&!initialObject.modelId&&!target){
+   const matches=typeEntries.filter(entry=>entry.active&&entry.objectTypes.some(type=>type.id===initialObject.typeId));
+   if(matches.length===1){pageTarget=matches[0]!;index=typeEntries.indexOf(pageTarget);}
+   else if(matches.length>1){setDeepLink({owner,status:'error',objectId:initialObject.objectId,error:'多个已发布对象类型均声明了该对象类型，无法只凭深层链接确定读取范围。'});return;}
+  }
+  if(initialObject.typeId!==undefined&&!pageTarget.objectTypes.some(type=>type.id===initialObject.typeId)){setDeepLink({owner,status:'error',objectId:initialObject.objectId,error:'深层链接指定的对象类型不属于该已发布对象类型版本，无法打开。'});return;}
+  const typeId=initialObject.typeId??catalogOnlyObjectTypeId(pageTarget);
   const abort=new AbortController();let active=true;
   setDeepLink({owner,status:'resolving',objectId:initialObject.objectId});
   void(async()=>{
    try{
-    const record=await service.object(initialObject.objectId,undefined,abort.signal);
+    const record=await service.object(initialObject.objectId,undefined,abort.signal,typeId?{typeId}:undefined);
     if(!active||identity.current!==owner)return;
     if(!record)throw Object.assign(Error('深层链接的对象不存在或当前身份不可读取。'),{code:'OBJECT_NOT_READABLE'});
     if(!matchModel(record.model,pageTarget.model))throw Object.assign(Error('深层链接的对象不属于该已发布对象类型版本，可能已归档或版本已切换。'),{code:'OBJECT_MODEL_MISMATCH'});
+    if(typeId&&record.typeId!==typeId)throw Object.assign(Error('详情响应与请求的对象类型不一致，请重新读取。'),{code:'INVALID_SEMANTIC_RESPONSE'});
     setQuery({owner,modelIndex:index,kind:'objects',typeId:record.typeId,page:1,pageSize:20,search:''});
     setDeepLink({owner,status:'pending-open',objectId:record.objectId,record});
    }catch(error){if(active&&identity.current===owner&&!aborted(error))setDeepLink({owner,status:'error',objectId:initialObject.objectId,error:errorText(error)});}
@@ -153,7 +165,7 @@ export function SemanticDataExplorer({service,records,kernel,identityKey,onOpenD
  useEffect(()=>{
   if(deepLink?.owner!==owner||deepLink.status!=='pending-open'||!deepLink.record)return;
   if(q.typeId!==deepLink.record.typeId)return;
-  open({kind:'objects',id:deepLink.record.objectId,revision:deepLink.record.revision,model:deepLink.record.model});
+  open({kind:'objects',id:deepLink.record.objectId,revision:deepLink.record.revision,model:deepLink.record.model,typeId:deepLink.record.typeId});
   setDeepLink({...deepLink,status:'opened'});
  },[owner,deepLink,q.typeId,queryKey]);
 
@@ -196,8 +208,10 @@ export function SemanticDataExplorer({service,records,kernel,identityKey,onOpenD
   if(!selection)return;
   const abort=new AbortController();let active=true;
   const value=selection.value;
-  void service[value.kind==='objects'?'object':'relation'](value.id,value.revision,abort.signal).then(record=>{
+  const request:Promise<Entry|null>=value.kind==='objects'?service.object(value.id,value.revision,abort.signal,value.typeId?{typeId:value.typeId}:undefined):service.relation(value.id,value.revision,abort.signal,value.ownerTypeId?{ownerTypeId:value.ownerTypeId}:undefined);
+  void request.then(record=>{
    if(!active||identity.current!==owner)return;
+   if(record&&value.kind==='objects'&&value.typeId&&(record as SemanticObject).typeId!==value.typeId)throw Object.assign(Error('详情响应与请求的对象类型不一致，请重新读取。'),{code:'INVALID_SEMANTIC_RESPONSE'});
    if(record&&!catalog?.models.some(published=>matchModel(record.model,published.model)))throw Error('详情模型不在当前已发布目录中，请重新读取。');
    setDetail({selection,value:record});
   }).catch(error=>{if(active&&identity.current===owner&&!aborted(error))setDetail({selection,value:null,error:errorText(error)});});
@@ -210,8 +224,9 @@ export function SemanticDataExplorer({service,records,kernel,identityKey,onOpenD
   void(async()=>{
    // The path endpoint returns readable paths only. Verify both ends first so an
    // unknown or out-of-model identity is reported instead of looking like an empty path.
+   const scopeTypeId=catalogOnlyObjectTypeId(selectedModel);
    for(const objectId of [pathRequest.from,pathRequest.to]){
-    const record=await service.object(objectId,undefined,abort.signal);
+    const record=await service.object(objectId,undefined,abort.signal,scopeTypeId?{typeId:scopeTypeId}:undefined);
     if(!record)throw Object.assign(Error(`对象「${objectId}」不存在或当前身份不可读取。`),{code:'OBJECT_NOT_READABLE'});
     if(!matchModel(record.model,selectedModel.model))throw Object.assign(Error(`对象「${objectId}」不属于当前选择的已发布本体版本。`),{code:'OBJECT_MODEL_MISMATCH'});
    }
@@ -251,7 +266,7 @@ export function SemanticDataExplorer({service,records,kernel,identityKey,onOpenD
  const state=current?.status?.state,types=selectedModel?(q.kind==='objects'?selectedModel.objectTypes:selectedModel.relationTypes):[];
  const currentLabel=(item:SemanticCatalog['models'][number])=>item.active?' · 当前版本':'';
   const modelSelect=<label>对象类型<select name="semantic-model" value={selectedIndex>=0?selectedIndex:''} onChange={event=>updateQuery({modelIndex:Number(event.target.value),typeId:''})}>{selectedIndex<0&&<option value="" disabled>请选择对象类型</option>}{typeEntries.map((m,index)=><option key={m.model.modelId+'@'+m.model.version} value={index}>{displayTypeName(m.model.modelId)} · {m.model.version}{currentLabel(m)}</option>)}</select></label>;
- const page=visible?.page,record=visibleDetail?.value;
+ const page=visible?.page,record=visibleDetail?.value,recordCatalog=record?published.find(entry=>matchModel(entry.model,record.model)):undefined;
  const items=page?.items??[];
  const pathOptions=items.flatMap(item=>'objectId' in item?[{id:entryId(item),typeId:item.typeId,name:recordTitle(item.values as Record<string,string|number|boolean>,entryId(item))}]:[]);
  const fieldKeys=q.kind==='objects'?[...new Set((page?.items??[]).flatMap(item=>'objectId' in item?Object.keys(item.values as Record<string,unknown>):[]))].slice(0,3):[];
@@ -295,13 +310,13 @@ export function SemanticDataExplorer({service,records,kernel,identityKey,onOpenD
       <p>当前只查看「{selectedTypeLabel}」（版本 {selectedModel.model.version}）。该类型可能尚未新增或物化{kindName}，或当前身份没有可见记录；这不代表其他已发布类型的数据丢失。</p>
       {alternateTypeIndex>=0&&<div className="moo-dc-empty-action"><Button size="sm" variant="outline" type="button" onClick={()=>updateQuery({modelIndex:alternateTypeIndex,typeId:''})}>查看其他已发布类型</Button></div>}
      </>}
-    </div>:<div className="moo-data-table-scroll" tabIndex={0} aria-label="本体记录，可横向滚动"><table className="moo-data-table moo-dc-object-table"><thead><tr><th>对象</th>{fieldKeys.map(key=><th key={key} title={key}>{headerLabel(key)}</th>)}<th>类型与修订</th></tr></thead><tbody>{items.map(item=>{const values='objectId' in item?item.values as Record<string,unknown>:undefined;return <tr key={entryId(item)}><td><Button size="sm" variant="ghost" className="moo-dc-object-name" title={entryId(item)} aria-pressed={selection?.value.id===entryId(item)} onClick={()=>open({kind:q.kind,id:entryId(item),revision:item.revision,model:item.model})}><strong>{recordTitle(values??{},entryId(item))}</strong><small>业务记录 · 修订 {item.revision}</small></Button></td>{fieldKeys.map(key=><td key={key}>{values&&values[key]!==undefined?String(values[key]):'—'}</td>)}<td>{displayTypeName(item.typeId)} · 修订 {item.revision}{'participants' in item?` · ${item.participants.length} 个参与者`:''}</td></tr>;})}</tbody></table></div>}
+    </div>:<div className="moo-data-table-scroll" tabIndex={0} aria-label="本体记录，可横向滚动"><table className="moo-data-table moo-dc-object-table"><thead><tr><th>对象</th>{fieldKeys.map(key=><th key={key} title={key}>{headerLabel(key)}</th>)}<th>类型与修订</th></tr></thead><tbody>{items.map(item=>{const values='objectId' in item?item.values as Record<string,unknown>:undefined;const entryCatalog=published.find(entry=>matchModel(entry.model,item.model));const ownerTypeId=q.kind==='relations'&&'relationId' in item&&entryCatalog?catalogRelationOwnerTypeId(entryCatalog,item.typeId):undefined;const scope=q.kind==='objects'?{typeId:item.typeId}:ownerTypeId?{ownerTypeId}:undefined;return <tr key={entryId(item)}><td><Button size="sm" variant="ghost" className="moo-dc-object-name" title={entryId(item)} aria-pressed={selection?.value.id===entryId(item)} onClick={()=>open({kind:q.kind,id:entryId(item),revision:item.revision,model:item.model,...scope})}><strong>{recordTitle(values??{},entryId(item))}</strong><small>业务记录 · 修订 {item.revision}</small></Button></td>{fieldKeys.map(key=><td key={key}>{values&&values[key]!==undefined?String(values[key]):'—'}</td>)}<td>{displayTypeName(item.typeId)} · 修订 {item.revision}{'participants' in item?` · ${item.participants.length} 个参与者`:''}</td></tr>;})}</tbody></table></div>}
     <nav className="moo-semantic-pagination" aria-label="本体数据分页"><Button size="sm" variant="outline" disabled={page.pagination.page<=1} onClick={()=>updateQuery({page:q.page-1})}>上一页</Button><span>第 {page.pagination.page} / {page.pagination.totalPages} 页 · 共 {page.pagination.total} 项</span><Button size="sm" variant="outline" disabled={page.pagination.page>=page.pagination.totalPages||page.pagination.page>=1000000} onClick={()=>updateQuery({page:q.page+1})}>下一页</Button></nav>
    </div>
    {selection&&<aside className="moo-semantic-detail" aria-label="本体记录详情"><header><h2>{record&&'objectId' in record?recordTitle(record.values,selection.value.id):selection.value.id}</h2><Button size="sm" variant="ghost" onClick={()=>setSelected(null)}>关闭详情</Button></header>
     <form aria-label="读取历史修订" onSubmit={event=>{event.preventDefault();if(!/^(?:0|[1-9][0-9]*)$/.test(revisionText)||!Number.isSafeInteger(Number(revisionText))){setRevisionError('请输入有效的非负整数修订。');return;}open({...selection.value,revision:Number(revisionText)});}}><label>历史修订<Input name="semantic-revision" inputMode="numeric" value={revisionText} onChange={event=>setRevisionText(event.target.value)}/></label><Button size="sm" variant="outline" type="submit">读取修订</Button><Button size="sm" variant="ghost" type="button" onClick={()=>open({...selection.value,revision:undefined})}>读取最新</Button></form>
     {revisionError&&<p role="alert">{revisionError}</p>}{visibleDetail?.error&&<p role="alert" className="moo-semantic-error">{visibleDetail.error}</p>}{!visibleDetail&&<p role="status">正在读取详情…</p>}{visibleDetail&&!record&&!visibleDetail.error&&<p role="status">此记录或修订不存在，或当前身份不可读取。</p>}
-    {record&&<><p>{record.typeId} · 修订 {record.revision} · 模型 {record.model.modelId} / {record.model.version}</p>{'objectId' in record?<>{record.source&&<section className="moo-semantic-source"><h3>来源物化 · 只读来源对象</h3><p>{record.source.kind==='file-asset'?'此修订来自已保存的文件数据，普通业务写入不能覆盖。':'此修订来自已保存的 HTTP 快照，普通业务写入不能覆盖。'}</p><dl className="moo-mapping-facts"><dt>{record.source.kind==='file-asset'?'来源数据':'来源数据集'}</dt><dd>{record.source.kind==='file-asset'?record.source.assetId:record.source.datasetId}</dd>{record.source.kind==='http-snapshot'&&<><dt>快照运行</dt><dd>{record.source.runId}</dd></>}<dt>快照行</dt><dd>{record.source.row}</dd><dt>映射运行</dt><dd>{record.source.mappingRunId}</dd></dl>{onOpenDataset&&record.source.kind==='http-snapshot'&&<Button size="sm" variant="outline" onClick={()=>onOpenDataset(record.source!.datasetId)}>查看来源数据集与 HTTP 运行</Button>}</section>}<h3>可读取字段</h3>{Object.keys(record.values).length?<dl className="moo-semantic-values">{Object.entries(record.values).map(([key,value])=><React.Fragment key={key}><dt>{key}</dt><dd>{String(value)}</dd></React.Fragment>)}</dl>:<p>没有可读取的字段。</p>}</>:<><h3>参与者 · 平台权威关系</h3><ul className="moo-semantic-participants">{record.participants.map(p=><li key={p.roleId+'\0'+p.objectId}><strong>{p.roleId}</strong><span>固定修订 {p.objectRevision}</span><Button size="sm" variant="ghost" onClick={()=>open({kind:'objects',id:p.objectId,revision:p.objectRevision,model:record.model})}>{p.objectId} · 修订 {p.objectRevision}</Button></li>)}</ul>{record.values&&Object.keys(record.values).length>0&&<section className="moo-semantic-relation-values"><h3>关系属性</h3><dl className="moo-semantic-values">{Object.entries(record.values).map(([key,value])=><React.Fragment key={key}><dt>{key}</dt><dd>{String(value)}</dd></React.Fragment>)}</dl></section>}</>}</>}
+    {record&&<><p>{record.typeId} · 修订 {record.revision} · 模型 {record.model.modelId} / {record.model.version}</p>{'objectId' in record?<>{record.source&&<section className="moo-semantic-source"><h3>来源物化 · 只读来源对象</h3><p>{record.source.kind==='file-asset'?'此修订来自已保存的文件数据，普通业务写入不能覆盖。':'此修订来自已保存的 HTTP 快照，普通业务写入不能覆盖。'}</p><dl className="moo-mapping-facts"><dt>{record.source.kind==='file-asset'?'来源数据':'来源数据集'}</dt><dd>{record.source.kind==='file-asset'?record.source.assetId:record.source.datasetId}</dd>{record.source.kind==='http-snapshot'&&<><dt>快照运行</dt><dd>{record.source.runId}</dd></>}<dt>快照行</dt><dd>{record.source.row}</dd><dt>映射运行</dt><dd>{record.source.mappingRunId}</dd></dl>{onOpenDataset&&record.source.kind==='http-snapshot'&&<Button size="sm" variant="outline" onClick={()=>onOpenDataset(record.source!.datasetId)}>查看来源数据集与 HTTP 运行</Button>}</section>}<h3>可读取字段</h3>{Object.keys(record.values).length?<dl className="moo-semantic-values">{Object.entries(record.values).map(([key,value])=><React.Fragment key={key}><dt>{key}</dt><dd>{String(value)}</dd></React.Fragment>)}</dl>:<p>没有可读取的字段。</p>}</>:<><h3>参与者 · 平台权威关系</h3><ul className="moo-semantic-participants">{record.participants.map(p=>{const typeId=recordCatalog?catalogParticipantObjectTypeId(recordCatalog,record.typeId,p.roleId):undefined;return <li key={p.roleId+'\0'+p.objectId}><strong>{p.roleId}</strong><span>固定修订 {p.objectRevision}</span><Button size="sm" variant="ghost" onClick={()=>open({kind:'objects',id:p.objectId,revision:p.objectRevision,model:record.model,...(typeId?{typeId}:{})})}>{p.objectId} · 修订 {p.objectRevision}</Button></li>;})}</ul>{record.values&&Object.keys(record.values).length>0&&<section className="moo-semantic-relation-values"><h3>关系属性</h3><dl className="moo-semantic-values">{Object.entries(record.values).map(([key,value])=><React.Fragment key={key}><dt>{key}</dt><dd>{String(value)}</dd></React.Fragment>)}</dl></section>}</>}</>}
    </aside>}
    </div>}
    <section className="moo-semantic-paths moo-dc-panel" aria-label="路径查询">

@@ -14,10 +14,10 @@ const relation={relationId:'relation-one',model,typeId:'supply',revision:1,autho
 const service=(overrides={})=>({status:async()=>({engine:'neo4j',state:'ready'}),catalog:async()=>catalog,objects:async()=>page(),relations:async()=>page([relation],1,1),object:async()=>item,relation:async()=>relation,...overrides});
 const change=(view,name,value)=>{const node=findDataElement(view.tree,e=>e.props.name===name);assert.ok(node,name);node.props.onChange({target:{value}});};
 test('semantic explorer reads published models, filters and bounded real pages, renders projected fields and selected historical revisions',async()=>{
- const calls=[],reads=[],view=driver.mount(driver.SemanticDataExplorer,{service:service({objects:async(q)=>{calls.push(q);return page(q.page===2?[{...item,objectId:'最后设备',values:{name:'最后设备'}}]:[item],q.page??1);},object:async(id,revision)=>{reads.push({id,revision});return{...item,revision:revision??2,values:{name:revision===1?'历史设备':'已授权设备'}};}})});await view.flush();
+ const calls=[],reads=[],view=driver.mount(driver.SemanticDataExplorer,{service:service({objects:async(q)=>{calls.push(q);return page(q.page===2?[{...item,objectId:'最后设备',values:{name:'最后设备'}}]:[item],q.page??1);},object:async(id,revision,signal,scope)=>{reads.push({id,revision,scope});return{...item,revision:revision??2,values:{name:revision===1?'历史设备':'已授权设备'}};}})});await view.flush();
  assert.match(dataText(view.tree),/本体权威存储/);assert.equal(calls[0].dataRevision,'2');assert.equal(calls[0].pageSize,20);
  record(view,'设备一').props.onClick();await view.flush();assert.match(dataText(view.tree),/已授权设备/);assert.equal(dataText(view.tree).includes('secret'),false);
- change(view,'semantic-revision','1');await view.flush();findDataElement(view.tree,e=>e.type==='form'&&e.props['aria-label']==='读取历史修订').props.onSubmit({preventDefault(){}});await view.flush();assert.deepEqual(reads.at(-1),{id:'设备一',revision:1});assert.match(dataText(view.tree),/历史设备/);
+ change(view,'semantic-revision','1');await view.flush();findDataElement(view.tree,e=>e.type==='form'&&e.props['aria-label']==='读取历史修订').props.onSubmit({preventDefault(){}});await view.flush();assert.deepEqual(reads.at(-1),{id:'设备一',revision:1,scope:{typeId:'device'}});assert.match(dataText(view.tree),/历史设备/);
  dataButton(view.tree,'下一页').props.onClick();await view.flush();assert.equal(calls.at(-1).page,2);assert.equal(dataText(view.tree).includes('历史设备'),false);assert.match(dataText(view.tree),/最后设备/);
  dataButton(view.tree,'device').props.onClick();await view.flush();assert.equal(calls.at(-1).typeId,'device');assert.equal(calls.at(-1).page,1);view.unmount();
 });
@@ -52,7 +52,7 @@ test('data service workspace labels only the workspaceActive model as current',a
  assert.match(dataText(empty.tree),/当前工作区尚无生效的已发布本体/);assert.equal((dataText(empty.tree).match(/当前生效/g)??[]).length,0);empty.unmount();
 });
 test('relation detail exposes roles and fixed object revisions, and participant reads use the fixed revision',async()=>{
- const reads=[],view=driver.mount(driver.SemanticDataExplorer,{service:service({object:async(id,revision)=>{reads.push({id,revision});return item;}})});await view.flush();dataButton(view.tree,'关系').props.onClick();await view.flush();record(view,'relation-one').props.onClick();await view.flush();assert.match(dataText(view.tree),/supplier/);assert.match(dataText(view.tree),/固定修订 2/);record(view,'设备一').props.onClick();await view.flush();assert.deepEqual(reads.at(-1),{id:'设备一',revision:2});view.unmount();
+ const reads=[],view=driver.mount(driver.SemanticDataExplorer,{service:service({object:async(id,revision,signal,scope)=>{reads.push({id,revision,scope});return item;}})});await view.flush();dataButton(view.tree,'关系').props.onClick();await view.flush();record(view,'relation-one').props.onClick();await view.flush();assert.match(dataText(view.tree),/supplier/);assert.match(dataText(view.tree),/固定修订 2/);record(view,'设备一').props.onClick();await view.flush();assert.deepEqual(reads.at(-1),{id:'设备一',revision:2,scope:{typeId:'device'}});view.unmount();
 });
 test('relation detail shows association property values, and shows no empty block when absent',async()=>{
  const valued={...relation,values:{quantity:2.5,effective:'2026-01-15'}};
@@ -159,9 +159,9 @@ test('property lineage reports an archived object or denied model read instead o
  denied.unmount();
 });
 test('a chart object deep link opens the verified published object and filters the list to its type',async()=>{
- const calls=[],reads=[],view=driver.mount(driver.SemanticDataExplorer,{service:service({objects:async q=>{calls.push(q);return page();},object:async(id,revision)=>{reads.push({id,revision});return item;}}),initialObject:{objectId:'设备一'}});
+ const calls=[],reads=[],view=driver.mount(driver.SemanticDataExplorer,{service:service({objects:async q=>{calls.push(q);return page();},object:async(id,revision,signal,scope)=>{reads.push({id,revision,scope});return item;}}),initialObject:{objectId:'设备一'}});
  await view.flush();
- assert.deepEqual(reads[0],{id:'设备一',revision:undefined});
+ assert.deepEqual(reads[0],{id:'设备一',revision:undefined,scope:{typeId:'device'}});
  assert.ok(calls.some(call=>call.typeId==='device'&&call.modelId==='supply'));
  assert.match(dataText(view.tree),/已授权设备/);
  assert.equal(dataText(view.tree).includes('无法打开深层链接对象'),false);
@@ -235,5 +235,91 @@ test('unknown technical type ids stay intact instead of being rewritten into mis
   assert.match(text,/ot-demo-0001/);
   assert.equal(text.includes('ot demo 0001'),false);
   assert.match(text,/「ot-demo-0001」当前没有可读取的对象/);
+ }finally{view.unmount();}
+});
+
+test('L-01 same object id in two published types is read with the selected type and history keeps that scope',async()=>{
+ const typeA={modelId:'ot-aaa-device',version:'1',digest:'a'.repeat(64)},typeB={modelId:'ot-zzz-workshop',version:'1',digest:'b'.repeat(64)};
+ const a={...item,objectId:'共享一号',typeId:typeA.modelId,model:typeA,revision:2,values:{name:'甲型设备',amount:0}};
+ const b={...item,objectId:'共享一号',typeId:typeB.modelId,model:typeB,revision:3,values:{name:'乙型车间'}};
+ const library={...catalog,models:[
+  {model:typeA,active:true,objectTypes:[{id:typeA.modelId,propertyCount:1}],relationTypes:[]},
+  {model:typeB,active:true,objectTypes:[{id:typeB.modelId,propertyCount:1}],relationTypes:[]},
+ ]};
+ const reads=[],view=driver.mount(driver.SemanticDataExplorer,{service:service({catalog:async()=>library,objects:async q=>({items:q.modelId===typeA.modelId?[a]:[b],model:q.modelId===typeA.modelId?typeA:typeB,dataRevision:'2',authorizationRevision:'auth',pagination:{page:1,pageSize:20,total:1,totalPages:1}}),object:async(id,revision,signal,scope)=>{
+  reads.push({id,revision,scope});
+  if(scope?.typeId===typeA.modelId)return revision===1?{...a,revision:1,values:{name:'甲型设备历史'}}:a;
+  if(scope?.typeId===typeB.modelId)return b;
+  throw Error('missing explicit object type scope');
+ }})});
+ try{
+  await view.flush();await view.flush();
+  assert.match(dataText(view.tree),/甲型设备/);
+  record(view,'共享一号').props.onClick();await view.flush();
+  assert.deepEqual(reads.at(-1),{id:'共享一号',revision:2,scope:{typeId:typeA.modelId}});
+  assert.match(dataText(view.tree),/模型 ot-aaa-device \/ 1/);
+  change(view,'semantic-revision','1');await view.flush();
+  findDataElement(view.tree,e=>e.type==='form'&&e.props['aria-label']==='读取历史修订').props.onSubmit({preventDefault(){}});await view.flush();
+  assert.deepEqual(reads.at(-1),{id:'共享一号',revision:1,scope:{typeId:typeA.modelId}},'history retains the selected type when ids collide');
+  assert.match(dataText(view.tree),/甲型设备历史/);
+  change(view,'semantic-model',1);await view.flush();await view.flush();
+  assert.equal(dataText(view.tree).includes('甲型设备历史'),false,'switching type closes the other type detail');
+  assert.match(dataText(view.tree),/乙型车间/);
+  record(view,'共享一号').props.onClick();await view.flush();
+  assert.deepEqual(reads.at(-1),{id:'共享一号',revision:3,scope:{typeId:typeB.modelId}});
+  const text=dataText(view.tree);assert.match(text,/模型 ot-zzz-workshop \/ 1/);assert.equal(reads.length,3);
+ }finally{view.unmount();}
+});
+test('L-01 a detail response claiming another object type is hidden and reported',async()=>{
+ const view=driver.mount(driver.SemanticDataExplorer,{service:service({object:async(id,revision,signal,scope)=>{assert.deepEqual(scope,{typeId:'device'});return{...item,typeId:'workshop',values:{name:'串型机密详情'}};}})});
+ try{
+  await view.flush();record(view,'设备一').props.onClick();await view.flush();
+  const text=dataText(view.tree);assert.match(text,/详情响应与请求的对象类型不一致/);assert.equal(text.includes('串型机密详情'),false);
+ }finally{view.unmount();}
+});
+test('L-01 deep links send a known type, refuse a mismatched type, and never guess among a library model types',async()=>{
+ const typeA={modelId:'ot-aaa-device',version:'1',digest:'a'.repeat(64)},typeB={modelId:'ot-zzz-workshop',version:'1',digest:'b'.repeat(64)};
+ const a={...item,objectId:'共享一号',typeId:typeA.modelId,model:typeA,values:{name:'甲型设备'}},b={...item,objectId:'共享一号',typeId:typeB.modelId,model:typeB,values:{name:'乙型车间'}};
+ const library={...catalog,models:[{model:typeA,active:true,objectTypes:[{id:typeA.modelId,propertyCount:1}],relationTypes:[]},{model:typeB,active:true,objectTypes:[{id:typeB.modelId,propertyCount:1}],relationTypes:[]}]};
+ const reads=[],calls=[];
+ const scoped=driver.mount(driver.SemanticDataExplorer,{service:service({catalog:async()=>library,objects:async q=>{calls.push(q);const chosen=q.modelId===typeB.modelId?b:a;return{items:[chosen],model:chosen.model,dataRevision:'2',authorizationRevision:'auth',pagination:{page:1,pageSize:20,total:1,totalPages:1}};},object:async(id,revision,signal,scope)=>{reads.push({id,revision,scope});return b;}}),initialObject:{objectId:'共享一号',typeId:typeB.modelId}});
+ try{
+  await scoped.flush();await scoped.flush();
+  assert.deepEqual(reads[0],{id:'共享一号',revision:undefined,scope:{typeId:typeB.modelId}});
+  assert.equal(calls.at(-1).modelId,typeB.modelId,'the deep link switches the page to the declared type');
+  assert.match(dataText(scoped.tree),/模型 ot-zzz-workshop \/ 1/);
+ }finally{scoped.unmount();}
+ let invalidReads=0;const invalid=driver.mount(driver.SemanticDataExplorer,{service:service({object:async()=>{invalidReads++;return item;}}),initialObject:{objectId:'共享一号',typeId:'unknown-type'}});
+ try{
+  await invalid.flush();
+  assert.equal(invalidReads,0);assert.match(dataText(invalid.tree),/深层链接指定的对象类型不属于/);assert.match(dataText(invalid.tree),/无法打开深层链接对象/);
+ }finally{invalid.unmount();}
+ let duplicateReads=0;const duplicate=driver.mount(driver.SemanticDataExplorer,{service:service({catalog:async()=>({...catalog,models:[{model:typeA,active:true,objectTypes:[{id:'device',propertyCount:1}],relationTypes:[]},{model:typeB,active:true,objectTypes:[{id:'device',propertyCount:1}],relationTypes:[]}]}),object:async()=>{duplicateReads++;return item;}}),initialObject:{objectId:'共享一号',typeId:'device'}});
+ try{
+  await duplicate.flush();await duplicate.flush();
+  assert.equal(duplicateReads,0,'two active declarations of one type id must not be resolved by catalog order');
+  assert.match(dataText(duplicate.tree),/多个已发布对象类型均声明了该对象类型/);assert.match(dataText(duplicate.tree),/无法打开深层链接对象/);
+ }finally{duplicate.unmount();}
+ const libModelId='ot-library-1',libModel={modelId:libModelId,version:'1',digest:'c'.repeat(64)},libItem={...a,typeId:'device',model:libModel},libLibrary={...catalog,models:[{model:libModel,active:true,objectTypes:[{id:'device',propertyCount:1},{id:'workshop',propertyCount:1}],relationTypes:[]}]};
+ const ambiguousReads=[],ambiguous=driver.mount(driver.SemanticDataExplorer,{service:service({catalog:async()=>libLibrary,objects:async()=>({items:[libItem],model:libModel,dataRevision:'2',authorizationRevision:'auth',pagination:{page:1,pageSize:20,total:1,totalPages:1}}),object:async(id,revision,signal,scope)=>{ambiguousReads.push({id,revision,scope});throw Object.assign(Error('对象 ID 跨类型重名，请指定 typeId。'),{status:409,code:'AMBIGUOUS_OBJECT_ID'});}}),initialObject:{objectId:'共享一号'}});
+ try{
+  await ambiguous.flush();await ambiguous.flush();
+  assert.deepEqual(ambiguousReads,[{id:'共享一号',revision:undefined,scope:undefined}],'a multi-type legacy model must not infer a type from the first checkbox');
+  assert.match(dataText(ambiguous.tree),/AMBIGUOUS_OBJECT_ID/);assert.match(dataText(ambiguous.tree),/无法打开深层链接对象/);
+ }finally{ambiguous.unmount();}
+});
+test('L-01 relation reads use the catalog owner type and participant reads use the role type',async()=>{
+ const libModel={modelId:'ot-library-role',version:'1',digest:'c'.repeat(64)},device={...item,objectId:'共享一号',typeId:'device',model:libModel,values:{name:'库内设备'}};
+ const link={relationId:'r-link',typeId:'located-in',model:libModel,revision:4,authority:{kind:'platform'},participants:[{roleId:'source',objectId:'共享一号',objectRevision:2},{roleId:'target',objectId:'车间一',objectRevision:5}]};
+ const library={...catalog,models:[{model:libModel,active:true,objectTypes:[{id:'device',propertyCount:1},{id:'workshop',propertyCount:1},{id:'site',propertyCount:1}],relationTypes:[{id:'located-in',from:'site',roles:[{id:'target',objectTypeIds:['workshop'],min:1,max:1},{id:'source',objectTypeIds:['device'],min:1,max:1}]}]}]};
+ const list=items=>({items,model:libModel,dataRevision:'2',authorizationRevision:'auth',pagination:{page:1,pageSize:20,total:items.length,totalPages:1}});
+ const relationReads=[],objectReads=[],view=driver.mount(driver.SemanticDataExplorer,{service:service({catalog:async()=>library,objects:async()=>list([device]),relations:async()=>list([link]),relation:async(id,revision,signal,scope)=>{relationReads.push({id,revision,scope});return link;},object:async(id,revision,signal,scope)=>{objectReads.push({id,revision,scope});return device;}})});
+ try{
+  await view.flush();await view.flush();dataButton(view.tree,'关系').props.onClick();await view.flush();await view.flush();
+  record(view,'r-link').props.onClick();await view.flush();
+  assert.deepEqual(relationReads,[{id:'r-link',revision:4,scope:{ownerTypeId:'site'}}],'explicit relation.from wins over the first declared role type');
+  dataButton(view.tree,'共享一号 · 修订 2').props.onClick();await view.flush();
+  assert.deepEqual(objectReads,[{id:'共享一号',revision:2,scope:{typeId:'device'}}],'participant reads keep the fixed revision and unique role type');
+  assert.match(dataText(view.tree),/模型 ot-library-role \/ 1/);assert.match(dataText(view.tree),/库内设备/);
  }finally{view.unmount();}
 });

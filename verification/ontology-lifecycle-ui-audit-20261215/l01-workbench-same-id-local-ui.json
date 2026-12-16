@@ -1,0 +1,71 @@
+{
+  "checkedAt": "2026-12-16T19:05:14.950Z",
+  "baseUrl": "http://127.0.0.1:3103",
+  "workspace": "local-ontology",
+  "a": {
+    "select": {
+      "ok": true,
+      "value": "307",
+      "selected": "ot-l01-ui-a-20261217 · 1.0 · 当前版本"
+    },
+    "rows": [
+      "A-001 业务记录 · 修订 1 甲类型共享对象 A-001 L01 实测类型甲 · 修订 1"
+    ],
+    "detail": "A-001\n关闭详情\n历史修订\n读取修订\n读取最新\n\not-l01-ui-a-20261217 · 修订 1 · 模型 ot-l01-ui-a-20261217 / 1.0\n\n可读取字段\nname\n甲类型共享对象\ncode\nA-001",
+    "requests": [
+      "http://127.0.0.1:3103/metaontoos-platform/semantic-data-api/objects/shared-l01-20261217?revision=1&typeId=ot-l01-ui-a-20261217"
+    ],
+    "screenshot": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\verification\\ontology-lifecycle-ui-audit-20261215\\after-l01-ui-same-id-type-a.png"
+  },
+  "b": {
+    "select": {
+      "ok": true,
+      "value": "308",
+      "selected": "ot-l01-ui-b-20261217 · 1.0 · 当前版本"
+    },
+    "detailAfterSwitch": null,
+    "rows": [
+      "乙类型同号对象（修订二） 业务记录 · 修订 2 乙类型同号对象（修订二） 一级 L01 实测类型乙 · 修订 2"
+    ],
+    "detailLatest": "乙类型同号对象（修订二）\n关闭详情\n历史修订\n读取修订\n读取最新\n\not-l01-ui-b-20261217 · 修订 2 · 模型 ot-l01-ui-b-20261217 / 1.0\n\n可读取字段\ntitle\n乙类型同号对象（修订二）\nrank\n一级",
+    "requests": [
+      "http://127.0.0.1:3103/metaontoos-platform/semantic-data-api/objects/shared-l01-20261217?revision=2&typeId=ot-l01-ui-b-20261217"
+    ],
+    "screenshot": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\verification\\ontology-lifecycle-ui-audit-20261215\\after-l01-ui-same-id-type-b.png",
+    "detailHistory1": "乙类型同号对象\n关闭详情\n历史修订\n读取修订\n读取最新\n\not-l01-ui-b-20261217 · 修订 1 · 模型 ot-l01-ui-b-20261217 / 1.0\n\n可读取字段\ntitle\n乙类型同号对象\nrank\n二级",
+    "historyRequests": [
+      "http://127.0.0.1:3103/metaontoos-platform/semantic-data-api/objects/shared-l01-20261217?revision=1&typeId=ot-l01-ui-b-20261217"
+    ],
+    "historyScreenshot": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\verification\\ontology-lifecycle-ui-audit-20261215\\after-l01-ui-same-id-type-b-history-1.png"
+  },
+  "probe": {
+    "objectId": "shared-l01-20261217",
+    "a": {
+      "modelId": "ot-l01-ui-a-20261217",
+      "typeId": "ot-l01-ui-a-20261217",
+      "values": {
+        "name": "甲类型共享对象",
+        "code": "A-001"
+      }
+    },
+    "b": {
+      "modelId": "ot-l01-ui-b-20261217",
+      "typeId": "ot-l01-ui-b-20261217",
+      "latestRevision": 2,
+      "latestValues": {
+        "title": "乙类型同号对象（修订二）",
+        "rank": "一级"
+      },
+      "historicalRevision1": {
+        "title": "乙类型同号对象",
+        "rank": "二级"
+      }
+    }
+  },
+  "navigation": {
+    "afterObjectsTab": "http://127.0.0.1:3103/workbench",
+    "center": "数据目录\n数据接入\n业务对象\n待处理\n数据运算\n运行记录\n数",
+    "catalogLoaded": true
+  },
+  "consoleLogs": []
+}

@@ -31,6 +31,14 @@ test('semantic catalog accepts the optional workspace marker, rejects untruthful
   [catalogModel({private:true})],
  ])await assert.rejects(createHttpSemanticDataService({fetch:async()=>json(catalogBody(models))}).catalog(),e=>e.code==='INVALID_SEMANTIC_RESPONSE',JSON.stringify(models));
 });
+test('L-01 semantic catalog carries an optional relation owner type and validates it strictly',async()=>{
+ const roles=[{id:'locator',objectTypeIds:['device'],min:1,max:1}];
+ const withOwner=catalogBody([catalogModel({relationTypes:[{id:'located-in',from:'site',roles}]})]);
+ assert.deepEqual(await createHttpSemanticDataService({fetch:async()=>json(withOwner)}).catalog(),withOwner,'the additive owner type is preserved');
+ const legacy=catalogBody([catalogModel({relationTypes:[{id:'located-in',roles}]})]);
+ assert.deepEqual(await createHttpSemanticDataService({fetch:async()=>json(legacy)}).catalog(),legacy,'legacy catalogs without an owner type still load');
+ for(const invalid of [{id:'located-in',from:'',roles},{id:'located-in',from:'bad/id',roles},{id:'located-in',from:' device',roles},{id:'located-in',from:3,roles},{id:'located-in',from:'site',roles,source:'extra'}])await assert.rejects(createHttpSemanticDataService({fetch:async()=>json(catalogBody([catalogModel({relationTypes:[invalid]})]))}).catalog(),e=>e.code==='INVALID_SEMANTIC_RESPONSE',JSON.stringify(invalid));
+});
 test('semantic consumer uses bounded same-origin reads and exact encoded identities without caller authority',async()=>{
  const calls=[],service=createHttpSemanticDataService({fetch:async(url,init)=>{calls.push({url,init});return json(url.includes('/objects/')?object:page([object]));}});
  assert.deepEqual(await service.objects({modelId:'supply',version:'1'}),page([object]));
@@ -48,6 +56,20 @@ test('semantic DTO validation rejects substituted model, ID, revision, duplicate
  for(const value of [{...page([object]),model:{...model,modelId:'other'}},{...page([object]),items:[{...object,model:{...model,version:'2'}}]},{...page([object]),pagination:{page:1,pageSize:20,total:2,totalPages:1}},page([object,object]),{...page([object]),dataRevision:'2'}])await assert.rejects(createHttpSemanticDataService({fetch:async()=>json(value)}).objects({modelId:'supply',version:'1',dataRevision:'1'}),e=>e.code==='INVALID_SEMANTIC_RESPONSE');
  assert.deepEqual(await createHttpSemanticDataService({fetch:async()=>json(relation)}).relation('supply-1',1),relation);
  assert.equal(await createHttpSemanticDataService({fetch:async()=>json(null)}).object('missing'),null);
+});
+test('L-01 scoped object and relation detail reads add exact type parameters and reject an unrequested type',async()=>{
+ const calls=[],service=createHttpSemanticDataService({fetch:async url=>{calls.push(url);return json(url.includes('/relations/')?relation:{...object,typeId:'device',revision:Number(new URL(url,'http://local').searchParams.get('revision')??2)});}});
+ assert.deepEqual(await service.object('设备 A',2,undefined,{typeId:'device'}),{...object,typeId:'device',revision:2});
+ assert.equal(calls.at(-1),'/metaontoos-platform/semantic-data-api/objects/%E8%AE%BE%E5%A4%87%20A?revision=2&typeId=device');
+ assert.deepEqual(await service.relation('supply-1',1,undefined,{ownerTypeId:'supplies'}),relation);
+ assert.equal(calls.at(-1),'/metaontoos-platform/semantic-data-api/relations/supply-1?revision=1&ownerTypeId=supplies');
+ await assert.rejects(createHttpSemanticDataService({fetch:async()=>json({...object,typeId:'workshop'})}).object('设备 A',2,undefined,{typeId:'device'}),e=>e.code==='INVALID_SEMANTIC_RESPONSE');
+});
+test('L-01 malformed detail read scopes are rejected before any network request',async()=>{
+ let calls=0;const service=createHttpSemanticDataService({fetch:async()=>{calls++;return json(object);}});
+ for(const scope of [{typeId:''},{typeId:'device/1'},{typeId:' device'},{typeId:'device',ownerTypeId:'site'},{ownerTypeId:'device'},{},null,[],'device'])await assert.rejects(service.object('设备 A',2,undefined,scope),/读取范围无效/);
+ for(const scope of [{ownerTypeId:''},{ownerTypeId:'supply/1'},{ownerTypeId:'supplies',typeId:'device'},{typeId:'supplies'},{},null,[]])await assert.rejects(service.relation('supply-1',2,undefined,scope),/读取范围无效/);
+ assert.equal(calls,0);
 });
 test('semantic transport retains authorization/revision/unavailable errors, aborts, and rejects oversized or invalid response bodies',async()=>{
  for(const status of [401,403,409,503])await assert.rejects(createHttpSemanticDataService({fetch:async()=>new Response(JSON.stringify({code:'SEMANTIC_FAILURE',message:'读取失败'}),{status})}).status(),e=>e.status===status&&e.code==='SEMANTIC_FAILURE');

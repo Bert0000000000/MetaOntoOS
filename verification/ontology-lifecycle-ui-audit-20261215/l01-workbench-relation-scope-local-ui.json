@@ -1,0 +1,29 @@
+{
+  "checkedAt": "2026-12-16T19:09:41.677Z",
+  "baseUrl": "http://127.0.0.1:3103",
+  "workspace": "local-ontology",
+  "select": {
+    "value": "304",
+    "text": "ot-demo-0001 · 1.0 · 当前版本"
+  },
+  "clickedRelations": true,
+  "relationRows": [
+    {
+      "text": "demo-device-link-001 业务记录 · 修订 1 rel demo linked device · 修订 1 · 2 个参与者",
+      "title": "demo-device-link-001"
+    }
+  ],
+  "relationDetail": "demo-device-link-001\n关闭详情\n历史修订\n读取修订\n读取最新\n\nrel-demo-linked-device · 修订 1 · 模型 ot-demo-0001 / 1.0\n\n参与者 · 平台权威关系\nfrom\n固定修订 1\ndemo-device-001 · 修订 1\nto\n固定修订 1\ndemo-device-002 · 修订 1",
+  "relationRequests": [
+    "http://127.0.0.1:3103/metaontoos-platform/semantic-data-api/relations/demo-device-link-001?revision=1&ownerTypeId=ot-demo-0001"
+  ],
+  "screenshot": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\verification\\ontology-lifecycle-ui-audit-20261215\\after-l01-ui-relation-scoped.png",
+  "clickedParticipant": "demo-device-001 · 修订 1",
+  "participantDetail": "DEV-001\n关闭详情\n历史修订\n读取修订\n读取最新\n\not-demo-0001 · 修订 1 · 模型 ot-demo-0001 / 1.0\n\n可读取字段\not-demo-0001-code\nDEV-001\not-demo-0001-name\n空压机\not-demo-0001-status\n运行\not-demo-0001-amount\n4580\not-demo-0001-location\nL-01",
+  "participantRequests": [
+    "http://127.0.0.1:3103/metaontoos-platform/semantic-data-api/objects/demo-device-001?revision=1&typeId=ot-demo-0001"
+  ],
+  "participantFailed": false,
+  "participantScreenshot": "D:\\Hermes\\Workspace\\10_Projects\\MetaPlatform-Ontology\\verification\\ontology-lifecycle-ui-audit-20261215\\after-l01-ui-relation-participant-typed.png",
+  "consoleErrors": []
+}
