@@ -99,3 +99,8 @@
 
 - `OBJECT_TYPE_CONFLICT` / `RELATION_TYPE_CONFLICT` 不再落通用文案；分别说明对象/关系已属于另一类型或模型、保存不能改写归属、恢复原定义或更换标识。
 - 回归：`node --test frontend/packages/workbench/tests/model-workspace-components.test.mjs` 45/45、workbench typecheck 0；登记 KERNEL-01-UI。仅纯单测，未在页面实点，完整 L-01 键迁移仍待办。
+
+## 本轮本地固定实例重建（提交 daddb87a）
+
+- `npm run dev:restart` exit 0；dev:status current=running=daddb87a4b0bf52f92b9b326ace7a5ff5b7f0940，platformRunning=true、apiRunning=true。
+- `GET http://127.0.0.1:3103/` 200 text/html；`GET http://127.0.0.1:3104/health` 200 `{"ready":true,"scope":"local-development-workspace"}`。仅入口与健康实测；新关系写入/错误文案未做浏览器实点（由单测覆盖）；未发布生产。

@@ -167,6 +167,12 @@
 - 回归：`model-workspace-components.test.mjs` 增补两项 `modelIssue` 与 `modelError` 文案断言；该文件 **45/45**、workbench typecheck 通过；登记 `KERNEL-01-UI`。仅本地单测，尚未在本地页面实点此冲突，生产未验证。
 - **L-01 仍未闭环**：标识仍是 workspace 级，完整类型键命名空间迁移、旧数据迁移与核对、以及运行期跨类型同 ID 的数据服务读取都不能算完成（台账 KERNEL-01 仍为待处理）。
 
+### 1.16 本地固定实例重建与健康核对（提交 `daddb87a`）
+
+- 本轮结束前执行 `npm run dev:restart`（构建输出显示前端 typecheck、website build、workbench、client 与运行时镜像构建通过，进程退出码 0）。`npm run dev:status` 显示 `currentRevision` 与 `runningRevision` 均为 `daddb87a4b0bf52f92b9b326ace7a5ff5b7f0940`，`platformRunning=true`、`apiRunning=true`。
+- 本机实测：`GET http://127.0.0.1:3103/` → **200** `text/html`（工作台入口可访问）；`GET http://127.0.0.1:3104/health` → **200** JSON `{"ready":true,"scope":"local-development-workspace"}`；误测的 `/healthz` 返回 404，不是服务故障。
+- 边界：本次只确认本地实例已用新提交重建并可访问；F-22 跨类型/跨版本关系写入由内核单测证明，F-23 文案由组件单测证明，**未**在浏览器里实际制造类型归属冲突或创建跨类型关系实例；未发布生产，也未重跑完整真库/宿主浏览器/CI。
+
 ### 本轮测试结果
 
 - `npm run typecheck --prefix backend`、`npm run typecheck --prefix integrations/dsh-workbench`、`npm run typecheck --prefix frontend/packages/workbench`：均通过。
