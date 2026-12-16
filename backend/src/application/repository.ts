@@ -14,7 +14,7 @@ import * as schema from '../ontology/schema.ts';
 import type {OntologyTransaction as Tx} from '../ontology/repository.ts';
 import {openBoundObjectReader} from '../ontology/bound-data.ts';
 import {openObjectStateSession,type StatefulRow} from '../data/object-state.ts';
-import {lockWorkspaceAssets} from '../data/asset-lock.ts';
+import {readAfterSharedAssetLock} from '../data/asset-lock.ts';
 import {compilePredicates,matchesPredicates,readExactDecimal,addDecimal,decimal,formatDecimal,OBJECT_QUERY_LIMITS} from '../ontology/object-query.ts';
 import {applicationAuthority,applicationAuthoringAuthority,applicationReadAuthority} from './authority.ts';
 import {resolveProvider,assignments,fingerprint,reject,DEFINITION_PIN_VERSION,wholeModelDefinition,definitionScope} from './provider.ts';
@@ -49,11 +49,16 @@ export class ApplicationRepository {
    if(capability)applicationReadAuthority(state,actor.identity.principalId,this.age(actor));else if(authoring)applicationAuthoringAuthority(state,actor.identity.principalId,this.age(actor),true);else applicationAuthority(state,actor.identity.principalId,'0',this.age(actor));
    const [workspace]=rows<{id:string}>(await tx.execute(sql`select id from metaontoos_ontology.workspaces where id=${this.config.workspaceId} for share`));
    if(!workspace)reject('APPLICATION_WORKSPACE_UNAVAILABLE',404);
-   // Consumers read the kernel's active published model (D9). The frozen PostgreSQL snapshot stopped
-   // being authoritative at I1c, so it is not read on this path and cannot act as a second authority.
-   const published=await this.modelReader().readActiveWorkbenchModel(actor.identity,this.config.workspaceId);
-   const snapshot:OntologySnapshot={schemaVersion:1,revision:published.revision,source:'database',updatedAt:published.updatedAt??new Date().toISOString(),model:published.model};
-   await lockWorkspaceAssets(tx,this.config.workspaceId);live();
+    // Consumers read the kernel's active published model (D9). Hold the shared application-assets
+    // lock before reading it, so a model publication cannot commit between this snapshot and the
+    // application write admitted under the same lock. The kernel's publication guard takes the
+    // exclusive form of this lock. The frozen PostgreSQL snapshot stopped being authoritative at
+    // I1c, so it is not read on this path and cannot act as a second authority.
+    const published=await readAfterSharedAssetLock(tx,this.config.workspaceId,async()=>{
+      live();
+      return this.modelReader().readActiveWorkbenchModel(actor.identity,this.config.workspaceId);
+    });
+    const snapshot:OntologySnapshot={schemaVersion:1,revision:published.revision,source:'database',updatedAt:published.updatedAt??new Date().toISOString(),model:published.model};
    let active=true;const commitChecks:(()=>void)[]=[];
    try{
     const result=await run({tx,state,snapshot,scope:{...this.config,principalId:actor.identity.principalId,sessionCreatedAt:actor.identity.createdAt},live,actor,commitChecks,active:()=>{if(!active)reject('BOUND_READER_CLOSED');}});

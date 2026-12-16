@@ -1,5 +1,5 @@
-import {KernelError, type KernelTransaction, type ModelDefinition, type ObjectRelease, type ObjectType, type RelationType} from './contracts.ts';
-import {canonicalDigest} from './validation.ts';
+import {KernelError, type KernelTransaction, type ModelDefinition, type ModelRecord, type ObjectRelease, type ObjectType, type PublishObjectReleasePayload, type RelationType} from './contracts.ts';
+import {canonicalDigest, validateModel} from './validation.ts';
 
 type JsonRecord = Record<string, unknown>;
 
@@ -164,4 +164,47 @@ export function applyObjectRelease(input: {
 
 export function objectReleaseDigest(definition: ModelDefinition): string {
   return canonicalDigest(definition);
+}
+
+/**
+ * Compose the immutable published snapshot for one object release without writing it. The kernel
+ * uses this to commit; the platform uses the same function read-only as the candidate whose effect
+ * on published applications must be checked before the commit. Both must stay byte-for-byte the
+ * same composition, including the object-release validation and its stable error codes.
+ */
+export async function composeObjectRelease(
+  tx: KernelTransaction,
+  payload: PublishObjectReleasePayload,
+  activeRecord: ModelRecord,
+  principalId: string,
+  publishedAt = new Date().toISOString(),
+): Promise<ModelRecord> {
+  const sourceRecord = await tx.getModel({modelId: payload.modelId, version: payload.source.version});
+  if (!sourceRecord) throw new KernelError('SOURCE_NOT_FOUND', 'The source draft does not exist');
+  if (sourceRecord.status !== 'draft') throw new KernelError('SOURCE_NOT_DRAFT', 'The source model is not a draft');
+  if (sourceRecord.definition.modelId !== payload.modelId || sourceRecord.revision !== payload.source.revision)
+    throw new KernelError('SOURCE_OUTDATED', 'The source draft revision is stale');
+  const sourceSections = sourceRecord.definition.sections;
+  if (!sourceSections || typeof sourceSections !== 'object' || Array.isArray(sourceSections) || !sourceSections.source || typeof sourceSections.source !== 'object' || Array.isArray(sourceSections.source))
+    throw new KernelError('SOURCE_SECTIONS_MISSING', 'The source draft has no workbench sections');
+  if (!sourceRecord.definition.objectTypes.some(object => object.id === payload.objectId))
+    throw new KernelError('OBJECT_NOT_FOUND', 'The source draft has no such object');
+  if (canonicalDigest(ownedObjectProjection(sourceRecord.definition, payload.objectId)) === canonicalDigest(ownedObjectProjection(activeRecord.definition, payload.objectId)))
+    throw new KernelError('NO_OBJECT_CHANGES', 'The object has no changes to publish');
+  const releases = activeReleaseLog(activeRecord.definition);
+  if (releases.some(release => typeof release.objectId === 'string' && release.objectId === payload.objectId && typeof release.version === 'string' && normalizeObjectVersion(release.version) === normalizeObjectVersion(payload.version)))
+    throw new KernelError('OBJECT_VERSION_EXISTS', 'This object version has already been published');
+  const nextVersion = await nextSnapshotVersion(tx, payload.modelId, activeRecord.definition.version, payload.source.version, releases.length);
+  const nextRevision = activeRecord.revision + 1;
+  const release: ObjectRelease = {
+    objectId: payload.objectId, version: payload.version, ...(payload.release.objectName === undefined ? {} : {objectName: payload.release.objectName}),
+    ...(payload.release.objectKey === undefined ? {} : {objectKey: payload.release.objectKey}), ...(payload.release.note === undefined ? {} : {note: payload.release.note}),
+    ...(payload.release.scope === undefined ? {} : {scope: payload.release.scope}), publication: 'formal', simulated: false, publishedAt,
+    publishedBy: principalId, snapshotVersion: nextVersion, snapshotRevision: nextRevision,
+    snapshotDigest: canonicalDigest(payload.release.snapshot), snapshot: payload.release.snapshot,
+  };
+  const merged = mergeOwnedObjectProjection(activeRecord.definition, sourceRecord.definition, payload.objectId);
+  const definition = applyObjectRelease({source: merged, releases, release, nextVersion, nextRevision});
+  validateModel(definition, true);
+  return {definition, revision: nextRevision, status: 'published', digest: objectReleaseDigest(definition)};
 }

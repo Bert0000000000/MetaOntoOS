@@ -1,5 +1,5 @@
-import {KernelError,StoreOutcomeUnknown,type Actor,type Authorizer,type AuthorizationRequest,type Command,type CommandResult,type KernelStore,type KernelTransaction,type ModelKey,type ModelRef,type ObjectRecord,type ObjectRelease,type Receipt,type RecognitionAdoptionExecutor} from './contracts.ts';
-import {activeReleaseLog,applyObjectRelease,mergeOwnedObjectProjection,nextSnapshotVersion,normalizeObjectVersion,objectReleaseDigest,ownedObjectProjection} from './object-release.ts';
+import {KernelError,StoreOutcomeUnknown,type Actor,type Authorizer,type AuthorizationRequest,type Command,type CommandResult,type KernelStore,type KernelTransaction,type ModelKey,type ModelRef,type ObjectRecord,type Receipt,type RecognitionAdoptionExecutor} from './contracts.ts';
+import {composeObjectRelease} from './object-release.ts';
 import {adoptionCandidates,canonicalDigest,fail,identifier,revision,shape,sourceBatchId,validateModel,validateObject,validateRelation,publishObjectRelease} from './validation.ts';
 import {readPublishBase} from './publish-baseline.ts';
 
@@ -116,31 +116,10 @@ export class OntologyKernelService {
           const activeRecord=await tx.getModel({modelId:activeRef.modelId,version:activeRef.version});
           if(!activeRecord||activeRecord.status!=='published'||activeRecord.digest!==activeRef.digest)fail('MODEL_NOT_ACTIVE');
           this.expected(command.expectedRevision,activeRecord.revision);
-          const sourceRecord=await tx.getModel({modelId:payload.modelId,version:payload.source.version});if(!sourceRecord)fail('SOURCE_NOT_FOUND');
-          if(sourceRecord.status!=='draft')fail('SOURCE_NOT_DRAFT');
-          if(sourceRecord.definition.modelId!==payload.modelId||sourceRecord.revision!==payload.source.revision)fail('SOURCE_OUTDATED');
-          const sourceSections=sourceRecord.definition.sections;
-          if(!sourceSections||typeof sourceSections!=='object'||Array.isArray(sourceSections)||!sourceSections.source||typeof sourceSections.source!=='object'||Array.isArray(sourceSections.source))fail('SOURCE_SECTIONS_MISSING');
-          if(!sourceRecord.definition.objectTypes.some(object=>object.id===payload.objectId))fail('OBJECT_NOT_FOUND');
-          if(canonicalDigest(ownedObjectProjection(sourceRecord.definition,payload.objectId))===canonicalDigest(ownedObjectProjection(activeRecord.definition,payload.objectId)))fail('NO_OBJECT_CHANGES');
-          const releases=activeReleaseLog(activeRecord.definition);
-          if(releases.some(release=>typeof release.objectId==='string'&&release.objectId===payload.objectId&&typeof release.version==='string'&&normalizeObjectVersion(release.version)===normalizeObjectVersion(payload.version)))fail('OBJECT_VERSION_EXISTS');
-          const nextVersion=await nextSnapshotVersion(tx,payload.modelId,activeRecord.definition.version,payload.source.version,releases.length);
-          const nextRevision=activeRecord.revision+1,publishedAt=new Date().toISOString();
-          const release:ObjectRelease={
-            objectId:payload.objectId,version:payload.version,...(payload.release.objectName===undefined?{}:{objectName:payload.release.objectName}),
-            ...(payload.release.objectKey===undefined?{}:{objectKey:payload.release.objectKey}),...(payload.release.note===undefined?{}:{note:payload.release.note}),
-            ...(payload.release.scope===undefined?{}:{scope:payload.release.scope}),publication:'formal',simulated:false,publishedAt,
-            publishedBy:principal.principalId,snapshotVersion:nextVersion,snapshotRevision:nextRevision,
-            snapshotDigest:canonicalDigest(payload.release.snapshot),snapshot:payload.release.snapshot,
-          };
-          const merged=mergeOwnedObjectProjection(activeRecord.definition,sourceRecord.definition,payload.objectId);
-          const definition=applyObjectRelease({source:merged,releases,release,nextVersion,nextRevision});
-          validateModel(definition,true);
-          const next={definition,revision:nextRevision,status:'published' as const,digest:objectReleaseDigest(definition)};
+          const next=await composeObjectRelease(tx,payload,activeRecord,principal.principalId);
           await tx.saveModel(next);
-          await tx.setActiveModel({modelId:definition.modelId,version:definition.version,digest:next.digest});
-          receipt={kind:command.kind,entityId,revision:nextRevision};
+          await tx.setActiveModel({modelId:next.definition.modelId,version:next.definition.version,digest:next.digest});
+          receipt={kind:command.kind,entityId,revision:next.revision};
         }else if(command.kind==='putObject'){
           const model=await this.published(tx,command.payload.model);validateObject(command.payload,model);
           const previous=await tx.getObject(entityId);if(previous?.source)fail('SOURCE_OBJECT_READ_ONLY');this.expected(command.expectedRevision,previous?.revision??0);

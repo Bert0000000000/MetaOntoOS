@@ -5,6 +5,8 @@ import {knowledgeController} from './knowledge/controller.ts';
 import 'reflect-metadata';
 import {PlatformKernelService} from './ontology-kernel/platform-service.ts';
 import {ReleaseDataGuard,repositoryReleaseDataProbe} from './ontology-kernel/release-data-guard.ts';
+import {PublishConsumerGuard} from './ontology-kernel/publish-consumer-guard.ts';
+import {PostgresPublishConsumerProbe} from './application/publish-consumer-probe.ts';
 import {commandBodyBytes,commandBodyLimit,COMMAND_BODY_LIMIT,MODEL_SAVE_BODY_LIMIT,semanticControllers,semanticIdentityHeader} from './ontology-kernel/controller.ts';
 import {ApplicationRepository} from './application/repository.ts';
 import type {ActiveModelReader} from './ontology-kernel/model-reader.ts';
@@ -181,7 +183,8 @@ export async function createApp(config:RuntimeConfig,options:{recognitionAnalyze
   // One dedicated advisory-lock client per app (separate from the ontology pool), shared by every
   // request; the executor itself is per-request because PostgreSQL reads are actor-scoped.
   const registrationLock=registrationChannel==='kernel-first'?new PostgresModelChangeLock(config):null;
-  const semantic=new PlatformKernelService(config,undefined,undefined,undefined,adoption,new ReleaseDataGuard(repositoryReleaseDataProbe(repo))),{SemanticDataController,OntologyKernelController}=semanticControllers(semantic);
+  const publishConsumers=new PublishConsumerGuard(new PostgresPublishConsumerProbe(config));
+  const semantic=new PlatformKernelService(config,undefined,undefined,undefined,adoption,new ReleaseDataGuard(repositoryReleaseDataProbe(repo)),publishConsumers),{SemanticDataController,OntologyKernelController}=semanticControllers(semantic);
   const mapping=new DataMappingService(config),DataMappingController=mappingController(mapping);
   const application=new ApplicationRepository(config,options.applicationModelReader),ApplicationController=applicationController(application);
   const data=new DataRepository(config);

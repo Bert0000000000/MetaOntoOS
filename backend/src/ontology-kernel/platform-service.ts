@@ -2,7 +2,7 @@ import type {RuntimeConfig} from '../config.ts';
 import type {PersistedCurrentSessionEvidence} from '../identity/current-session.ts';
 import type {SemanticCatalog,SemanticPage,SemanticObject,SemanticRelation,SemanticQuery,SemanticStatus,SemanticPathQuery,SemanticPaths,SemanticPath} from '../../../frontend/packages/workbench/src/contracts/semantic-data.ts';
 import {DomainError} from '../ontology/domain.ts';
-import {KernelError,type AuthorizationRequest,type Command,type KernelStore,type KernelTransaction,type ModelDirectoryQuery,type ModelDirectory,type ModelCheck,type ModelRecord,type RecognitionAdoptionExecutor,type ActiveModelOverview,type ModelDefinition,type ObjectRecord,type RelationRecord} from './contracts.ts';
+import {KernelError,type AuthorizationRequest,type Command,type CommandResult,type KernelStore,type KernelTransaction,type ModelDirectoryQuery,type ModelDirectory,type ModelCheck,type ModelRecord,type RecognitionAdoptionExecutor,type ActiveModelOverview,type ModelDefinition,type ObjectRecord,type RelationRecord} from './contracts.ts';
 import {identifier,revision,validateModel} from './validation.ts';
 import {PATH_LIMITS,findObjectPaths} from './path-query.ts';
 import {Neo4jKernelStore} from './neo4j/store.ts';
@@ -13,12 +13,22 @@ import type {ReleaseDataGuard} from './release-data-guard.ts';
 import {publicModelWriteRejection} from './public-model-guard.ts';
 import {isCanonicalTypeModel,readPublishBase,withPublishBase,type PublishBase} from './publish-baseline.ts';
 import {typePublishDataConflict,type TypePublishDataConflict} from './type-publish-guard.ts';
+import {composeObjectRelease} from './object-release.ts';
+import type {PublishConsumerGuardLike,PublishConsumerVerdict} from './publish-consumer-guard.ts';
 
 type BrowseTransaction=KernelTransaction&Required<Pick<KernelTransaction,'getDataRevision'|'listPublishedModels'|'listEntityIds'>>;
 type InitializableStore=KernelStore&{initialize():Promise<void>};
 type ProjectionStore={count(workspaceId:string):Promise<number>;rebuild(workspaceId:string):Promise<{facts:number}>};
 type Identity=PersistedCurrentSessionEvidence|undefined;
+type DistributiveOmit<T,K extends PropertyKey>=T extends unknown?Omit<T,K>:never;
+type CommandRequest=DistributiveOmit<Command,'workspaceId'>;
 function browse(tx:KernelTransaction):BrowseTransaction {if(!tx.getDataRevision||!tx.listPublishedModels||!tx.listEntityIds)throw new KernelError('KERNEL_UNAVAILABLE','Browse unavailable');return tx as BrowseTransaction;}
+async function validActivePublication(tx:KernelTransaction,modelId:string){
+ const ref=await tx.getActiveModel(modelId);if(!ref)return null;
+ const record=await tx.getModel({modelId:ref.modelId,version:ref.version});
+ if(!record||record.status!=='published'||record.digest!==ref.digest||record.definition.modelId!==modelId)return null;
+ return {active:{modelId:ref.modelId,version:ref.version,digest:ref.digest},definition:record.definition,record};
+}
 export function boundedSemanticResult<T>(value:T):T {if(Buffer.byteLength(JSON.stringify(value??null),'utf8')>2*1024*1024)throw new DomainError('响应过大，请缩小读取范围。',413,'SEMANTIC_RESPONSE_TOO_LARGE');return value;}
 const changed=()=>{throw new DomainError('数据已变化，请重新读取。',409,'SEMANTIC_REVISION_CHANGED');};
 /**
@@ -45,7 +55,7 @@ function pathQuery(query:SemanticPathQuery){
 }
 export class PlatformKernelService {
  private readonly authority:Pick<PlatformAuthority,'withLease'|'close'>;private initialized?:Promise<InitializableStore>;
- constructor(private readonly config:RuntimeConfig,authority?:Pick<PlatformAuthority,'withLease'|'close'>,private readonly makeStore:(config:NonNullable<RuntimeConfig['ontologyKernel']>)=>InitializableStore=config=>new Neo4jKernelStore(config),private readonly makeProjection:(config:NonNullable<RuntimeConfig['ontologyKernel']>)=>ProjectionStore=config=>new DerivedProjection(config),private readonly adoptionExecutor?:RecognitionAdoptionExecutor,private readonly releaseDataGuard?:Pick<ReleaseDataGuard,'verify'>){this.authority=authority??new PlatformAuthority(config);}
+ constructor(private readonly config:RuntimeConfig,authority?:Pick<PlatformAuthority,'withLease'|'close'>,private readonly makeStore:(config:NonNullable<RuntimeConfig['ontologyKernel']>)=>InitializableStore=config=>new Neo4jKernelStore(config),private readonly makeProjection:(config:NonNullable<RuntimeConfig['ontologyKernel']>)=>ProjectionStore=config=>new DerivedProjection(config),private readonly adoptionExecutor?:RecognitionAdoptionExecutor,private readonly releaseDataGuard?:Pick<ReleaseDataGuard,'verify'>,private readonly publishConsumerGuard?:PublishConsumerGuardLike){this.authority=authority??new PlatformAuthority(config);}
  private ready():Promise<InitializableStore>{
   if(!this.config.ontologyKernel)throw new DomainError('语义存储尚未配置。',503,'SEMANTIC_UNCONFIGURED');
   if(!this.initialized){const pending=Promise.resolve().then(async()=>{const store=this.makeStore(this.config.ontologyKernel!);await store.initialize();return store;});this.initialized=pending;void pending.catch(()=>{if(this.initialized===pending)this.initialized=undefined;});}
@@ -84,11 +94,41 @@ export class PlatformKernelService {
    }
    const dataConflict=await this.verifyTypePublishData(lease,store,current.definition);
    if(dataConflict)throw new DomainError(dataConflict.message,409,dataConflict.code);
-   const result=await kernel.execute(lease,{workspaceId:lease.workspaceId,operationId:'publish-model:'+modelId+':'+version,expectedRevision:current.revision,kind:'publishModel',payload:{modelId,version}});
-   if(result.state==='unknown')throw new DomainError('发布结果未知，请稍后重新读取核对。',503,'APPLICATION_COMMIT_UNKNOWN');
-   if(result.state!=='committed')throw new DomainError(result.state==='conflict'?'模型版本已变化，请重新读取。':'发布请求被拒绝。',result.state==='conflict'?409:422,result.code);
-   const published=await store.transaction(lease.workspaceId,false,tx=>tx.getModel({modelId,version}));
-   return {published:true as const,already:false,modelId,version,revision:published?.revision??current.revision+1,digest:published?.digest??current.digest};
+   const commit=async()=>{
+    const result=await kernel.execute(lease,{workspaceId:lease.workspaceId,operationId:'publish-model:'+modelId+':'+version,expectedRevision:current.revision,kind:'publishModel',payload:{modelId,version}});
+    if(result.state==='unknown')throw new DomainError('发布结果未知，请稍后重新读取核对。',503,'APPLICATION_COMMIT_UNKNOWN');
+    if(result.state!=='committed')throw new DomainError(result.state==='conflict'?'模型版本已变化，请重新读取。':'发布请求被拒绝。',result.state==='conflict'?409:422,result.code);
+    const published=await store.transaction(lease.workspaceId,false,tx=>tx.getModel({modelId,version}));
+    return {published:true as const,already:false,modelId,version,revision:published?.revision??current.revision+1,digest:published?.digest??current.digest};
+   };
+   if(!this.publishConsumerGuard)return commit();
+   let entered=false;
+   try{
+    return await this.publishConsumerGuard.withPublicationLock(lease.workspaceId,async()=>{
+      entered=true;
+      try{
+       const fresh=await store.transaction(lease.workspaceId,false,tx=>tx.getModel({modelId,version}));
+       // Another publisher may have completed while this request waited for the workspace lock.
+       // Keep the endpoint's "publishing an already published version is safe" contract instead of
+       // reporting a revision conflict for the work this same logical request just completed.
+       if(fresh?.status==='published')return {published:true as const,already:true,modelId,version,revision:fresh.revision,digest:fresh.digest};
+       if(fresh?.status==='draft'&&fresh.revision===current.revision){
+       const previous=await store.transaction(lease.workspaceId,false,tx=>validActivePublication(tx,modelId));
+       const verdict=await this.consumerVerdict(lease,store,previous?.definition??null,fresh.definition);
+       if(verdict)throw new DomainError(verdict.message,verdict.code==='PUBLISH_APPLICATION_IN_USE'?409:503,verdict.code);
+      }
+     }catch(error){
+      if(error instanceof DomainError)throw error;
+      console.error('PUBLISH_CONSUMER_GUARD_FAILURE',JSON.stringify({operationId:'publish-model:'+modelId+':'+version,error:String((error as Error)?.message??error)}));
+      throw new DomainError('无法核对已发布应用的兼容性，本次发布已拒绝，请稍后重试。',503,'PUBLISH_CONSUMER_CHECK_UNAVAILABLE');
+     }
+     return await commit();
+    });
+   }catch(error){
+    if(entered)throw error;
+    console.error('PUBLISH_CONSUMER_GUARD_UNAVAILABLE',JSON.stringify({operationId:'publish-model:'+modelId+':'+version,error:String((error as Error)?.message??error)}));
+    throw new DomainError('无法核对已发布应用的兼容性，本次发布已拒绝，请稍后重试。',503,'PUBLISH_CONSUMER_CHECK_UNAVAILABLE');
+   }
   },'model:publish');
  }
  async status(identity:Identity):Promise<SemanticStatus>{
@@ -310,6 +350,96 @@ export class PlatformKernelService {
    return record?{active:{modelId:ref.modelId,version:ref.version,digest:ref.digest},definition:record.definition,record}:null;
   });
  }
+  /** Published-app compatibility preflight, shared by direct publish and kernel commands. */
+  private async consumerVerdict(lease:AuthorizationLease,store:InitializableStore,previous:ModelDefinition|null,next:ModelDefinition):Promise<Extract<PublishConsumerVerdict,{ok:false}>|null>{
+   if(!this.publishConsumerGuard||!previous)return null;
+   const verdict=await this.publishConsumerGuard.verify({
+    workspaceId:lease.workspaceId,modelId:next.modelId,previousDefinition:previous,nextDefinition:next,
+    readLegacy:async(modelId,version)=>{
+     const record=await store.transaction(lease.workspaceId,false,tx=>tx.getModel({modelId,version}));
+     return record?.status==='published'?record.definition:null;
+    },
+   });
+   return verdict.ok?null:verdict;
+  }
+  /**
+   * The candidate is computed inside the exclusive publication lock so previous/next describe the
+   * exact state a successful kernel command can observe. Invalid commands return null here and are
+   * left to the kernel's existing validation and error envelopes.
+   */
+  private async consumerCandidate(lease:AuthorizationLease,store:InitializableStore,input:CommandRequest):Promise<{previous:ModelDefinition|null;next:ModelDefinition}|null>{
+   if(input.kind==='publishModel'){
+    const payload=input.payload;
+    return store.transaction(lease.workspaceId,false,async tx=>{
+     const prior=await tx.getModel(payload);
+     if(!prior||prior.status!=='draft')return null;
+     const previous=await validActivePublication(tx,payload.modelId);
+     return {previous:previous?.definition??null,next:prior.definition};
+    });
+   }
+   if(input.kind==='activateModel'){
+    const payload=input.payload;
+    return store.transaction(lease.workspaceId,false,async tx=>{
+     const target=await tx.getModel(payload);
+     if(!target||target.status!=='published')return null;
+     const previous=await validActivePublication(tx,payload.modelId);
+     return {previous:previous?.definition??null,next:target.definition};
+    });
+   }
+   if(input.kind==='publishObjectRelease'){
+    const payload=input.payload;
+    return store.transaction(lease.workspaceId,false,async tx=>{
+     const active=await validActivePublication(tx,payload.modelId);
+     if(!active||active.record.revision!==input.expectedRevision)return null;
+     try{
+      const next=await composeObjectRelease(tx,payload,active.record,lease.principalId);
+      return {previous:active.definition,next:next.definition};
+     }catch(error){
+      if(error instanceof KernelError)return null;
+      throw error;
+     }
+    });
+   }
+   return null;
+  }
+  /**
+   * Serialise a real activation against application publication, verify before committing, and keep
+   * the existing release-data post-check inside the same critical section. Lock/verification
+   * failures fail closed; errors thrown by the kernel/release post-check keep their existing path.
+   */
+  private async executeGuardedCommand(lease:AuthorizationLease,store:InitializableStore,kernel:OntologyKernelService,effectiveInput:CommandRequest):Promise<CommandResult>{
+   const execute=async():Promise<CommandResult>=>{
+    const guarded=effectiveInput.kind==='publishObjectRelease'&&this.releaseDataGuard;
+    const before=guarded?await this.activePublication(lease,store):null;
+    const result=await kernel.execute(lease,{...effectiveInput,workspaceId:lease.workspaceId} as Command);
+    if(guarded&&result.state==='committed')await this.verifyReleaseData(lease,store,kernel,effectiveInput.operationId,before);
+    return result;
+   };
+   const guard=this.publishConsumerGuard;
+   const publicationKind=effectiveInput.kind==='publishModel'||effectiveInput.kind==='activateModel'||effectiveInput.kind==='publishObjectRelease';
+   if(!guard||!publicationKind)return execute();
+   const rejectedUnavailable=()=>console.error('PUBLISH_CONSUMER_GUARD_UNAVAILABLE',JSON.stringify({operationId:effectiveInput.operationId}));
+   let entered=false;
+   try{
+    return await guard.withPublicationLock(lease.workspaceId,async()=>{
+     entered=true;
+     let candidate;
+     try{candidate=await this.consumerCandidate(lease,store,effectiveInput);}
+     catch(error){rejectedUnavailable();console.error('PUBLISH_CONSUMER_GUARD_FAILURE',JSON.stringify({operationId:effectiveInput.operationId,error:String((error as Error)?.message??error)}));return {state:'rejected' as const,operationId:effectiveInput.operationId,code:'PUBLISH_CONSUMER_CHECK_UNAVAILABLE'};}
+     if(candidate){
+      let verdict;
+      try{verdict=await this.consumerVerdict(lease,store,candidate.previous,candidate.next);}
+      catch(error){rejectedUnavailable();console.error('PUBLISH_CONSUMER_GUARD_FAILURE',JSON.stringify({operationId:effectiveInput.operationId,error:String((error as Error)?.message??error)}));return {state:'rejected' as const,operationId:effectiveInput.operationId,code:'PUBLISH_CONSUMER_CHECK_UNAVAILABLE'};}
+      if(verdict)return {state:'rejected' as const,operationId:effectiveInput.operationId,code:verdict.code};
+     }
+     return await execute();
+    });
+   }catch(error){
+    if(entered)throw error;
+    rejectedUnavailable();console.error('PUBLISH_CONSUMER_GUARD_FAILURE',JSON.stringify({operationId:effectiveInput.operationId,error:String((error as Error)?.message??error)}));
+    return {state:'rejected' as const,operationId:effectiveInput.operationId,code:'PUBLISH_CONSUMER_CHECK_UNAVAILABLE'};
+   }
+  }
  /** Type-first data compatibility preflight; legacy stores without entity scans keep prior behavior. */
  private async verifyTypePublishData(lease:AuthorizationLease,store:InitializableStore,next:ModelDefinition):Promise<TypePublishDataConflict|null>{
   if(!isCanonicalTypeModel(next))return null;
@@ -405,12 +535,8 @@ export class PlatformKernelService {
       }
      }
     }
-   const guarded=effectiveInput.kind==='publishObjectRelease'&&this.releaseDataGuard;
-   const before=guarded?await this.activePublication(lease,store):null;
-   const result=await kernel.execute(lease,{...effectiveInput,workspaceId:lease.workspaceId} as Command);
-   if(guarded&&result.state==='committed')await this.verifyReleaseData(lease,store,kernel,effectiveInput.operationId,before);
-   return result;
+   return this.executeGuardedCommand(lease,store,kernel,effectiveInput as CommandRequest);
   },action[input.kind]);
  }
- close(){return this.authority.close();}
+  async close(){await Promise.all([this.authority.close(),this.publishConsumerGuard?.close?.()]);}
 }

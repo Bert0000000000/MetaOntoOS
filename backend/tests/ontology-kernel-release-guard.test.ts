@@ -35,9 +35,9 @@ const kinds=(properties:Array<{id:string;type:string;origin?:string}>)=>properti
 const activeDefinition={modelId:workspace,version:'1',objectTypes:[{id:'mat',properties:kinds(baseProperties)}],relationTypes:[],sections:{releases:[release10],source:{working:working(baseProperties)}}};
 const sourceDefinition={modelId:workspace,version:'1.1-source',objectTypes:[{id:'mat',properties:kinds(nextProperties)}],relationTypes:[],sections:{source:{working:working(nextProperties)}}};
 
-async function seeded(guard:{verify:(input:any)=>Promise<any>}){
+async function seeded(guard:{verify:(input:any)=>Promise<any>},consumerGuard?:unknown){
  const store=memoryStore();
- const api=new PlatformKernelService({workspaceId:workspace,ontologyKernel:{provider:'neo4j'}} as never,authority() as never,()=>store as never,undefined,undefined,guard as never);
+ const api=new PlatformKernelService({workspaceId:workspace,ontologyKernel:{provider:'neo4j'}} as never,authority() as never,()=>store as never,undefined,undefined,guard as never,consumerGuard as never);
  await api.command(identity,{operationId:'save',expectedRevision:0,kind:'saveModel',payload:activeDefinition} as never);
  await api.command(identity,{operationId:'pub',expectedRevision:1,kind:'publishModel',payload:{modelId:workspace,version:'1'}} as never);
  await api.command(identity,{operationId:'save-source',expectedRevision:0,kind:'saveModel',payload:sourceDefinition} as never);
@@ -68,4 +68,18 @@ test('a guard that cannot be evaluated also rolls back instead of guessing',asyn
  const {store,api}=await seeded({verify:async()=>{throw new Error('probe unavailable');}});
  await assert.rejects(publish(api),{code:'RELEASE_DATA_GUARD_UNAVAILABLE',status:503});
  assert.equal(store.activeOf(workspace,workspace)?.version,'1');
+});
+
+test('an object release that would strand a published application is rejected before the active pointer moves',async()=>{
+ const seen:any[]=[];
+ const consumers={
+  withPublicationLock:async(_workspaceId:string,run:()=>Promise<any>)=>run(),
+  verify:async(input:any)=>{seen.push(input);return {ok:false,code:'PUBLISH_APPLICATION_IN_USE',message:'发布后将使已发布应用「物料巡检」无法继续使用。',blocking:[{id:'app-1',name:'物料巡检'}]};},
+ };
+ const {store,api}=await seeded({verify:async()=>({ok:true,checked:[],truncated:false})},consumers);
+ assert.deepEqual(await publish(api),{state:'rejected',operationId:'release',code:'PUBLISH_APPLICATION_IN_USE'});
+ assert.equal(seen.length,1);
+ assert.equal(seen[0].previousDefinition.version,'1');
+ assert.equal(seen[0].nextDefinition.version,'2');
+ assert.equal(store.activeOf(workspace,workspace)?.version,'1','the rejected object release never changes the active publication');
 });

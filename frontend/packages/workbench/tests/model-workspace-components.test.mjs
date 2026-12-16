@@ -804,7 +804,10 @@ test('auto-* version ids are rejected before any create, copy or setKey mutation
  assert.match(modelIssue('PUBLISH_BASE_CONFLICT'),/生效版本已变化/);
   assert.match(modelIssue('PUBLISH_BASE_REQUIRED'),/发布基线/);
   assert.match(modelIssue('OBJECT_TYPE_CONFLICT'),/另一种对象类型.*恢复原对象类型/);
-  assert.match(modelIssue('RELATION_TYPE_CONFLICT'),/另一种关系类型.*恢复原关系类型/);
+   assert.match(modelIssue('RELATION_TYPE_CONFLICT'),/另一种关系类型.*恢复原关系类型/);
+   assert.match(modelIssue('PUBLISH_APPLICATION_IN_USE'),/已发布应用.*调整或退役/);
+   assert.match(modelIssue('PUBLISH_CONSUMER_CHECK_UNAVAILABLE'),/无法核对已发布应用.*已拒绝本次发布/);
+   assert.match(modelError({code:'PUBLISH_APPLICATION_IN_USE'}),/已发布应用.*PUBLISH_APPLICATION_IN_USE/);
   assert.match(modelError({code:'OBJECT_TYPE_CONFLICT'}),/对象.*改.*标识.*OBJECT_TYPE_CONFLICT/);
   assert.match(modelError({code:'RELATION_TYPE_CONFLICT'}),/关系.*标识.*RELATION_TYPE_CONFLICT/);
 });
