@@ -24,11 +24,14 @@ export class PostgresPublishConsumerProbe implements PublishConsumerProbe {
   private readonly ownsClient: boolean;
   private readonly timeoutMs: number;
   private readonly retryMs: number;
+  private readonly operatorId: string;
   private active?: {workspaceId: string; connection: LockConnection};
 
-  constructor(config: Pick<RuntimeConfig, 'databaseUrl'>, options: {timeoutMs?: number; retryMs?: number; maxConnections?: number; client?: LockClient} = {}) {
+  constructor(config: Pick<RuntimeConfig, 'databaseUrl' | 'operatorId'>, options: {timeoutMs?: number; retryMs?: number; maxConnections?: number; client?: LockClient} = {}) {
+    if (!config.operatorId) throw new Error('PUBLISH_CONSUMER_OPERATOR_REQUIRED');
     this.timeoutMs = options.timeoutMs ?? 15_000;
     this.retryMs = options.retryMs ?? 50;
+    this.operatorId = config.operatorId;
     this.ownsClient = options.client === undefined;
     this.client = options.client ?? (postgres(config.databaseUrl, {max: options.maxConnections ?? 1, onnotice: () => {}}) as unknown as LockClient);
   }
@@ -72,15 +75,33 @@ export class PostgresPublishConsumerProbe implements PublishConsumerProbe {
     const active = this.active;
     if (!active || active.workspaceId !== workspaceId) throw new Error('PUBLISH_CONSUMER_PROBE_UNLOCKED');
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 1000) throw new Error('PUBLISH_CONSUMER_PROBE_LIMIT');
-    const rows = await active.connection`
-      select record
-      from metaontoos_application.apps
-      where workspace_id = ${workspaceId}
-        and record->>'status' = 'published'
-        and record->>'modelId' = ${modelId}
-      limit ${limit}
-    `;
-    return rows.map(row => row.record as PublishedConsumer);
+    // Application rows are protected by FORCE ROW LEVEL SECURITY, and their policy's workspace
+    // existence check is itself subject to operator-scoped ontology RLS. The reserved session
+    // starts without either setting, so a plain SELECT silently sees zero consumers and lets a
+    // breaking publication pass. Bind both inside a short transaction; `true` keeps the settings
+    // transaction-local so the pooled session never carries this workspace into another caller.
+    let transaction = false;
+    try {
+      await active.connection`begin`;
+      transaction = true;
+      await active.connection`select set_config('metaontoos.workspace_id', ${workspaceId}, ${true}), set_config('metaontoos.operator_id', ${this.operatorId}, ${true})`;
+      const rows = await active.connection`
+        select record
+        from metaontoos_application.apps
+        where workspace_id = ${workspaceId}
+          and record->>'status' = 'published'
+          and record->>'modelId' = ${modelId}
+        limit ${limit}
+      `;
+      await active.connection`commit`;
+      transaction = false;
+      return rows.map(row => row.record as PublishedConsumer);
+    } catch (error) {
+      if (transaction) {
+        try { await active.connection`rollback`; } catch { /* the session is released below */ }
+      }
+      throw error;
+    }
   }
 
   private async reserve(deadline: number): Promise<LockConnection> {

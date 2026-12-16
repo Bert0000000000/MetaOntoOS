@@ -1,0 +1,431 @@
+{
+  "startedAt": "2026-12-16T16:51:42.114Z",
+  "modelId": "local-ontology",
+  "baseVersion": "2.0",
+  "checks": {
+    "preconditions-executable-before-test": {
+      "ok": true,
+      "detail": {
+        "active": {
+          "status": null,
+          "version": "2.0",
+          "summary": {
+            "revision": 2
+          }
+        },
+        "app": {
+          "id": "52944bbc-6097-4187-9ddd-17051b9adac6",
+          "status": "published",
+          "revision": 2,
+          "modelVersion": "2.0",
+          "definitionPin": true
+        },
+        "capability": {
+          "httpStatus": 200,
+          "status": "executable",
+          "code": "HUMAN_CONFIRMATION_REQUIRED",
+          "humanConfirmationRequired": true,
+          "selection": {
+            "objectId": "orders",
+            "version": "1.0",
+            "actionId": "review-action",
+            "flowId": "flow"
+          }
+        }
+      }
+    },
+    "breaking-candidate-2.2-saved-draft": {
+      "ok": true,
+      "detail": {
+        "reusedExisting": true,
+        "httpStatus": 200,
+        "status": "draft"
+      }
+    },
+    "breaking-candidate-2.2-before-draft": {
+      "ok": true,
+      "detail": {
+        "status": "draft",
+        "revision": 1,
+        "hasSections": false
+      }
+    },
+    "breaking-publication-rejected-by-real-consumer-guard": {
+      "ok": true,
+      "detail": {
+        "httpStatus": 200,
+        "body": {
+          "state": "rejected",
+          "operationId": "l06-local-publish-breaking-2.2-blocked-20261217",
+          "code": "PUBLISH_APPLICATION_IN_USE"
+        }
+      }
+    },
+    "candidate-2.2-remains-draft": {
+      "ok": true,
+      "detail": {
+        "status": "draft",
+        "revision": 1,
+        "hasSections": false
+      }
+    },
+    "active-remains-2.0-after-rejection": {
+      "ok": true,
+      "detail": {
+        "status": null,
+        "version": "2.0",
+        "summary": {
+          "revision": 2
+        }
+      }
+    },
+    "application-still-published-after-rejection": {
+      "ok": true,
+      "detail": {
+        "id": "52944bbc-6097-4187-9ddd-17051b9adac6",
+        "status": "published",
+        "revision": 2,
+        "modelVersion": "2.0"
+      }
+    },
+    "application-remains-executable-after-rejection": {
+      "ok": true,
+      "detail": {
+        "httpStatus": 200,
+        "status": "executable",
+        "code": "HUMAN_CONFIRMATION_REQUIRED",
+        "humanConfirmationRequired": true,
+        "selection": {
+          "objectId": "orders",
+          "version": "1.0",
+          "actionId": "review-action",
+          "flowId": "flow"
+        }
+      }
+    },
+    "compatible-candidate-2.3-saved": {
+      "ok": true,
+      "detail": {
+        "httpStatus": 200,
+        "state": "committed",
+        "code": null,
+        "updatedDisplayOnly": true
+      }
+    },
+    "compatible-publication-allowed-with-real-probe": {
+      "ok": true,
+      "detail": {
+        "publish": {
+          "httpStatus": 200,
+          "state": "committed",
+          "code": null,
+          "receipt": {
+            "kind": "publishModel",
+            "entityId": "local-ontology",
+            "revision": 3
+          }
+        },
+        "model": {
+          "status": "published",
+          "revision": 3,
+          "hasSections": false
+        },
+        "active": {
+          "status": null,
+          "version": "2.3",
+          "summary": {
+            "revision": 3
+          }
+        }
+      }
+    },
+    "application-remains-executable-after-compatible-publication": {
+      "ok": true,
+      "detail": {
+        "httpStatus": 200,
+        "status": "executable",
+        "code": "HUMAN_CONFIRMATION_REQUIRED",
+        "humanConfirmationRequired": true,
+        "selection": {
+          "objectId": "orders",
+          "version": "1.0",
+          "actionId": "review-action",
+          "flowId": "flow"
+        }
+      }
+    },
+    "active-pointer-restored-to-2.0": {
+      "ok": true,
+      "detail": {
+        "restore": {
+          "httpStatus": 200,
+          "state": "committed",
+          "code": null,
+          "receipt": {
+            "kind": "activateModel",
+            "entityId": "local-ontology",
+            "revision": 2
+          }
+        },
+        "active": {
+          "status": null,
+          "version": "2.0",
+          "summary": {
+            "revision": 2
+          }
+        }
+      }
+    },
+    "application-final-published-and-executable": {
+      "ok": true,
+      "detail": {
+        "app": {
+          "id": "52944bbc-6097-4187-9ddd-17051b9adac6",
+          "status": "published",
+          "revision": 2,
+          "modelVersion": "2.0"
+        },
+        "capability": {
+          "httpStatus": 200,
+          "status": "executable",
+          "code": "HUMAN_CONFIRMATION_REQUIRED",
+          "humanConfirmationRequired": true,
+          "selection": {
+            "objectId": "orders",
+            "version": "1.0",
+            "actionId": "review-action",
+            "flowId": "flow"
+          }
+        }
+      }
+    },
+    "temporary-shared-policy-and-group-cleaned": {
+      "ok": true,
+      "detail": {
+        "policyDelete": {
+          "status": 200,
+          "message": null
+        },
+        "groupDelete": {
+          "status": 200,
+          "message": null
+        },
+        "after": {
+          "revision": 23,
+          "policyPresent": false,
+          "policyEffective": false,
+          "groupPresent": false
+        }
+      }
+    }
+  },
+  "result": {
+    "kernel": {
+      "model20": {
+        "status": "published",
+        "revision": 2,
+        "hasSections": false
+      },
+      "activeBefore": {
+        "status": null,
+        "version": "2.0",
+        "summary": {
+          "revision": 2
+        }
+      },
+      "save22": {
+        "reusedExisting": true,
+        "httpStatus": 200,
+        "status": "draft"
+      },
+      "candidate22Before": {
+        "status": "draft",
+        "revision": 1,
+        "hasSections": false
+      },
+      "publish22": {
+        "httpStatus": 200,
+        "body": {
+          "state": "rejected",
+          "operationId": "l06-local-publish-breaking-2.2-blocked-20261217",
+          "code": "PUBLISH_APPLICATION_IN_USE"
+        }
+      },
+      "candidate22After": {
+        "status": "draft",
+        "revision": 1,
+        "hasSections": false
+      },
+      "activeAfterBlock": {
+        "status": null,
+        "version": "2.0",
+        "summary": {
+          "revision": 2
+        }
+      },
+      "save23": {
+        "httpStatus": 200,
+        "state": "committed",
+        "code": null,
+        "updatedDisplayOnly": true
+      },
+      "candidate23Before": {
+        "status": "draft",
+        "revision": 2,
+        "hasSections": false
+      },
+      "publish23": {
+        "httpStatus": 200,
+        "state": "committed",
+        "code": null,
+        "receipt": {
+          "kind": "publishModel",
+          "entityId": "local-ontology",
+          "revision": 3
+        }
+      },
+      "candidate23After": {
+        "status": "published",
+        "revision": 3,
+        "hasSections": false
+      },
+      "activeAfterCompatible": {
+        "status": null,
+        "version": "2.3",
+        "summary": {
+          "revision": 3
+        }
+      },
+      "restoreActive": {
+        "httpStatus": 200,
+        "state": "committed",
+        "code": null,
+        "receipt": {
+          "kind": "activateModel",
+          "entityId": "local-ontology",
+          "revision": 2
+        }
+      },
+      "activeFinal": {
+        "status": null,
+        "version": "2.0",
+        "summary": {
+          "revision": 2
+        }
+      }
+    },
+    "app": {
+      "before": {
+        "id": "52944bbc-6097-4187-9ddd-17051b9adac6",
+        "status": "published",
+        "revision": 2,
+        "modelVersion": "2.0",
+        "definitionPin": true
+      },
+      "capabilityBefore": {
+        "httpStatus": 200,
+        "status": "executable",
+        "code": "HUMAN_CONFIRMATION_REQUIRED",
+        "humanConfirmationRequired": true,
+        "selection": {
+          "objectId": "orders",
+          "version": "1.0",
+          "actionId": "review-action",
+          "flowId": "flow"
+        }
+      },
+      "afterBlock": {
+        "id": "52944bbc-6097-4187-9ddd-17051b9adac6",
+        "status": "published",
+        "revision": 2,
+        "modelVersion": "2.0"
+      },
+      "capabilityAfterBlock": {
+        "httpStatus": 200,
+        "status": "executable",
+        "code": "HUMAN_CONFIRMATION_REQUIRED",
+        "humanConfirmationRequired": true,
+        "selection": {
+          "objectId": "orders",
+          "version": "1.0",
+          "actionId": "review-action",
+          "flowId": "flow"
+        }
+      },
+      "capabilityAfterCompatible": {
+        "httpStatus": 200,
+        "status": "executable",
+        "code": "HUMAN_CONFIRMATION_REQUIRED",
+        "humanConfirmationRequired": true,
+        "selection": {
+          "objectId": "orders",
+          "version": "1.0",
+          "actionId": "review-action",
+          "flowId": "flow"
+        }
+      },
+      "capabilityFinal": {
+        "httpStatus": 200,
+        "status": "executable",
+        "code": "HUMAN_CONFIRMATION_REQUIRED",
+        "humanConfirmationRequired": true,
+        "selection": {
+          "objectId": "orders",
+          "version": "1.0",
+          "actionId": "review-action",
+          "flowId": "flow"
+        }
+      },
+      "final": {
+        "id": "52944bbc-6097-4187-9ddd-17051b9adac6",
+        "status": "published",
+        "revision": 2,
+        "modelVersion": "2.0"
+      }
+    },
+    "shared": {
+      "before": {
+        "revision": 18,
+        "policyPresent": false,
+        "policyEffective": false,
+        "groupPresent": false
+      },
+      "groupSave": {
+        "status": 200,
+        "message": null
+      },
+      "policySave": {
+        "status": 200,
+        "message": null
+      },
+      "policyPublish": {
+        "status": 200,
+        "message": null
+      },
+      "afterSetup": {
+        "revision": 21,
+        "policyPresent": true,
+        "policyEffective": true,
+        "groupPresent": true
+      }
+    },
+    "cleanup": {
+      "policyDelete": {
+        "status": 200,
+        "message": null
+      },
+      "groupDelete": {
+        "status": 200,
+        "message": null
+      },
+      "after": {
+        "revision": 23,
+        "policyPresent": false,
+        "policyEffective": false,
+        "groupPresent": false
+      }
+    }
+  },
+  "cleanup": {},
+  "finishedAt": "2026-12-16T16:52:18.054Z"
+}
