@@ -88,3 +88,9 @@
 ## 直发发布端点拒绝 auto-* 追加证据（提交 b4875928）
 
 - `publishModelVersion` 在读取 store 前拒绝保留前缀版本，返回 409 `RESERVED_INTERNAL_VERSION`；与公开命令边界一致。平台服务 20/20、内核平台 142/142、backend typecheck 通过；登记 LIFE-05。未发布生产。
+
+## 跨类型/跨版本关系实例内核切片（提交 5cea0fa3）
+
+- `validateRelation` 对 canonical 对象按角色 `objectTypeIds` 放行跨类型/跨版本参与；legacy 共享库仍须 digest 一致；角色不允许仍 `PARTICIPANT_TYPE`。`maxRelationsPerObject` 跨版本统计。
+- 回归：`backend/tests/ontology-kernel-service.test.ts` 15/15（新增 alpha—owns→beta 跨类型成功、错误端点拒绝、alpha@2 新关系引用 alpha@1 旧对象）；内核平台 143/143、domain+service 25/25、backend typecheck 0；登记 LIFE-02-KERNEL。
+- 边界：仅内核 API 切片；工作台关系表单仍只显示当前工作模型对象，workbench projection 仍会简化多角色定义，页面/路径/数据服务投影未实测；未重启本地固定实例，未发布生产。

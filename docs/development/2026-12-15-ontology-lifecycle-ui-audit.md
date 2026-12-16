@@ -4,7 +4,7 @@
 
 - 这次不是再拿线上 9 个类型或单测代替真实使用。我们在本地固定实例 `http://127.0.0.1:3103` 上用真实 Chrome 打开实际页面，并用独立审视 Agent 交叉检查代码、组件和窄屏。
 - **上一轮“核心生命周期可用、条件放行”的结论说得过满。** 创建→编辑→校验→发布的 happy path 是通的，但“版本历史、数据摘要、草稿恢复/丢弃、退役、回滚、并发发布、跨类型关系”等生命周期闭环仍有多处缺失或风险，**全生命周期还不具备生产放行条件**。
-- 初轮先修了 6 处已实证问题（3 处生命周期/数据可见性、3 处 UI 样式与遮挡）；随后在目标续做轮又追加 3 项 P0 防线（F-07~F-09，见 §1.1），并完成三项 P1 可靠性/一致性修复（F-10 见 §1.2；F-11 发布基线见 §1.3；F-12 识别提升重试/标记持久化见 §1.4），修复了窄屏工作台页签/导航的可用性（F-13，见 §1.5），统一了关系端点/影响摘要/草稿入口的业务语言（F-14，见 §1.6），让已保存内核草稿在类型列表可见可直达（F-15，见 §1.7），封堵对象/关系跨类型 ID 静默改写（F-16，见 §1.8），为类型发布加数据兼容前置守卫（F-17，见 §1.9），补齐直发发布端点的基线检查（F-18，见 §1.10），修复本体图谱节点名截断/计数口径（F-19，见 §1.11），并对 U-05 做单对象桌面侧栏收敛（F-20，见 §1.12），并补齐直发端点对 `auto-*` 的拒绝（F-21，见 §1.13），均只在本地固定实例验证，**没有发布到线上**。
+- 初轮先修了 6 处已实证问题（3 处生命周期/数据可见性、3 处 UI 样式与遮挡）；随后在目标续做轮又追加 3 项 P0 防线（F-07~F-09，见 §1.1），并完成三项 P1 可靠性/一致性修复（F-10 见 §1.2；F-11 发布基线见 §1.3；F-12 识别提升重试/标记持久化见 §1.4），修复了窄屏工作台页签/导航的可用性（F-13，见 §1.5），统一了关系端点/影响摘要/草稿入口的业务语言（F-14，见 §1.6），让已保存内核草稿在类型列表可见可直达（F-15，见 §1.7），封堵对象/关系跨类型 ID 静默改写（F-16，见 §1.8），为类型发布加数据兼容前置守卫（F-17，见 §1.9），补齐直发发布端点的基线检查（F-18，见 §1.10），修复本体图谱节点名截断/计数口径（F-19，见 §1.11），并对 U-05 做单对象桌面侧栏收敛（F-20，见 §1.12），补齐直发端点对 `auto-*` 的拒绝（F-21，见 §1.13），并放行角色允许的跨类型/跨版本关系实例写入（F-22，见 §1.14），均只在本地固定实例验证，**没有发布到线上**。
 - 仍然需要修改的功能按优先级分三组：**P0 数据完整性与发布权威（6 项）**、**P1 生命周期闭环（8 项）**、**UI 剩余问题（5 项）**。详见 §3–§5。
 
 ### 本地实测规模与环境
@@ -150,6 +150,16 @@
 - **验证**：平台服务新增直发端点 `auto-7` 回归；平台服务文件 **20/20**、内核平台套件 **142/142**、backend typecheck 通过。前端已有该错误码的中文说明。
 - **边界**：这仍是入口级拒绝，不改变内部工作副本本身的存储模型；内部提升仍需受信通道，完整服务端 promoteDraft 状态机仍未实现。
 
+### 1.14 续做：角色允许的跨类型/跨版本关系实例写入（提交 `5cea0fa3`，内核单测验证）
+
+- **L-02 后端内核切片已打通**：`validateRelation` 原要求所有参与对象的 `model.digest` 与关系所属模型完全相同，导致角色 `objectTypeIds` 明确允许的其他 canonical 对象类型必然 `MODEL_MISMATCH`；同一类型升级后的对象也因版本不同被拒。
+  - 现在参与对象的 `typeId` 只要在角色 `objectTypeIds` 内，**canonical 对象类型**（`object.modelId === object.typeId`）可来自其他类型或其他类型版本；关系仍由起点类型的关系定义/模型版本拥有。
+  - 非 canonical 的 legacy 共享 library 对象仍要求完整 `model` digest 一致，避免仅凭巧合的 typeId 串接到其他库对象；角色不允许的类型仍返回 `PARTICIPANT_TYPE`。
+  - `maxRelationsPerObject` 改为按关系类型的 `modelId + typeId` 统计，不再限制在同一 `model.version`，覆盖跨版本/跨类型的关系基数。
+  - 新增内核回归：`alpha` 的 `owns` 关系连接 `alpha` 对象与 `beta` 对象成功并保留关系属性；目标类型不在角色允许范围时仍 `PARTICIPANT_TYPE`；`alpha@2` 的新关系可引用 `alpha@1` 写下的旧对象。内核服务 `ontology-kernel-service.test.ts` **15/15**、domain+service **25/25**、内核平台套件 **143/143**、backend typecheck 通过。
+- **L-02 尚未闭环**：工作台关系表单的起点/终点选择仍来自当前 `model.working.objects`（单类型模型只有自身），没有加载其他已发布类型的对象实例；`ontology-workbench-projection.ts` 仍从 `from/to/cardinality` 重造简化 roles，保存带多角色/角色基数/关系属性的内核定义时会丢失原定义。页面读取/路径/数据服务投影在跨类型关系下的行为也尚未实测。不能把本次内核放行当作 L-02 完整完成。
+- **回归登记**：`docs/quality/recurrence-register.md` LIFE-02-KERNEL。
+
 ### 本轮测试结果
 
 - `npm run typecheck --prefix backend`、`npm run typecheck --prefix integrations/dsh-workbench`、`npm run typecheck --prefix frontend/packages/workbench`：均通过。
@@ -257,6 +267,7 @@
 - UI 问题 U-01~U-05 来自真实页面与独立 UI 审查；F-06 采用的预留视角机制依赖宿主 CSS 变量 `--metaontoos-composer-clearance`，升级官方 DSH 后需要回归该变量仍存在且语义一致。
 - 本地固定实例当前仍运行在 `http://127.0.0.1:3103`（Docker Desktop 于本次复验启动）；本轮仅改代码、文档与验证证据，未修改生产数据。P0 探针均为应被拒绝的公开命令，已核对类型修订/digest 未变、探针自动版本不存在。发布基线 E2E 探针在**本地**创建了一次性类型 `ot-p3-baseline-probe-20261215`（active 1.2 + 草稿 1.1 留存；生产无此数据）。
 - 追加提交：`33ef65ed` `fix(ontology): protect publication with persisted draft baseline`；[p1-publish-baseline-local-api.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-publish-baseline-local-api.json>)。
+- 追加提交与证据：`5cea0fa3` `feat(kernel): allow cross-type and cross-version relation participants`；回归 `npx tsx --test backend/tests/ontology-kernel-service.test.ts`。
 - 追加提交与证据：`b4875928` `fix(kernel): reject auto-* versions at the direct publish endpoint`；回归 `npx tsx --test backend/tests/ontology-kernel-platform-service.test.ts`。
 - 追加提交与证据：`032f007e` `fix(workbench): reclaim the redundant sidebar for single-object type models`；组件回归 `node --test frontend/packages/workbench/tests/model-workspace-editor.test.mjs`（真实浏览器实拍待运行时启动完成）。
 - 追加提交与证据：`f50c0b7c` `fix(workbench): show ordinary object names in full on the ontology graph`；[p1-graph-label-local.json](<../../verification/ontology-lifecycle-ui-audit-20261215/p1-graph-label-local.json>)、[screens/16](<../../verification/ontology-lifecycle-ui-audit-20261215/screens/16-graph-full-label-after.png>)。
