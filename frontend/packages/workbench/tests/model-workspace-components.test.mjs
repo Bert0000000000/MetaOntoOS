@@ -798,11 +798,15 @@ test('auto-* version ids are rejected before any create, copy or setKey mutation
   assert.equal(session.snapshot.editor?.key.version,'1.0','copyVersion refuses the reserved prefix');
   assert.match(session.snapshot.error,/auto-/);
  }finally{session.dispose();}
- const {modelIssue}=await import('../src/features/ontology/kernel/model-messages.ts');
+  const {modelIssue,modelError}=await import('../src/features/ontology/kernel/model-messages.ts');
  assert.match(modelIssue('RESERVED_INTERNAL_VERSION'),/auto-/);
  assert.match(modelIssue('TYPE_MODEL_IDENTITY_LOCKED'),/对象类型/);
  assert.match(modelIssue('PUBLISH_BASE_CONFLICT'),/生效版本已变化/);
- assert.match(modelIssue('PUBLISH_BASE_REQUIRED'),/发布基线/);
+  assert.match(modelIssue('PUBLISH_BASE_REQUIRED'),/发布基线/);
+  assert.match(modelIssue('OBJECT_TYPE_CONFLICT'),/另一种对象类型.*恢复原对象类型/);
+  assert.match(modelIssue('RELATION_TYPE_CONFLICT'),/另一种关系类型.*恢复原关系类型/);
+  assert.match(modelError({code:'OBJECT_TYPE_CONFLICT'}),/对象.*改.*标识.*OBJECT_TYPE_CONFLICT/);
+  assert.match(modelError({code:'RELATION_TYPE_CONFLICT'}),/关系.*标识.*RELATION_TYPE_CONFLICT/);
 });
 
 test('a definitive HTTP 4xx command rejection unlocks the workbench and retains the unsaved draft input',async()=>{

@@ -25,7 +25,9 @@ const messages:Record<string,string>={
  PUBLISH_TYPE_IN_USE:'该版本要删除的对象类型仍有实例数据。请先迁移这些对象或走类型退役流程，不能直接发布。',
  PUBLISH_PROPERTY_IN_USE:'该版本要删除的属性仍被已有对象实例写入。请先迁移历史数据或保留只读字段，不能直接发布。',
  PUBLISH_RELATION_TYPE_IN_USE:'该版本要删除的关系类型仍有关系实例。请先迁移或清理这些实例，不能直接发布。',
- PUBLISH_DATA_SCAN_TRUNCATED:'该类型实例数量超过发布前扫描上限，无法确认删除类型/属性是否会丢数据。请先迁移或缩小范围后再发布。',
+  PUBLISH_DATA_SCAN_TRUNCATED:'该类型实例数量超过发布前扫描上限，无法确认删除类型/属性是否会丢数据。请先迁移或缩小范围后再发布。',
+  OBJECT_TYPE_CONFLICT:'该对象已登记为另一种对象类型或属于另一个本体模型，不能通过保存改写它的类型或模型归属。请恢复原对象类型与原模型，或为新对象换一个标识。',
+  RELATION_TYPE_CONFLICT:'该关系已登记为另一种关系类型或属于另一个本体模型，不能通过保存改写它的类型或模型归属。请恢复原关系类型与原模型，或为新关系换一个标识。',
 };
 export function modelIssue(code:string):string{return messages[code]??'本体操作未完成，请核对输入或重新读取。';}
 export function modelError(error:unknown):string{
