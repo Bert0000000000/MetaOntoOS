@@ -33,6 +33,21 @@ const extraSections=(saved?:ModelRecord):Record<string,unknown>=>{
  return Object.fromEntries(Object.entries(sections).filter(([key])=>key!=='source'&&key!=='snapshot'));
 };
 /**
+ * A canonical type draft acknowledges the publication baseline the platform wrote into its
+ * server-owned `sections.publishBase`. The user content must still match the submitted payload
+ * exactly; only that closed metadata object may be added or replaced by the service.
+ */
+export const acknowledgedSaveDigest=async(incoming:ModelDefinition,stored:ModelDefinition):Promise<string>=>{
+ const submitted=await canonicalModelDigest(incoming);
+ const raw=isRecord(stored.sections)?stored.sections.publishBase:undefined;
+ if(!isRecord(raw)||typeof raw.version!=='string'||raw.version.length===0||typeof raw.revision!=='number'||!Number.isSafeInteger(raw.revision)||raw.revision<0||typeof raw.digest!=='string'||!/^[a-f0-9]{64}$/.test(raw.digest))return submitted;
+ const canonicalType=Array.isArray(incoming.objectTypes)&&incoming.objectTypes.length===1&&incoming.objectTypes[0]?.id===incoming.modelId;
+ if(!canonicalType)return submitted;
+ const sections=isRecord(incoming.sections)?incoming.sections:{};
+ const baseline={version:raw.version,revision:raw.revision,digest:raw.digest};
+ return canonicalModelDigest({...incoming,sections:{...sections,publishBase:baseline}});
+};
+/**
  * Projection used for display and payloads. A local form the kernel refuses (unknown property
  * type/cardinality) is kept visible instead of crashing the editor; the strict projection still
  * gates the actual save, so nothing invalid can be written.
@@ -337,10 +352,11 @@ export class ModelWorkspaceSession {
    }else key=p.command.payload as ModelKey;
    const result=await this.service.model(key.modelId,key.version,p.receipt.revision,abort.signal);
    if(this.disposed||this.snapshot.pending?.command!==p.command)return false;
-   const expectedDigest=p.command.kind==='saveModel'?await canonicalModelDigest(p.command.payload):p.command.kind==='publishObjectRelease'?undefined:this.snapshot.editor?.saved?.digest;
+   if(!result)throw Error('已提交修订的本体版本标识、状态或摘要不一致。');
+   const expectedDigest=p.command.kind==='saveModel'?await acknowledgedSaveDigest(p.command.payload,result.definition):p.command.kind==='publishObjectRelease'?undefined:this.snapshot.editor?.saved?.digest;
    if(this.disposed||this.snapshot.pending?.command!==p.command)return false;
    const expectedStatus=p.command.kind==='publishModel'||p.command.kind==='publishObjectRelease'?'published':'draft';
-   if(!result||!await modelRecord(result,key,p.receipt.revision)||(expectedDigest!==undefined&&result.digest!==expectedDigest)||result.status!==expectedStatus)throw Error('已提交修订的本体版本标识、状态或摘要不一致。');
+   if(!await modelRecord(result,key,p.receipt.revision)||(expectedDigest!==undefined&&result.digest!==expectedDigest)||result.status!==expectedStatus)throw Error('已提交修订的本体版本标识、状态或摘要不一致。');
    if(this.disposed||this.snapshot.pending?.command!==p.command)return false;
    const latest=await this.service.model(key.modelId,key.version,undefined,abort.signal);
    if(this.disposed||this.snapshot.pending?.command!==p.command)return false;

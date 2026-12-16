@@ -17,6 +17,39 @@ test('new drafts preserve structured edits and saving uses a fixed deep copy the
  assert.equal(session.snapshot.editor.saved.revision,1);assert.equal(session.dirty,false);assert.deepEqual(calls.slice(0,2).map(c=>c.revision),[1,undefined]);assert.equal(session.snapshot.pending,undefined);
 });
 
+test('first save of a canonical type accepts the server-authored publication baseline while keeping the submitted content intact',async()=>{
+ const payload={modelId:'supply',version:'2',objectTypes:[{id:'supply',name:'供应商',properties:[]}],relationTypes:[],sections:{source:{schemaVersion:2}}};
+ const baseline={version:'1',revision:3,digest:'a'.repeat(64)};
+ let stored,writes=0;
+ const session=new ModelWorkspaceSession(await makeService({model:async()=>stored,command:async c=>{writes++;const definition={...structuredClone(c.payload),sections:{...structuredClone(c.payload.sections??{}),publishBase:baseline}};stored={definition,revision:1,status:'draft',digest:await canonicalModelDigest(definition)};return{state:'committed',operationId:c.operationId,receipt:{kind:c.kind,entityId:c.payload.modelId,revision:1}};}}));
+ session.create();change(session,payload);await session.save();
+ assert.equal(writes,1);assert.equal(session.snapshot.pending,undefined);assert.equal(session.snapshot.error,undefined);assert.equal(session.dirty,false);
+ assert.equal(session.snapshot.editor.saved.digest,stored.digest);assert.deepEqual(session.snapshot.editor.saved.definition.sections.publishBase,baseline);assert.match(session.snapshot.notice,/提交已确认并读回修订 1/);
+});
+
+test('publication baseline acknowledgment never excuses changed content or malformed metadata',async()=>{
+ const baseline={version:'1',revision:3,digest:'a'.repeat(64)};
+ const cases=[
+  {name:'changed user content',mutate:definition=>{definition.sections.publishBase=baseline;definition.objectTypes[0].name='已被替换';}},
+  {name:'malformed baseline',mutate:definition=>{definition.sections.publishBase={...baseline,digest:'not-a-digest'};}},
+ ];
+ for(const item of cases){
+  let stored;
+  const session=new ModelWorkspaceSession(await makeService({model:async()=>stored,command:async c=>{const definition={...structuredClone(c.payload),sections:{...structuredClone(c.payload.sections??{})}};item.mutate(definition);stored={definition,revision:1,status:'draft',digest:await canonicalModelDigest(definition)};return{state:'committed',operationId:c.operationId,receipt:{kind:c.kind,entityId:c.payload.modelId,revision:1}};}}));
+  session.create();change(session,{modelId:'supply',version:'2',objectTypes:[{id:'supply',name:'供应商',properties:[]}],relationTypes:[]});await session.save();
+  assert.equal(session.snapshot.pending?.phase,'committed',item.name+' must stay locked for recovery');
+  assert.match(session.snapshot.error,/摘要/,item.name+' must not be acknowledged');
+  assert.equal(session.snapshot.editor.saved,undefined,item.name+' must not become a saved editor state');
+  session.dispose();
+ }
+});
+
+test('baseline acknowledgment does not relax the canonical single-object condition',async()=>{
+ const payload={modelId:'supply',version:'2',objectTypes:[{id:'supply',properties:[]},{id:'other',properties:[]}],relationTypes:[]};
+ const stored={...structuredClone(payload),sections:{publishBase:{version:'1',revision:3,digest:'a'.repeat(64)}}};
+ assert.equal(await modelState.acknowledgedSaveDigest(payload,stored),await canonicalModelDigest(payload));
+});
+
 test('closing the workbench returns to the ontology list, but never discards dirty input',async()=>{
  const session=await open(await makeService());
  change(session,{objectTypes:[{id:'未保存',properties:[]}]});
