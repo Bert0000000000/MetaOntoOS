@@ -73,3 +73,38 @@ test('the sections-bearing definition keeps fields the typed core cannot express
   assert.deepEqual(restored.releases.map(release => release.version), ['v1.0']);
   assert.equal(restored.working.objects[0].identifier, '统一业务标识');
 });
+
+test('a rich relation role contract survives projection and kernel-origin synthesis without flattening to from/to', () => {
+  const rich = structuredClone(workbenchModel);
+  const relation = rich.working.relations[0];
+  const roles = [
+    {id: 'buyer', objectTypeIds: ['partner', 'work-item'], min: 1, max: 3, maxRelationsPerObject: 5},
+    {id: 'seller', objectTypeIds: ['partner'], min: 0, max: 2},
+  ];
+  relation.from = 'partner';
+  relation.to = 'partner';
+  relation.cardinality = 'n:n';
+  relation.roleContract = {from: 'partner', to: 'partner', cardinality: 'n:n', roles};
+  const projected = projectWorkbenchModel(rich, key);
+  assert.deepEqual(projected.relationTypes[0].roles, roles);
+
+  const synthesized = synthesizeWorkbenchModel(projected);
+  assert.deepEqual(synthesized.working.relations[0].roleContract.roles, roles);
+  assert.deepEqual(projectWorkbenchModel(synthesized, key).relationTypes[0].roles, roles);
+
+  const changed = structuredClone(synthesized);
+  changed.working.relations[0].to = 'work-item';
+  assert.deepEqual(projectWorkbenchModel(changed, key).relationTypes[0].roles.map(role => role.objectTypeIds), [['partner'], ['work-item']]);
+});
+
+test('a malformed preserved role contract is ignored instead of leaking invalid typed roles', () => {
+  const broken = structuredClone(workbenchModel);
+  broken.working.relations[0].roleContract = {
+    from: 'partner', to: 'work-item', cardinality: '1:n',
+    roles: [{id: 'from', objectTypeIds: ['partner'], min: 2, max: 1}, {id: 'to', objectTypeIds: ['work-item'], min: 0, max: 2}],
+  };
+  assert.deepEqual(projectWorkbenchModel(broken, key).relationTypes[0].roles, [
+    {id: 'from', objectTypeIds: ['partner'], min: 1, max: 1},
+    {id: 'to', objectTypeIds: ['work-item'], min: 0, max: Number.MAX_SAFE_INTEGER},
+  ]);
+});

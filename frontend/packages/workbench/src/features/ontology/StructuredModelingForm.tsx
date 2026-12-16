@@ -6,7 +6,7 @@ import { records } from '../../services/modeling-helpers.ts';
 import { semanticReferenceLabel } from '../../services/object-publication.ts';
 import { semanticOptions } from './semantic-options';
 import { definitionFields,getPath,rowFields,semanticFields,setPath,typeSettingFields } from './modeling-fields';
-import type { FormRecord,ModelingField } from './modeling-fields';
+import type { Choice,FormRecord,ModelingField } from './modeling-fields';
 import {RuntimeDefinitionEditor} from './RuntimeDefinitionEditor';
 
 function ListInput({value,disabled,onChange,...accessibility}:{value:unknown;disabled:boolean;onChange:(value:string[])=>void;id?:string;'aria-describedby'?:string}){
@@ -33,11 +33,11 @@ export function ModelingFields({fields,value,onChange,disabled=false,model}:{fie
     return <Field key={field.key} label={field.label}>{control}</Field>;
   })}</div>;
 }
-export function StructuredModelingForm({collection,model,value,onChange,disabled=false}:{collection:string;model:OntologyModel;value:FormRecord;onChange:(value:FormRecord)=>void;disabled?:boolean}){
+export function StructuredModelingForm({collection,model,value,onChange,disabled=false,relationTypeChoices=[]}:{collection:string;model:OntologyModel;value:FormRecord;onChange:(value:FormRecord)=>void;disabled?:boolean;relationTypeChoices?:Choice[]}){
   const {Button}=useWorkbenchUI();
   const options=semanticOptions(model);
   return <>
-    <ModelingFields fields={collection==='semantics'?semanticFields():definitionFields(collection,model,value)} value={value} onChange={onChange} disabled={disabled} model={collection==='semantics'?undefined:model}/>
+    <ModelingFields fields={collection==='semantics'?semanticFields():definitionFields(collection,model,value,relationTypeChoices)} value={value} onChange={onChange} disabled={disabled} model={collection==='semantics'?undefined:model}/>
     <RuntimeDefinitionEditor collection={collection} model={model} value={value} onChange={onChange} disabled={disabled}/>
     {collection==='semantics'&&<><h3>类型专属口径</h3><ModelingFields fields={typeSettingFields(value.kind)} value={value} onChange={onChange} disabled={disabled}/>{['concept','term'].includes(String(value.kind))&&<p className="moo-object-muted">定义、依据与适用范围共同描述本项口径。</p>}
     {value.kind==='metric'&&<section><h4>输入概念</h4><p className="moo-object-muted">可关联语义草稿；随本体发布时冻结输入口径。</p><NativeSelect aria-label="添加输入概念" value="" disabled={disabled} onChange={e=>{const option=options.find(o=>o.value===e.target.value),pins=records(getPath(value,'settings.inputConcepts'));if(option&&!pins.some(p=>p.semanticId===option.id&&p.version===option.version))onChange(setPath(value,'settings.inputConcepts',[...pins,{semanticId:option.id,version:option.version}]));}}><option value="">添加草稿或历史输入概念…</option>{options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</NativeSelect>{records(getPath(value,'settings.inputConcepts')).map((pin,i)=><p key={`${pin.semanticId}@${pin.version}`}>{semanticReferenceLabel(model,String(pin.semanticId),String(pin.version))} <Button type="button" size="sm" disabled={disabled} onClick={()=>onChange(setPath(value,'settings.inputConcepts',records(getPath(value,'settings.inputConcepts')).filter((_,index)=>index!==i)))}>解除输入概念</Button></p>)}</section>}</>}

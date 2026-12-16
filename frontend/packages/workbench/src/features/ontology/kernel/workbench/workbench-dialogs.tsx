@@ -3,7 +3,7 @@ import type {OntologyModel} from '../../../../contracts/ontology.ts';
 import {useWorkbenchUI} from '../../../../ui/WorkbenchUI.tsx';
 import {StructuredModelingForm} from '../../StructuredModelingForm';
 import {recordLabels,type RecordCollection} from './record-templates.ts';
-import type {FormRecord} from '../../modeling-fields.ts';
+import type {Choice,FormRecord} from '../../modeling-fields.ts';
 
 /**
  * One controlled dialog for every named definition collection (relations, actions, flows,
@@ -12,8 +12,9 @@ import type {FormRecord} from '../../modeling-fields.ts';
  * nothing here writes to a service — the shell applies the result to the session model and saves
  * through the kernel command.
  */
-export function RecordEditorDialog({collection,value,model,isNew,busy,error,readonly,onChange,onSave,onClose}:{
+export function RecordEditorDialog({collection,value,model,isNew,busy,error,readonly,onChange,onSave,onClose,relationTypeChoices=[]}:{
  collection:RecordCollection;value:FormRecord;model:OntologyModel;isNew:boolean;busy:boolean;error:string;readonly:boolean;
+ relationTypeChoices?:Choice[];
  onChange:(value:FormRecord)=>void;onSave:()=>void;onClose:()=>void;
 }){
  const {Button,Modal}=useWorkbenchUI(),label=recordLabels[collection];
@@ -22,7 +23,7 @@ export function RecordEditorDialog({collection,value,model,isNew,busy,error,read
   onClose={busy?()=>{}:onClose}
   footer={<div className="moo-object-form-actions"><Button disabled={busy} onClick={onClose}>关闭并保留输入</Button><Button variant="primary" disabled={busy||readonly} onClick={onSave}>{busy?'正在保存…':'保存定义草稿'}</Button></div>}>
   {error&&<p className="moo-object-error" role="alert">{error}</p>}
-  <StructuredModelingForm collection={collection} model={model} value={value} disabled={busy||readonly} onChange={onChange}/>
+  <StructuredModelingForm collection={collection} model={model} value={value} disabled={busy||readonly} onChange={onChange} relationTypeChoices={relationTypeChoices}/>
  </Modal>;
 }
 

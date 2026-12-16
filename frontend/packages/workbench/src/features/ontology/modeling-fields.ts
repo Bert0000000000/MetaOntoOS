@@ -14,8 +14,12 @@ export function setPath(value:FormRecord,path:string,next:unknown):FormRecord{
   for(const key of keys.slice(0,-1)){if(!target[key]||typeof target[key]!=='object')target[key]={};target=target[key] as FormRecord;}
   target[keys.at(-1)!]=next;return out;
 }
-export function definitionFields(collection:string,model:OntologyModel,value:FormRecord):ModelingField[]{
+export function definitionFields(collection:string,model:OntologyModel,value:FormRecord,relationTypeChoices:Choice[]=[]):ModelingField[]{
   const objects=choices(model.working.objects),owner=model.working.objects.find(o=>o.id===value.objectId);
+  const relationObjects=[...objects];
+  for(const choice of relationTypeChoices){
+    if(choice?.value&&!relationObjects.some(current=>current.value===choice.value))relationObjects.push({value:choice.value,label:`${choice.label||choice.value}（其他类型）`});
+  }
   const properties=choices(owner?.properties||[]),sources=choices(records(model.sources));
   const source=records(model.sources).find(s=>s.id===value.sourceId),entities=records(source?.entities),entity=entities.find(e=>e.id===value.sourceEntity);
   const fields=(Array.isArray(entity?.fields)?entity.fields:[]).map(v=>({value:String(v),label:String(v)}));
@@ -23,7 +27,7 @@ export function definitionFields(collection:string,model:OntologyModel,value:For
   const own=f('objectId','所属对象','select',objects,true);
   const mappedSources=choices(records(model.sources).filter(s=>model.working.bindings.some(b=>b.objectId===value.objectId&&b.sourceId===s.id&&records(b.mappings).some(m=>m.propertyId===value.propertyId))));
   const schemas:Record<string,ModelingField[]>={
-    relations:[...common,f('from','起点对象','select',objects,true),f('to','终点对象','select',objects,true),f('direction','方向','select',[{value:'forward',label:'从起点到终点'},{value:'bidirectional',label:'双向'}]),f('cardinality','数量约束','select',['1:1','1:n','n:1','n:n'].map(value=>({value,label:value}))),f('condition','关联条件','textarea')],
+    relations:[...common,f('from','起点对象','select',relationObjects,true),f('to','终点对象','select',relationObjects,true),f('direction','方向','select',[{value:'forward',label:'从起点到终点'},{value:'bidirectional',label:'双向'}]),f('cardinality','数量约束','select',['1:1','1:n','n:1','n:n'].map(value=>({value,label:value}))),f('condition','关联条件','textarea')],
     actions:[...common,own,f('goal','动作目标','textarea'),f('precondition','前置条件','textarea'),f('expectedResult','结果核对','textarea'),f('providerId','实施能力来源','select',sources),f('maintenanceTarget','维护位置'),f('confirmation','确认要求'),f('failureMeaning','失败含义','textarea'),f('unknownMeaning','结果未知时的核对含义','textarea'),f('compensationMeaning','补偿含义','textarea')],
     flows:[...common,own,f('goal','编排目标','textarea'),f('trigger','触发条件'),f('participants','参与者'),f('scope','适用范围'),f('endCondition','结束条件','textarea'),f('exceptionPath','异常路径','textarea')],
     bindings:[...common,own,f('sourceId','已登记来源','select',sources,true),f('sourceEntity','源实体','select',choices(entities),true),f('sourceKey','源记录标识字段','select',fields,true),f('maintenanceLocation','维护位置')],

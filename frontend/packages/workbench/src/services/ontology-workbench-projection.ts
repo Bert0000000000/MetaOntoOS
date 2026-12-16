@@ -72,12 +72,37 @@ function objectType(object: Record<string, unknown>): ObjectType {
   };
 }
 
+function roleDefinitions(value: unknown): RoleDefinition[] | undefined {
+  if (!Array.isArray(value) || value.length === 0) return undefined;
+  const roles: RoleDefinition[] = [];
+  const seen = new Set<string>();
+  for (const item of value) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return undefined;
+    const role = item as Record<string, unknown>;
+    if (typeof role.id !== 'string' || !role.id || seen.has(role.id)) return undefined;
+    if (!Array.isArray(role.objectTypeIds) || role.objectTypeIds.length === 0 || !role.objectTypeIds.every(id => typeof id === 'string' && id.length > 0) || new Set(role.objectTypeIds).size !== role.objectTypeIds.length) return undefined;
+    if (!Number.isSafeInteger(role.min) || !Number.isSafeInteger(role.max) || (role.min as number) < 0 || (role.min as number) > (role.max as number)) return undefined;
+    if (role.maxRelationsPerObject !== undefined && (!Number.isSafeInteger(role.maxRelationsPerObject) || (role.maxRelationsPerObject as number) < 1)) return undefined;
+    seen.add(role.id);
+    roles.push({ id: role.id, objectTypeIds: [...role.objectTypeIds as string[]], min: role.min as number, max: role.max as number, ...(role.maxRelationsPerObject === undefined ? {} : { maxRelationsPerObject: role.maxRelationsPerObject as number }) });
+  }
+  return roles;
+}
+
+function preservedRelationRoles(relation: Record<string, unknown>, from: string, to: string, cardinality: string): RoleDefinition[] | undefined {
+  const contract = relation.roleContract;
+  if (!contract || typeof contract !== 'object' || Array.isArray(contract)) return undefined;
+  const candidate = contract as Record<string, unknown>;
+  if (candidate.from !== from || candidate.to !== to || candidate.cardinality !== cardinality) return undefined;
+  return roleDefinitions(candidate.roles);
+}
+
 function relationType(relation: Record<string, unknown>): RelationType {
   const from = relation.from, to = relation.to;
   if (typeof from !== 'string' || typeof to !== 'string') fail('INVALID_RELATION');
   const cardinality = text(relation.cardinality) || 'n:n';
   const { from: fromBound, to: toBound } = bounds(cardinality);
-  const roles: RoleDefinition[] = [
+  const roles: RoleDefinition[] = preservedRelationRoles(relation, from as string, to as string, cardinality) ?? [
     { id: 'from', objectTypeIds: [from as string], min: 1, max: fromBound },
     { id: 'to', objectTypeIds: [to as string], min: 0, max: toBound },
   ];
@@ -154,7 +179,7 @@ export function synthesizeWorkbenchModel(definition: ModelDefinition): OntologyM
     properties: type.properties.map(property => workbenchProperty(property)),
   }));
   const relations: Record<string, unknown>[] = definition.relationTypes.map(type => {
-    const roles = type.roles ?? [];
+    const roles = (type.roles ?? []).map(role => ({ ...role, objectTypeIds: [...role.objectTypeIds] }));
     const from = roles[0]?.objectTypeIds[0] ?? '';
     const to = roles[1]?.objectTypeIds[0] ?? from;
     const fromMax = roles[0]?.max === 1 ? 1 : UNBOUNDED, toMax = roles[1]?.max === 1 ? 1 : UNBOUNDED;
@@ -167,6 +192,7 @@ export function synthesizeWorkbenchModel(definition: ModelDefinition): OntologyM
       to,
       direction: type.direction ?? 'forward',
       cardinality,
+      ...(roles.length ? { roleContract: { from, to, cardinality, roles } } : {}),
       condition: type.condition ?? '',
       description: type.description ?? '',
       ...(type.properties?.length ? { properties: type.properties.map(property => workbenchProperty(property)) } : {}),

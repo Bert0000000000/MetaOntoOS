@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {modelComponentDriver,dataButton,dataText,findDataElement} from './model-workspace-component-driver.mjs';
 import {canonicalModelDigest} from '../src/services/model-contract-validation.ts';
 import {projectWorkbenchModel} from '../src/services/ontology-workbench-projection.ts';
+import {definitionFields} from '../src/features/ontology/modeling-fields.ts';
 import {ModelWorkspaceSession} from '../src/features/ontology/kernel/workspace-state.ts';
 import {MemoryObjectDraftStore} from '../src/features/ontology/kernel/workbench/model-draft-store.ts';
 
@@ -15,17 +16,22 @@ const definition=projectWorkbenchModel(source,key,{revision:22,updatedAt:'2026-1
 /** The persisted fixture predates a versions array on one draft semantic; the workbench read path requires one. */
 const uiModel=structuredClone(source);
 for(const item of uiModel.semantics.items)if(!Array.isArray(item.versions))item.versions=[];
+const alphaKey={modelId:'alpha',version:'1.0'};
+const alphaSource=structuredClone(source);
+alphaSource.working={objects:[{...structuredClone(source.working.objects[0]),id:'alpha',key:'alpha',name:'Alpha'}],relations:[],actions:[],flows:[],bindings:[],rules:[],identityRules:[],valueRules:[],measures:[]};
+const alphaDefinition=projectWorkbenchModel(alphaSource,alphaKey,{revision:1,updatedAt:'2026-12-16T14:00:00.000Z'});
 const directory=async(items=[])=>({engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',items,pagination:{page:1,pageSize:20,total:items.length,totalPages:1}});
 const buttonStartingWith=(tree,label)=>findDataElement(tree,element=>element.type==='button'&&dataText(element).startsWith(label));
 
 /** A kernel service stub whose record is exactly what the previous command wrote. */
-async function kernel(overrides={}){
- let current={definition:structuredClone(definition),revision:23,status:'draft',digest:await canonicalModelDigest(definition)};
+async function kernel(overrides={},initial=definition){
+ const initialKey={modelId:initial.modelId,version:initial.version};
+ let current={definition:structuredClone(initial),revision:23,status:'draft',digest:await canonicalModelDigest(initial)};
  const writes=[];
  const service={
-  models:async()=>directory([{modelId:key.modelId,version:key.version,digest:current.digest,revision:current.revision,status:current.status,active:current.status==='published'}]),
+  models:async()=>directory([{modelId:initialKey.modelId,version:initialKey.version,digest:current.digest,revision:current.revision,status:current.status,active:current.status==='published'}]),
   model:async(_id,_version,revision)=>({definition:structuredClone(current.definition),revision:revision??current.revision,status:current.status,digest:current.digest}),
-  checkModel:async()=>({model:{modelId:key.modelId,version:key.version,digest:current.digest},revision:current.revision,status:current.status,valid:true,issues:[]}),
+  checkModel:async()=>({model:{modelId:initialKey.modelId,version:initialKey.version,digest:current.digest},revision:current.revision,status:current.status,valid:true,issues:[]}),
   command:async command=>{
    writes.push(command);
    const revision=command.expectedRevision+1;
@@ -39,8 +45,8 @@ async function kernel(overrides={}){
  };
  return {service,writes};
 }
-const openSession=async service=>{const session=new ModelWorkspaceSession(service);await session.open(key);assert.ok(session.snapshot.editor,'model must open');return session;};
-const mountEditor=(session,identityKey='test')=>driver.mount(driver.OntologyWorkbenchEditor,{session,identityKey});
+const openSession=async(service,modelKey=key)=>{const session=new ModelWorkspaceSession(service);await session.open(modelKey);assert.ok(session.snapshot.editor,'model must open');return session;};
+const mountEditor=(session,identityKey='test',props={})=>driver.mount(driver.OntologyWorkbenchEditor,{session,identityKey,...props});
 const directoryOf=view=>findDataElement(view.tree,element=>element.type===driver.ObjectDirectoryPage);
 const waitDirectory=view=>view.waitFor(()=>!!directoryOf(view),{label:'object directory rendered'});
 
@@ -258,6 +264,60 @@ test('creating a relation from the object directory updates sections and the typ
   assert.ok(relationType,'relation is projected into the typed core');
   assert.deepEqual(relationType.roles.map(role=>[role.id,role.objectTypeIds,role.min,role.max]),[['from',['partner'],1,1],['to',['work-item'],0,Number.MAX_SAFE_INTEGER]]);
   assert.equal(dataButton(view.tree,'保存定义草稿'),null,'the editor closes after the kernel readback');
+ }finally{view.unmount();session.dispose();}
+});
+
+test('a type workbench offers other registered types as relation endpoints and saves cross-type roles losslessly',async()=>{
+ const {service,writes}=await kernel({},alphaDefinition),session=await openSession(service,alphaKey),view=mountEditor(session,'test',{relationTypes:[{id:'beta',name:'Beta'},{id:'gamma',name:'Gamma'}]});
+ try{
+  await waitDirectory(view);
+  directoryOf(view).props.onCreateRecord('relations');
+  await view.waitFor(tree=>!!findDataElement(tree,element=>element.type===driver.RecordEditorDialog),{label:'cross-type relation editor opened'});
+  const dialog=()=>findDataElement(view.tree,element=>element.type===driver.RecordEditorDialog).props;
+  assert.deepEqual(dialog().relationTypeChoices,[{value:'beta',label:'Beta'},{value:'gamma',label:'Gamma'}]);
+  const fields=definitionFields('relations',dialog().model,dialog().value,dialog().relationTypeChoices);
+  const endpoints=fields.find(field=>field.key==='to').choices;
+  assert.deepEqual(endpoints.map(choice=>choice.value),['alpha','beta','gamma']);
+  assert.equal(endpoints.find(choice=>choice.value==='beta').label,'Beta（其他类型）');
+  assert.equal(endpoints.find(choice=>choice.value==='alpha').label,'Alpha','own type keeps its business label without external suffix');
+  dialog().onChange({...dialog().value,id:'rel-alpha-beta',name:'Alpha owns Beta',from:'alpha',to:'beta',cardinality:'n:1'});
+  await view.flush();
+  dialog().onSave();
+  await view.waitFor(()=>writes.length===1&&!session.snapshot.pending&&!!session.snapshot.editor?.saved,{label:'cross-type relation saved'});
+  const payload=writes[0].payload;
+  const relation=payload.sections.source.working.relations.find(item=>item.id==='rel-alpha-beta');
+  assert.equal(relation.to,'beta');
+  assert.equal(relation.roleContract,undefined,'a newly entered relation does not carry a stale role contract');
+  const relationType=payload.relationTypes.find(item=>item.id==='rel-alpha-beta');
+  assert.deepEqual(relationType.roles.map(role=>[role.id,role.objectTypeIds,role.min,role.max]),[['from',['alpha'],1,Number.MAX_SAFE_INTEGER],['to',['beta'],0,1]]);
+ }finally{view.unmount();session.dispose();}
+});
+
+test('editing a rich role contract keeps its roles and clears the preserved contract when an endpoint changes',async()=>{
+ const rich=structuredClone(alphaSource);rich.working.relations=[{id:'rel-rich',name:'买卖关系',from:'alpha',to:'beta',direction:'forward',cardinality:'n:n',roleContract:{from:'alpha',to:'beta',cardinality:'n:n',roles:[{id:'buyer',objectTypeIds:['alpha','beta'],min:1,max:3,maxRelationsPerObject:5},{id:'seller',objectTypeIds:['beta'],min:0,max:2}]}}];
+ const {service,writes}=await kernel({},projectWorkbenchModel(rich,alphaKey,{revision:1,updatedAt:'2026-12-16T14:00:00.000Z'}));
+ const session=await openSession(service,alphaKey),view=mountEditor(session,'test',{relationTypes:[{id:'beta',name:'Beta'}]});
+ try{
+  await waitDirectory(view);
+  const edit=()=>directoryOf(view).props.onEditRecord('relations',directoryOf(view).props.model.working.relations[0]);
+  edit();
+  await view.waitFor(tree=>!!findDataElement(tree,element=>element.type===driver.RecordEditorDialog),{label:'rich relation editor opened'});
+  const dialog=()=>findDataElement(view.tree,element=>element.type===driver.RecordEditorDialog).props;
+  dialog().onChange({...dialog().value,name:'买卖关系（已复核）'});
+  await view.flush();dialog().onSave();
+  await view.waitFor(()=>writes.length===1&&!session.snapshot.pending&&!!session.snapshot.editor?.saved,{label:'renamed rich relation saved'});
+  const kept=writes[0].payload.relationTypes.find(item=>item.id==='rel-rich');
+  assert.deepEqual(kept.roles,[{id:'buyer',objectTypeIds:['alpha','beta'],min:1,max:3,maxRelationsPerObject:5},{id:'seller',objectTypeIds:['beta'],min:0,max:2}]);
+  await view.waitFor(tree=>!findDataElement(tree,element=>element.type===driver.RecordEditorDialog),{label:'rich relation editor closed'});
+  edit();
+  await view.waitFor(tree=>!!findDataElement(tree,element=>element.type===driver.RecordEditorDialog),{label:'rich relation editor reopened'});
+  dialog().onChange({...dialog().value,to:'alpha'});
+  await view.flush();dialog().onSave();
+  await view.waitFor(()=>writes.length===2&&!session.snapshot.pending&&!!session.snapshot.editor?.saved,{label:'changed-endpoint relation saved'});
+  const changed=writes[1].payload;
+  const raw=changed.sections.source.working.relations.find(item=>item.id==='rel-rich');
+  assert.equal(raw.roleContract,undefined,'old multi-role contract must not survive an endpoint change');
+  assert.deepEqual(changed.relationTypes.find(item=>item.id==='rel-rich').roles.map(role=>[role.id,role.objectTypeIds,role.min,role.max]),[['from',['alpha'],1,Number.MAX_SAFE_INTEGER],['to',['alpha'],0,Number.MAX_SAFE_INTEGER]]);
  }finally{view.unmount();session.dispose();}
 });
 

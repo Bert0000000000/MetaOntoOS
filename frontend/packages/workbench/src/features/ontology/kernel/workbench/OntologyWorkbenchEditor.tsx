@@ -63,6 +63,8 @@ export interface OntologyWorkbenchEditorProps{
  canWrite?:boolean;
  /** Published object type display names keyed by type id, used to resolve external relation endpoints. */
  typeNames?:Record<string,string>;
+ /** Other registered object types selectable as relation endpoints without editing their models here. */
+ relationTypes?:{id:string;name:string}[];
 }
 
 /**
@@ -72,7 +74,7 @@ export interface OntologyWorkbenchEditorProps{
  * own, so the only publication gate is the ontology version published from this header; the data
  * authority is the kernel session: every save/check/publish goes through `ModelWorkspaceSession`.
  */
-export function OntologyWorkbenchEditor({session,identityKey='workspace',initialPage='本体目录',initialTab='overview',initialObjectId='',onOpenArchive,onOpenDataCenter,onOpenRecognition,dataPreview,dataCenterImpact,canWrite,typeNames={}}:OntologyWorkbenchEditorProps){
+export function OntologyWorkbenchEditor({session,identityKey='workspace',initialPage='本体目录',initialTab='overview',initialObjectId='',onOpenArchive,onOpenDataCenter,onOpenRecognition,dataPreview,dataCenterImpact,canWrite,typeNames={},relationTypes=[]}:OntologyWorkbenchEditorProps){
  const {Button,Modal}=useWorkbenchUI();
  const bufferKey=bufferKeyOf(identityKey);
  const [,redraw]=useState(0);
@@ -96,6 +98,7 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
  const editor=session.snapshot.editor;
  if(!editor)return null;
  const model=editor.model,readonly=session.readonly||canWrite===false,historical=editor.historical,published=editor.saved?.status==='published';
+ const relationTypeChoices=relationTypes.filter(type=>type.id&&type.id!==editor.key.modelId).map(type=>({value:type.id,label:type.name||type.id}));
  const savedRevision=editor.saved?.revision??0,modelKey=editor.key;
  const newVersionDisabledReason=session.snapshot.pending?'有提交待核对，请先核对原操作。':canWrite===false?'当前身份只读，不能创建新版本。':historical?'当前为历史修订，只读；请返回当前生效版本后再创建新版本。':undefined;
  const canCreateNewVersion=!newVersionDisabledReason;
@@ -307,7 +310,7 @@ export function OntologyWorkbenchEditor({session,identityKey='workspace',initial
   {!readonly&&editOpen&&!recovery&&edit?.kind==='object'&&<ObjectEditor key={`${edit.value.id}:${edit.revision}`} value={edit.value} model={model} isNew={edit.isNew} error={formError} busy={busy||Boolean(session.snapshot.busy)} onRecover={edit.revision!==(editor.saved?.revision??0)||Boolean(formError)?reviewLatest:undefined} onChange={value=>persist({...edit,value})} onSave={()=>void commitEdit()} onCancel={cancelEdit}/>}
   {!readonly&&editOpen&&!recovery&&edit?.kind==='property'&&<PropertyEditor key={`${edit.value.id}:${edit.revision}`} value={edit.value} model={model} isNew={edit.isNew} error={formError} busy={busy||Boolean(session.snapshot.busy)} onRecover={edit.revision!==(editor.saved?.revision??0)||Boolean(formError)?reviewLatest:undefined} onChange={value=>persist({...edit,value})} onSave={()=>void commitEdit()} onCancel={cancelEdit}/>}
   {recovery&&<EditRecoveryDialog recovery={recovery} onBack={()=>setRecovery(null)} onAccept={acceptRecovery} onCopy={recovery.missing&&recovery.edit.kind==='object'?acceptRecovery:undefined}/>}
-  {!readonly&&recordEdit&&<RecordEditorDialog collection={recordEdit.collection} value={recordEdit.value} model={model} isNew={recordEdit.isNew} busy={busy||Boolean(session.snapshot.busy)} error={formError} readonly={readonly} onChange={value=>setRecordEdit({...recordEdit,value})} onSave={()=>void commitRecord()} onClose={()=>{setRecordEdit(null);setFormError('');}}/>}
+  {!readonly&&recordEdit&&<RecordEditorDialog collection={recordEdit.collection} value={recordEdit.value} model={model} isNew={recordEdit.isNew} busy={busy||Boolean(session.snapshot.busy)} error={formError} readonly={readonly} onChange={value=>setRecordEdit({...recordEdit,value})} onSave={()=>void commitRecord()} onClose={()=>{setRecordEdit(null);setFormError('');}} relationTypeChoices={relationTypeChoices}/>}
   {deleting&&deleting.kind!=='record'?<Modal open title={deleting.kind==='object'?'删除对象':'删除属性'} closeLabel="关闭删除核对" className="moo-ontology-dialog" onClose={()=>{if(!busy)setDeleting(null);}}
     footer={<><Button disabled={busy} onClick={()=>setDeleting(null)}>取消</Button><Button variant="primary" disabled={busy||readonly||deletionDependencies.length>0} onClick={()=>void commitDelete()}>确认删除</Button></>}>
     <p>核对“{deleting.kind==='object'?deleting.object.name:deleting.property.name}”的当前草稿引用。</p>{deletionDependencies.length?<><p className="moo-object-error">存在以下依赖，请先处理后再删除。</p><ul className="moo-object-dependencies">{deletionDependencies.map((item,index)=><li key={index}>{typeof item==='string'?item:`${item.name} · ${item.message}`}</li>)}</ul></>:<p>当前草稿未发现阻止删除的引用。确认后从当前编辑会话移除，正式历史继续保留。</p>}{formError&&<p role="alert" className="moo-object-error">{formError}</p>}

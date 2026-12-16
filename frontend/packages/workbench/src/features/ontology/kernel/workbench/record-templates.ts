@@ -50,6 +50,10 @@ export function withRecord(model:OntologyModel,collection:RecordCollection,value
   return next;
  }
  const list=(next.working[collection]??[]) as FormRecord[],index=list.findIndex(item=>String(item.id)===String(record.id));
+ if(collection==='relations'&&record.roleContract){
+  const contract=record.roleContract as Record<string,unknown>;
+  if(contract.from!==record.from||contract.to!==record.to||contract.cardinality!==(record.cardinality||'n:n'))delete record.roleContract;
+ }
  if(index<0)list.push(record);else list[index]=record;
  (next.working as Record<string,unknown>)[collection]=list;
  return next;
