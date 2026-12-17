@@ -29,6 +29,7 @@ class HttpRegistrationBase {
   constructor(_ctx, config) {
     this.config = config;
     this.routes = []; this.upgrades = []; this.sockets = new Set(); this.requestListeners = [];
+    const peer = { principal: { kind: 'owner' }, signal: new AbortController().signal };
     this.server = createServer(async (req, res) => {
       const url = new URL(req.url, 'http://fixture');
       for (const listener of this.requestListeners) {
@@ -39,10 +40,10 @@ class HttpRegistrationBase {
       const path = url.pathname;
       const route = this.routes.find(route => route.kind === 'exact' && route.path === path) ?? this.routes.filter(route => route.kind === 'prefix' && (path === route.path || path.startsWith(route.path + '/'))).sort((a, b) => b.path.length - a.path.length)[0];
       const handler = route?.handler ?? this.fallback;
-      if (handler) await handler(req, res); else { res.writeHead(404); res.end(); }
+      if (handler) await handler(req, res, peer); else { res.writeHead(404); res.end(); }
     });
     this.server.on('connection', socket => { this.sockets.add(socket); socket.once('close', () => this.sockets.delete(socket)); });
-    this.server.on('upgrade', async (req, socket, head) => { const route = this.upgrades.find(route => route.path === new URL(req.url, 'http://fixture').pathname); if (route) await route.handler(req, socket, head); else socket.destroy(); });
+    this.server.on('upgrade', async (req, socket, head) => { const route = this.upgrades.find(route => route.path === new URL(req.url, 'http://fixture').pathname); if (route) await route.handler(req, socket, head, peer); else socket.destroy(); });
     this.server.listen(config.port, config.host);
   }
   get port() { return this.server.address().port; }
@@ -104,6 +105,46 @@ test('account carrier applies framing, CSP and HSTS to accepted, rejected and de
     assert.match(response.headers.get('content-security-policy'), /frame-ancestors 'self'/);
     assert.equal(response.headers.get('strict-transport-security'), 'max-age=31536000');
   }
+});
+
+test('account carrier forwards the official admitted peer to native routes and fallback', async t => {
+  const config = await backend(t, (_req, res) => respond(res, 200));
+  const { host, origin } = await carrier(t, config);
+  const seen = [];
+  const native = (label) => (req, res, peer) => {
+    seen.push({ label, path: req.url, peer });
+    res.writeHead(200); res.end(label);
+  };
+  // Official 0.2.3 routes take (req, res, admission.peer). Dropping the third argument
+  // leaves transport handlers waiting forever even though the carrier admitted them.
+  host.register({ kind: 'prefix', path: '/api', handler: native('rpc') });
+  host.register({ kind: 'exact', path: '/native', handler: native('exact') });
+  host.registerFallback(native('fallback'));
+  for (const [path, label] of [['/api/example', 'rpc'], ['/native', 'exact'], ['/unmatched', 'fallback']]) {
+    const response = await fetch(origin + path, { headers: { Cookie: adminCookie } });
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), label);
+  }
+  assert.deepEqual(seen.map(item => item.label), ['rpc', 'exact', 'fallback']);
+  assert.ok(seen.every(item => item.peer?.principal?.kind === 'owner' && item.peer.signal instanceof AbortSignal));
+});
+
+test('preview carrier forwards the official admitted peer without consulting the account backend', async t => {
+  const { host, origin } = await carrier(t, { authMode: 'preview' });
+  const seen = [];
+  const native = (label) => (req, res, peer) => {
+    seen.push({ label, peer });
+    res.writeHead(200); res.end(label);
+  };
+  host.register({ kind: 'prefix', path: '/api', handler: native('rpc') });
+  host.registerFallback(native('fallback'));
+  for (const [path, label] of [['/api/example', 'rpc'], ['/unmatched', 'fallback']]) {
+    const response = await fetch(origin + path);
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), label);
+  }
+  assert.deepEqual(seen.map(item => item.label), ['rpc', 'fallback']);
+  assert.ok(seen.every(item => item.peer?.principal?.kind === 'owner' && item.peer.signal instanceof AbortSignal));
 });
 
 test('account carrier protects exact, prefix and fallback native routes against old dsh cookies and members', async t => {

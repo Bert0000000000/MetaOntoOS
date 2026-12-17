@@ -133,10 +133,10 @@ class NativeAccountGate {
   }
 
   http(handler, delegated = false) {
-    return async (req, res) => {
+    return async (req, res, peer) => {
       applySecurityHeaders(res);
       const config = await this.config;
-      if (!this.failed && config?.authMode !== 'account') return handler(req, res);
+      if (!this.failed && config?.authMode !== 'account') return handler(req, res, peer);
       const reject = status => { res.writeHead(status, responseHeaders); res.end(rejectionBody(status)); };
       if (this.failed) return reject(503);
       const trust = this.trustRejection(req);
@@ -144,7 +144,7 @@ class NativeAccountGate {
       const cookie = sessionCookieHeader(req);
       if (delegated) {
         const finish = await this.beginMutation(req, config, cookie);
-        try { return await handler(req, res); } finally { finish(); }
+        try { return await handler(req, res, peer); } finally { finish(); }
       }
       const rejected = await this.nativeRejection(config, cookie);
       if (rejected === 401 && ['GET','HEAD'].includes(req.method) && workbenchHistoryRoute(new URL(req.url || '/', 'http://local').pathname) && acceptsHtml(req.headers.accept)) {
@@ -154,7 +154,7 @@ class NativeAccountGate {
       if (req.socket.destroyed) return;
       const cleanup = this.track(cookie, req.socket);
       res.once('finish', cleanup); res.once('close', cleanup);
-      try { return await handler(req, res); }
+      try { return await handler(req, res, peer); }
       finally { if (res.writableEnded || res.destroyed) cleanup(); }
     };
   }
@@ -247,11 +247,11 @@ export function createAccountWebServerClass(BaseWebServer, { loadConfig = () => 
           }
         });
       }
-      return super.registerFallback(this.accountGate.http(async (req,res) => {
+      return super.registerFallback(this.accountGate.http(async (req,res,peer) => {
         const url=new URL(req.url||'/','http://local');
         // Deep links and refreshes under /workbench are client-side routes, not files
         // (GitHub #92 A09); only a real file request keeps the plain 404.
-        if (!workbenchHistoryRoute(url.pathname) || !['GET','HEAD'].includes(req.method)) return fallback(req,res);
+        if (!workbenchHistoryRoute(url.pathname) || !['GET','HEAD'].includes(req.method)) return fallback(req,res,peer);
         if (url.pathname==='/workbench/' && ['GET','HEAD'].includes(req.method)) {
           res.writeHead(303,{'Location':'/workbench'+url.search,'Cache-Control':'no-store'});res.end();return;
         }
@@ -287,7 +287,7 @@ export function createAccountWebServerClass(BaseWebServer, { loadConfig = () => 
           }
           return writeHead.call(this,status,...args);
         };
-        try { return await fallback(req,res); } finally { req.url=original;res.writeHead=writeHead;res.write=originalWrite;res.end=originalEnd; }
+        try { return await fallback(req,res,peer); } finally { req.url=original;res.writeHead=writeHead;res.write=originalWrite;res.end=originalEnd; }
       }));
     }
   };

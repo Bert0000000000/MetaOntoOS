@@ -59,6 +59,8 @@
 
 | UI-ORBIT-DENSE-01 | P1 交互可用性 | 总览图谱 2D 密集态下，粒子中心命中返回相邻节点标签 `partner` 而非自身 `employee`，真实点击被上层标签截走 | 收起态 `.ontology-node` 本身穿透，但子元素 `.node-name` 仍为 `pointer-events:auto` 且绝对定位，透明外溢标签盖住邻接粒子 | 已修复（本地 main，待提交）：收起态标签禁用指针命中，展开态子节点标签保持可点；修复前 Chrome 复现同一 `id=employee/hit=partner/part=node-name`，修复后原回归转绿 | `node integrations/dsh-workbench/scripts/test-orbit-effects-browser.mjs`（CI platform job 运行；本地指定锁定 Playwright 与 Chrome 后 `ORBIT_EFFECTS_FILTER='dense overview'` 1/1） | Lead | 已修复待生产验证 | 2026-12-17 |
 
+| DSH-CARRIER-PEER | P0 官方宿主兼容 | 官方 DSH 0.2.3-alpha.2 原生路由等待准入 `peer`，账号载体丢弃第三个参数后 `/api/settings/describe` 等请求永久挂起，真实平台浏览器套件失败 | `createAccountWebServerClass` 的账号门禁与预览分支只向处理器传 `(req,res)`，未透传官方 WebServer 的 `(req,res,peer)`；旧假路由仅收两参因此未暴露 | 已修复（本地 main，待提交）：门禁、转发和回退统一透传 `peer`，新增账号/预览两套集成回归；`account-webserver.test.mjs` 33/33 通过，工作台 typecheck 0 错误；官方套件其余旧用例继续按当前产品契约逐项处理 | `node --test integrations/dsh-workbench/test/account-webserver.test.mjs` | Lead | 已修复待生产验证 | 2026-12-18 |
+
 ## 每轮验收必须复跑的回归集
 
 ```bash
