@@ -130,7 +130,7 @@ try {
     const empty=structuredClone(fixture);for(const key of Object.keys(empty.working))empty.working[key]=[];
     await save(empty);await orbit().locator('#stat-objects').filter({hasText:'0'}).waitFor();
     assert.equal(await orbit().locator('.ontology-node').count(),0);assert.equal(await orbit().locator('#stat-properties').innerText(),'0');assert.equal(await orbit().locator('#insight-drawer').getAttribute('aria-hidden'),'true');
-    assert.match(await orbit().locator('#graph-notice').innerText(),/尚无本体/);
+    assert.match(await orbit().locator('#graph-notice').innerText(),/尚无已发布对象类型/);
   });
   await check('损坏保存显示暂无数据，恢复后正常读取',async()=>{
     fixture=null;await page.evaluate(()=>document.dispatchEvent(new CustomEvent('metaontoos-ontology-frontend-changed')));await orbit().locator('#stat-objects').filter({hasText:'—'}).waitFor();

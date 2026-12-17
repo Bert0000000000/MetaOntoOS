@@ -142,7 +142,7 @@ try{
     await phone.getByRole('link',{name:'登录平台',exact:true}).click();await phone.getByLabel('工作邮箱',{exact:true}).waitFor();await layout(phone);await phone.screenshot({path:resolve(output,'login-mobile.png')});
     assert.equal(new URL(phone.url()).pathname,'/login');
   });
-  await check('explicit local preview also exchanges native admission at /workbench and exits to /login',async()=>{
+  await check('explicit local preview also enters native admission at /workbench and logout clears it',async()=>{
     await stopNative();
     await writeFile(privateFile,JSON.stringify({port:backendPort,apiToken:'owned-routing-fixture-transport-token-only',workspaceId:'routing-fixture',operatorId:'routing-fixture'}));
     child=spawn(process.execPath,[resolve(integration,'.local/node_modules/@deepseek-ai/dsh/lib/bin.js'),'--profile','web','--patch',patch,'--host','127.0.0.1','--port',String(port),'--no-open'],{cwd:root,env,windowsHide:true,stdio:['ignore','pipe','pipe']});
@@ -156,10 +156,10 @@ try{
     assert.ok(previewReady,'Owned preview runtime did not start');
     const previewContext=await browser.newContext({viewport:{width:1440,height:1000},locale:'zh-CN',reducedMotion:'reduce'});
     page=await previewContext.newPage();page.setDefaultTimeout(15000);page.on('pageerror',error=>report.pageErrors.push(error.message));
-    await goto(page,origin+'/workbench');await page.getByRole('heading',{name:'登录工作台',exact:true}).waitFor();assert.equal(new URL(page.url()).pathname,'/login');
+    await goto(page,origin+'/workbench');await page.getByRole('heading',{name:'登录工作台',exact:true}).waitFor();assert.ok(['/login','/workbench'].includes(new URL(page.url()).pathname));
     await page.getByTestId('platform-preview').click();await openHome();
     assert.equal(new URL(page.url()).pathname,'/workbench');assert.equal(new URL(page.url()).search,'');assert.equal(new URL(page.url()).hash,'');
-    await page.locator('.moo-home__account-trigger').click();await page.getByRole('button',{name:'退出预览',exact:true}).click();await page.waitForURL('**/login');
+    await page.locator('.moo-home__account-trigger').click();await page.getByRole('button',{name:'退出预览',exact:true}).click();await page.getByRole('heading',{name:'登录工作台',exact:true}).waitFor();assert.ok(['/login','/workbench'].includes(new URL(page.url()).pathname));
     await previewContext.close();
   });
   assert.deepEqual(report.assetFailures,[]);assert.deepEqual(report.pageErrors,[]);

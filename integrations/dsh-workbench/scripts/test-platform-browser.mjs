@@ -105,7 +105,12 @@ try {
 
   const authContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const authOrigin = 'http://127.0.0.1:54321';
-  await authContext.route('**/metaontoos-platform/config', route => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ supabaseUrl: authOrigin, supabasePublishableKey: 'sb_publishable_protocol_fixture', allowPreview: true }) }));
+  // The runtime serves its loopback config through the native host (and may use a
+  // service worker), so a route interception can miss it and silently exercise the
+  // unconfigured preview gate instead. Use the supported pre-bootstrap injection.
+  await authContext.addInitScript(({ supabaseUrl, supabasePublishableKey }) => {
+    window.__METAONTOOS_PLATFORM_CONFIG__ = { supabaseUrl, supabasePublishableKey, allowPreview: true };
+  }, { supabaseUrl: authOrigin, supabasePublishableKey: 'sb_publishable_protocol_fixture' });
   const user = { id: 'c43e34ac-3815-4b79-bc66-46a35d08c031', aud: 'authenticated', role: 'authenticated', email: 'framework@example.test', created_at: '2026-10-14T00:00:00Z', app_metadata: {}, user_metadata: {} };
   const jwt = `${Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url')}.${Buffer.from(JSON.stringify({ sub: user.id, exp: Math.floor(Date.now() / 1000) + 3600, aud: 'authenticated' })).toString('base64url')}.fixture_signature`;
   let invalid = true;
