@@ -1,0 +1,56 @@
+name: Runner smoke (temporary)
+
+on:
+  push:
+    branches: [test/runner-smoke]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: runner-smoke
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    runs-on: [self-hosted, linux, x64, metaontoos-ci]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify isolated Docker and port 56422
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "user=$(id -un) host=$(hostname)"
+          node --version
+          python3 --version
+          docker version --format 'client={{.Client.Version}} server={{.Server.Version}}'
+          docker compose version
+          echo "docker_id=$(docker info --format '{{.ID}}')"
+          if docker ps -a --format '{{.Names}}' | grep -Eq '^(metaontoos-gateway|metaontoos-postgres|metaontoos-neo4j|metaontoos-gotrue|metaontoos-minio|metaontoos-ai-gateway)$'; then
+            echo 'ERROR: host production containers are visible to CI'
+            exit 1
+          fi
+          cleanup() { docker rm -f smoke-pg >/dev/null 2>&1 || true; }
+          trap cleanup EXIT
+          docker run -d --name smoke-pg --memory 512m \
+            -e POSTGRES_PASSWORD=smoke-only \
+            -p 127.0.0.1:56422:5432 \
+            pgvector/pgvector:pg17
+          for i in $(seq 1 90); do
+            if docker exec smoke-pg pg_isready -U postgres >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          docker exec smoke-pg pg_isready -U postgres
+          docker exec smoke-pg psql -U postgres -Atc 'select version();'
+          docker exec smoke-pg psql -U postgres -Atc "select extversion from pg_extension where extname='vector';"
+          echo 'SMOKE_OK'
+      - name: Verify production is still serving after starting CI PostgreSQL
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -kfsS --max-time 20 https://192.144.136.178/_metaontoos/release.json | python3 -c 'import json,sys; d=json.load(sys.stdin); print("production_release=" + str(d.get("revision", ""))[:12])'
+          curl -kfsS --max-time 20 -o /dev/null -w 'production_home_http=%{http_code}\n' https://192.144.136.178/
