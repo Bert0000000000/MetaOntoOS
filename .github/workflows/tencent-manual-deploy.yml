@@ -22,6 +22,12 @@ jobs:
     timeout-minutes: 120
     environment: tencent
     steps:
+      # CI jobs reuse this runner workspace with a sparse, blob-filtered clone. The release
+      # needs the complete tree for git archive; discarding the partial object store forces a
+      # fresh batched fetch instead of thousands of lazy promisor fetches during checkout.
+      - name: Discard reusable sparse clone before release checkout
+        shell: bash
+        run: rm -rf "$GITHUB_WORKSPACE/.git"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main

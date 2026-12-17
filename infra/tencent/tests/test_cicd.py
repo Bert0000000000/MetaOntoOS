@@ -60,6 +60,18 @@ def archive_bytes(name="infra/tencent/release.sh", kind=None, revision=SHA, dupl
     return gzip.compress(output.getvalue(), mtime=0)
 
 
+class ReleaseCheckoutTests(unittest.TestCase):
+    def test_release_jobs_discard_sparse_ci_clone_before_full_checkout(self):
+        workflows = KIT.parent.parent / ".github" / "workflows"
+        for name in ("tencent-manual-deploy.yml", "tencent-deploy.yml"):
+            with self.subTest(workflow=name):
+                text = (workflows / name).read_text(encoding="utf-8")
+                reset = text.find('rm -rf "$GITHUB_WORKSPACE/.git"')
+                checkout = text.find("uses: actions/checkout@")
+                self.assertGreaterEqual(reset, 0, "release must discard the partial clone")
+                self.assertGreater(checkout, reset, "partial clone must be discarded before checkout")
+
+
 class GateTests(unittest.TestCase):
     def event(self):
         return {"repository": {"full_name": REPO}, "workflow_run": run_fixture()}
