@@ -21,7 +21,7 @@ env:
 jobs:
   workflow-validation:
     name: Workflow validation
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, linux, x64, metaontoos-ci]
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -40,7 +40,7 @@ jobs:
 
   source:
     name: Source tests and builds
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, linux, x64, metaontoos-ci]
     timeout-minutes: 15
     services:
       postgres:
@@ -114,7 +114,7 @@ jobs:
 
   prototype-browser:
     name: Browser (${{ matrix.suite }})
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, linux, x64, metaontoos-ci]
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -150,7 +150,7 @@ jobs:
 
   platform-browser:
     name: Browser (website and official dsh)
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, linux, x64, metaontoos-ci]
     timeout-minutes: 40
     services:
       postgres:
@@ -247,7 +247,7 @@ jobs:
 
   quality-gate:
     name: Merge quality gate
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, linux, x64, metaontoos-ci]
     timeout-minutes: 5
     env:
       # push 到 main 时 origin/main 已前移，merge-base 会空跑；注入 before 作为增量基线。
@@ -267,7 +267,7 @@ jobs:
     name: CI
     if: always()
     needs: [workflow-validation, source, prototype-browser, platform-browser, quality-gate]
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, linux, x64, metaontoos-ci]
     timeout-minutes: 5
     steps:
       - name: Require every check to pass

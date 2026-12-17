@@ -1,0 +1,49 @@
+# 2026-12-17 自托管 CI/CD Runner（腾讯云轻量）
+
+## 背景
+
+GitHub 账户的托管 Runner 计费额度用尽后，CI 任务的步骤全部被跳过，部署工作流也无法继续消耗托管分钟数。为恢复 `main` 的必要检查和既有腾讯云发布链路，全部工作流改用仓库级自托管 Runner。
+
+## 运行位置与边界
+
+Runner 安装在生产轻量服务器 `192.144.136.178`（北京，4 vCPU / 16 GiB / 180 GiB）上的**独立特权容器**中，自带内部 Docker Engine。该机器同时运行 `metaontoos-api`、`metaontoos-web` 与生产数据服务，因此必须保留以下边界：
+
+- 不向 CI 挂载宿主 `/var/run/docker.sock`、生产目录、宿主 SSH 密钥或 Docker 凭据。
+- 工作流沿用 `127.0.0.1:56422` 创建一次性 PostgreSQL 服务容器；该回环地址属于 Runner 容器自己的网络命名空间，不会连接到宿主上的生产 PostgreSQL。
+- Runner 容器外层限制为 3 CPU、10 GiB 内存、4096 PID，CPU 权重 512、IO 权重 200；内部 Docker 日志按 10 MiB × 3 轮转，宿主 Docker 日志同样轮转。
+- Runner 状态、工作区、内部镜像与缓存全部位于独立 14 GiB ext4 稀疏映像（宿主路径 `/opt/metaontoos-ci-runner/data.img`），由 systemd 在启动 Runner 前挂到 `/opt/metaontoos-ci-runner/data`。
+- 这是容器级隔离，不是 VM 级强隔离；特权容器仍与宿主共享内核。仓库为私有仓库，不应向不受信任的 fork/外部贡献者开放该 Runner。不要在这台 Runner 上运行来源不明的 PR 代码或第三方自托管 Action。
+
+## 工作流约定
+
+全部 job 使用标签 `[self-hosted, linux, x64, metaontoos-ci]`。Runner 的固定自定义标签为 `metaontoos-ci,metaontoos-isolated,tencent-cloud`，名称 `metaontoos-tencent-1`。只注册一个实例、一次执行一个 job；`ci.yml` 内部各 job 由 GitHub 排队，避免在同一台 16 GiB 生产机上并发多个数据库/浏览器套件。
+
+部署工作流仍由仓库变量 `TENCENT_DEPLOY_ENABLED`、`tencent` environment 评审规则、`main` 精确提交与同一 SHA 的成功 CI 共同约束。迁移 Runner 不改变发布策略；`TENCENT_DEPLOY_ENABLED=false` 时仅验证 CI，不触发生产发布。
+
+## 运维
+
+```bash
+# 状态
+sudo systemctl status metaontoos-ci-runner
+sudo docker ps --filter name=metaontoos-ci-runner
+sudo docker logs --tail 100 metaontoos-ci-runner
+sudo docker exec metaontoos-ci-runner docker info
+df -h /opt/metaontoos-ci-runner/data
+
+# 启停（只影响隔离 Runner，不影响宿主业务服务）
+sudo systemctl stop metaontoos-ci-runner
+sudo systemctl start metaontoos-ci-runner
+
+# 仓库侧状态（需要 gh 管理员登录）
+gh api repos/Bert0000000000/MetaOntoOS/actions/runners \
+  --jq '.runners[] | {name,status,busy,labels:[.labels[].name]}'
+```
+
+内部 Docker 镜像/缓存占满数据卷时，先确认 Runner 空闲，再在容器内清理无用镜像、容器、卷与构建缓存：`sudo docker exec metaontoos-ci-runner docker system df`。不要删除宿主生产容器、卷或 `/srv/metaontoos` 的发布目录来给 CI 腾空间。
+
+## 故障与回退
+
+- Runner 离线：先看宿主 `systemctl status` 与容器 `docker logs`，确认外层容器和内部 `dockerd` 是否启动；再检查 GitHub 仓库 Runner 是否仍为 `online`。不要直接在生产宿主安装第二个 Runner 规避端口冲突。
+- 停止使用自托管：在 GitHub 仓库 Settings → Actions → Runners 移除 `metaontoos-tencent-1`，执行 `sudo systemctl disable --now metaontoos-ci-runner`，再移除容器；确认没有 job 后再处理数据卷。
+- 回退工作流：将各 workflow 的 `runs-on` 恢复为 `ubuntu-24.04` 即可回到 GitHub 托管 Runner（前提是账户额度/账单已恢复）。CI 的数据库端口、脚本与行为不因本次迁移改变。
+- 安装材料与隔离设计保存在服务器 `/opt/metaontoos-ci-runner/src/README.md`；本文件与工作流变更配套维护。
