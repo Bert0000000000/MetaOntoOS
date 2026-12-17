@@ -52,3 +52,11 @@ gh api repos/Bert0000000000/MetaOntoOS/actions/runners \
 - 停止使用自托管：在 GitHub 仓库 Settings → Actions → Runners 移除 `metaontoos-tencent-1`，执行 `sudo systemctl disable --now metaontoos-ci-runner`，再移除容器；确认没有 job 后再处理数据卷。
 - 回退工作流：将各 workflow 的 `runs-on` 恢复为 `ubuntu-24.04` 即可回到 GitHub 托管 Runner（前提是账户额度/账单已恢复）。CI 脚本、端口与发布规则不因本次迁移改变；自托管标签为 `[self-hosted, linux, x64, metaontoos-ci]`。
 - 安装材料与隔离设计保存在仓库 `infra/ci-runner/README.md`（服务器副本 `/opt/metaontoos-ci-runner/src/README.md`）；本文件与工作流变更配套维护。
+
+## 首次生产发布（2026-12-17）
+
+`main` 已与 `chore/self-hosted-ci` 整合，并由原 `environment: tencent` 受限控制器通道将生产从 `c1c616da` 升级到 `75e971960309dc880a9e97987903cc12f9806e20`。发布回执、只读前后基线和公开版本验证见 `verification/tencent-release-20261217/` 与 `docs/development/2026-12-17-tencent-production-release.md`。
+
+境内 Runner 直连 GitHub 全量 clone/fetch 会长时间停滞。应急手动发布工作流因此从 GitHub API 获取与提交 SHA、bundle 摘要绑定的精确源码归档，分片并发下载后在 Runner 内校验；临时预发布资产与传输缓存不得进入部署输入，使用后删除。该路径仍在 `tencent` environment 内执行，不向 Runner 暴露生产 SSH 私钥或 Docker socket。
+
+本次使用应急手动发布，自动 `workflow_run` 发布因仓库变量 `TENCENT_DEPLOY_ENABLED=false` 被跳过；状态记录必须保留这一区别。仓库变量保持 `false`、不送生产密钥进普通 CI：这台 Runner 与生产同机，只有发布 job 在受保护 environment 评审后才可拿部署凭据。

@@ -1,0 +1,49 @@
+# 2026-12-17 自托管 Runner 整合与腾讯云生产发布记录
+
+## 结论与边界
+
+- 仓库 `Bert0000000000/MetaOntoOS` 的原 `main`（`ce0ef4cc`）先与本地上一个目标已完成的 56 个提交 `2554810a` 整合，再合并自托管 Runner 分支；最终生产运行版本为 `75e971960309dc880a9e97987903cc12f9806e20`，前一个生产版本为 `c1c616daa6bed0f5789752717c08515b4c32672f`。
+- 本次发布走 `tencent-manual-deploy.yml` → `infra/tencent/ci_client.py` → 原 `environment: tencent` → `metaontoos-ci` 受限 SSH 强制命令 → 原 `release.sh` 控制器。它不是普通 push 自动发布：自动 `workflow_run` 因 `TENCENT_DEPLOY_ENABLED=false` 跳过。凭据只来自受保护 environment；没有复制生产私钥进普通 CI 或 Runner 镜像。
+- 发布回执 `release_status=success`、`exit_code=0`、`active_revision=requested_revision=75e97196…`。发布后独立只读验证 4/4 通过，公开版本与部署版本一致。
+- 本记录只覆盖腾讯云单实例上已验证的版本、读接口和发布安全门禁；不把本地回归或本次只读核验写成完整业务验收。后续 push 的普通 CI 结果以 GitHub Actions 页面与实际日志为准。
+
+## 发布前：不兼容类型键迁移的安全门禁
+
+本地上一个目标发现 Neo4j 旧键把类型直接编码进节点键，跨类型迁移/删除可能撞键；新代码改用带类型身份的键。生产旧版本 `c1c616da` 没有此逻辑，只升级应用二进制而不迁移已有图数据会使新读路径看不到旧数据，普通回滚二进制又不能恢复被新写入的数据。
+
+`c9abf6a4` 将 `backend/scripts/migrate-ontology-type-keys.ts` 接入 `infra/tencent/release.sh`：发布前先审计并确认待迁移数量；在受控停写窗口先停旧 API，再使用独占备份执行 `--apply`；迁移、服务切换/复核任一失败时逆迁移键并恢复旧 API。rollback 同样禁止仅重启旧二进制而跳过键恢复。CI 增加类型键发布路径的定向脚本测试，`infra/tencent/tests/test_type_key_release.py` ↗ 覆盖迁移、回滚与失败路径。生产结果由本次成功回执和升级后只读数据核验交叉确认；没有在本地伪称已检查服务器内部日志。
+
+## 关键提交
+
+| 提交 | 作用 |
+| --- | --- |
+| `88a47d8a` | 合并自托管 Runner 分支到当前 `main`，保留当前测试修复与工作流迁移 |
+| `50defbac` | 三处数据测试对齐当前 typed 本体契约 |
+| `19eb3e21` | 修正 `recognition-new-type-adoption.test.mjs` 中的命令路径，质量门禁全绿 |
+| `c9abf6a4` | CI 与发布脚本接入类型键审计/迁移/回滚门禁 |
+| `9793a3d1` | 自托管 checkout 前丢弃工作流内旧 `.git`，避免 fetch 被 sparse clone 配置拖慢 |
+| `ff105db1` / `ff4204e7` / `e5d411be` / `75e97196` | 精确源码归档经 GitHub API 传给 Runner，分片并发下载并校验 SHA 与 bundle 摘要 |
+
+## 发布通道与耗时
+
+自托管 Runner 上 git 全量拉取和按范围请求归档的耗时不稳：早期 8 段方案在 30 分钟内仅完成部分分段并被取消，因此 `75e97196` 把范围下载提升到 64 段并发。`ff4204e7` 及后续提交只改变安全传输实现，不改变发布权限边界。
+
+- Runner：`metaontoos-tencent-1`；标签 `metaontoos-ci` 等；发布 job 在 `tencent` environment 中运行。
+- 发布 run：`50084563074`，`workflow_dispatch`，`requested SHA=75e97196…`。
+- 发布时间（UTC）：下载与校验后，控制器 `15:12:22Z` 开始、`15:16:29Z` 返回成功；公开版本检查随后通过。
+- 临时 Release 资产：`ops-source-75e97196`（仅私有仓库内、精确 SHA 源码归档），发布后与其它临时传输资产一并删除。临时 Release 不是生产回滚备份；服务器保留的原发布目录和受控回滚才是。
+
+## 证据
+
+证据目录 `verification/tencent-release-20261217/`（本地交付证据；不包含私钥或令牌）：
+
+- `release-75e97196-artifact/tencent-release-result.json`：从 Actions artifact 解压得到的控制器回执；`previous_revision=c1c616da…`、`active_revision=75e97196…`、`job_id=0a5019c65fde419b986a073561205e16`。
+- `pre-deploy-readonly-c1c616da.json`：升级前只读基线，4 项全过；22 个模型记录中 9 个活跃、9 个活跃类型可读。
+- `post-deploy-readonly-75e97196.json`：升级后同一只读脚本 4 项全过；公开 revision 精确匹配；22 个模型记录、9 个活跃类型可读，未出现活跃不变量或可读性回退。两次的集合大小相同不等于逐个实例已比对，脚本只验证既定不变量和只读样本。
+- `release-50084563074-logs/`：Actions 日志中的公开版本验证与控制器回执输出（GitHub 已将密钥脱敏，不入库）。
+
+## 仍保留的限制
+
+- `TENCENT_DEPLOY_ENABLED=false` 让普通 push 只跑 CI，不自动发布；应急手动发布需要显式 dispatch 到受保护 environment。是否开启自动发布是运营策略，不应把本次发布成功写成已开启持续部署。
+- 自托管 Runner 位于生产宿主特权容器内，属于私有仓库设施，不能开放给不可信 PR；具体隔离与资源边界见 `docs/operations/2026-12-17-self-hosted-ci-runner.md` ↗。
+- 本次转移采用大归档并发下载，耗时仍受 Runner 到 GitHub 的网络影响。后续若改用其它源码入站缓存，仍须受发布租约、过期清理与精确 SHA/摘要校验约束。
