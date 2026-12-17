@@ -55,7 +55,7 @@ jobs:
             --header "X-GitHub-Api-Version: 2022-11-28" \
             --output "$meta" \
             "$api/releases/tags/$BUNDLE_RELEASE_TAG"
-          asset_id="$(python3 - "$meta" "$RELEASE_SHA.tar.gz" <<'PY'
+          read -r asset_id total < <(python3 - "$meta" "$RELEASE_SHA.tar.gz" <<'PY'
           import json
           import sys
           metadata = json.load(open(sys.argv[1], encoding="utf-8"))
@@ -67,16 +67,36 @@ jobs:
                      and 0 < asset["size"] <= 256 * 1024 * 1024]
           if len(matches) != 1:
               raise SystemExit("expected exactly one uploaded source bundle asset")
-          print(matches[0]["id"])
+          print(matches[0]["id"], matches[0]["size"])
           PY
-          )"
-          curl --fail --location --silent --show-error \
-            --retry 3 --retry-all-errors --connect-timeout 20 --max-time 1800 \
-            --speed-limit 1000 --speed-time 120 \
-            --header "Authorization: Bearer $GH_TOKEN" \
-            --header "Accept: application/octet-stream" \
-            --output "$dst" \
-            "$api/releases/assets/$asset_id"
+          )
+          # One connection to this asset is throttled. Fetch bounded byte ranges concurrently;
+          # sizes below must still add up to the exact metadata size, and tar validates the archive.
+          rm -f "$RUNNER_TEMP"/source.part*
+          parts=8
+          chunk=$(( (total + parts - 1) / parts ))
+          pids=()
+          for i in $(seq 0 $((parts - 1))); do
+            start=$((i * chunk))
+            if (( start >= total )); then break; fi
+            end=$((start + chunk - 1))
+            if (( end >= total )); then end=$((total - 1)); fi
+            curl --fail --location --silent --show-error \
+              --retry 3 --retry-all-errors --connect-timeout 20 --max-time 1800 \
+              --speed-limit 1000 --speed-time 180 \
+              --range "$start-$end" \
+              --header "Authorization: Bearer $GH_TOKEN" \
+              --header "Accept: application/octet-stream" \
+              --output "$RUNNER_TEMP/source.part$i" \
+              "$api/releases/assets/$asset_id" &
+            pids+=("$!")
+          done
+          for pid in "${pids[@]}"; do wait "$pid"; done
+          : > "$dst"
+          for part in $(seq 0 $((${#pids[@]} - 1))); do
+            cat "$RUNNER_TEMP/source.part$part" >> "$dst"
+          done
+          test "$(stat -c %s "$dst")" = "$total"
           mkdir -p "$RUNNER_TEMP/release-src"
           tar -xzf "$dst" -C "$RUNNER_TEMP/release-src"
           stat -c 'normalized source bytes: %s' "$dst"
