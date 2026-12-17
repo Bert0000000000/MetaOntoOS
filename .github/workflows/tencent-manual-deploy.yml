@@ -10,6 +10,10 @@ on:
         description: Type DEPLOY to confirm a manual release of current main
         required: true
         type: string
+      bundle_release_tag:
+        description: Published release tag containing <commit-sha>.tar.gz built from this exact main commit
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -29,72 +33,50 @@ jobs:
           set -euo pipefail
           [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
           echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
-      # A full git fetch from this runner stalled for 57 minutes. The GitHub tarball API serves
-      # the same exact commit over HTTPS; normalize it to git archive's root and PAX revision.
-      - name: Fetch and normalize the exact committed source
+      # Full source transfers stall from this runner. Operators stage the 49 MiB git-archive
+      # bundle as a release asset; the controller binds its PAX commit revision and checksum.
+      - name: Fetch the pre-staged exact committed source
         shell: bash
         env:
           RELEASE_SHA: ${{ github.sha }}
+          BUNDLE_RELEASE_TAG: ${{ inputs.bundle_release_tag }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          src="$RUNNER_TEMP/github-source.tar.gz"
+          [[ "$BUNDLE_RELEASE_TAG" =~ ^[A-Za-z0-9._-]+$ ]]
+          api="https://api.github.com/repos/Bert0000000000/MetaOntoOS"
+          meta="$RUNNER_TEMP/release-bundle.json"
           dst="$RUNNER_TEMP/metaontoos-source.tar.gz"
-          rm -f "$src" "$dst"
+          rm -f "$meta" "$dst"
           curl --fail --location --silent --show-error \
-            --retry 3 --retry-all-errors --connect-timeout 20 --max-time 600 \
-            --speed-limit 10000 --speed-time 60 \
+            --retry 3 --retry-all-errors --connect-timeout 20 --max-time 120 \
             --header "Authorization: Bearer $GH_TOKEN" \
             --header "Accept: application/vnd.github+json" \
             --header "X-GitHub-Api-Version: 2022-11-28" \
-            --output "$src" \
-            "https://api.github.com/repos/Bert0000000000/MetaOntoOS/tarball/$RELEASE_SHA"
-          python3 - "$src" "$dst" "$RELEASE_SHA" <<'PY'
-          import copy
-          import gzip
+            --output "$meta" \
+            "$api/releases/tags/$BUNDLE_RELEASE_TAG"
+          asset_id="$(python3 - "$meta" "$RELEASE_SHA.tar.gz" <<'PY'
+          import json
           import sys
-          import tarfile
-          source, target, revision = sys.argv[1:4]
-          top = None
-          seen, count, expanded = set(), 0, 0
-          with tarfile.open(source, "r:gz") as incoming, open(target, "wb") as raw:
-              with gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0, compresslevel=1) as packed:
-                  with tarfile.open(fileobj=packed, mode="w", format=tarfile.PAX_FORMAT,
-                                    pax_headers={"comment": revision}) as outgoing:
-                      for member in incoming:
-                          name = member.name.rstrip("/")
-                          prefix, slash, rest = name.partition("/")
-                          if not prefix:
-                              raise SystemExit("unexpected GitHub archive entry: " + repr(member.name))
-                          if top is None:
-                              top = prefix
-                          elif prefix != top:
-                              raise SystemExit("multiple top-level archive directories")
-                          if member.isdir():
-                              continue
-                          if not slash or not rest:
-                              raise SystemExit("unexpected GitHub archive entry: " + repr(member.name))
-                          if not member.isreg() or "\\" in rest or any(part in ("", ".", "..") for part in rest.split("/")):
-                              raise SystemExit("unsupported GitHub archive entry: " + repr(member.name))
-                          if rest in seen:
-                              raise SystemExit("duplicate GitHub archive entry: " + repr(rest))
-                          count += 1
-                          expanded += member.size
-                          if count > 100000 or expanded > 2 * 1024**3:
-                              raise SystemExit("GitHub source archive exceeds controller limits")
-                          payload = incoming.extractfile(member)
-                          if payload is None:
-                              raise SystemExit("missing GitHub archive file data")
-                          item = copy.copy(member)
-                          item.name = rest
-                          item.pax_headers = {}
-                          with payload:
-                              seen.add(rest)
-                              outgoing.addfile(item, payload)
-          if not count:
-              raise SystemExit("empty GitHub source archive")
-          print("normalized source entries:", count, "root:", top, "sha:", revision)
+          metadata = json.load(open(sys.argv[1], encoding="utf-8"))
+          matches = [asset for asset in metadata.get("assets", [])
+                     if asset.get("name") == sys.argv[2]
+                     and asset.get("state") == "uploaded"
+                     and isinstance(asset.get("id"), int)
+                     and isinstance(asset.get("size"), int)
+                     and 0 < asset["size"] <= 256 * 1024 * 1024]
+          if len(matches) != 1:
+              raise SystemExit("expected exactly one uploaded source bundle asset")
+          print(matches[0]["id"])
           PY
+          )"
+          curl --fail --location --silent --show-error \
+            --retry 3 --retry-all-errors --connect-timeout 20 --max-time 1800 \
+            --speed-limit 1000 --speed-time 120 \
+            --header "Authorization: Bearer $GH_TOKEN" \
+            --header "Accept: application/octet-stream" \
+            --output "$dst" \
+            "$api/releases/assets/$asset_id"
           mkdir -p "$RUNNER_TEMP/release-src"
           tar -xzf "$dst" -C "$RUNNER_TEMP/release-src"
           stat -c 'normalized source bytes: %s' "$dst"
