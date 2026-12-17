@@ -56,6 +56,5 @@ test('a draft carrying a numeric discovery schema version is a valid saveModel e
  const payload={modelId:'ot-adopted',version:'1.1',objectTypes:[{id:'ot-adopted',properties:[]}],relationTypes:[],sections:{source:{schemaVersion:2,working:{objects:[{id:'ot-adopted',discovery:{version:1,label:'x'}}],relations:[],actions:[],flows:[],bindings:[],rules:[],identityRules:[],valueRules:[],measures:[]},semantics:{items:[]},releases:[]}}};
  const command=semanticCommand({operationId:'adopt-save',expectedRevision:0,kind:'saveModel',payload});
  assert.equal(command.kind,'saveModel');
- if(command.kind!=='saveModel')throw new Error('expected a saveModel command');
- assert.equal(command.payload.version,'1.1');
+ assert.equal('version' in command.payload ? command.payload.version : undefined,'1.1');
 });
