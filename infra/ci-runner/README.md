@@ -48,7 +48,7 @@ sudo docker exec metaontoos-ci-runner docker system df   # 内部镜像与缓存
 df -h /opt/metaontoos-ci-runner/data           # 数据卷配额使用
 ```
 
-Runner 容器内为 git 设置了 `http.version=HTTP/1.1`，**不设置低速超时**；但私有仓库的实际拉取走只读部署密钥的 SSH-over-443（见上）。实测直连 GitHub HTTPS 会无限卡在 `git-remote-https`，SSH 通道则可在数秒内完成 checkout。工作树和 git 对象缓存位于数据卷内，后续任务复用缓存；仍建议不要并发触发多个任务，因为只有一个 Runner 且外层资源上限固定。工作流保留完整 checkout：原型回归会直接读取 `docs/prototypes/verification/` 中固化的历史证据作为夹具（例如 `application/load-dom.json` 与 `workbench/round-34/report.json`），不要用 sparse-checkout 排除 `verification` 目录，否则会以 `ENOENT` 假失败。
+Runner 容器内为 git 设置了 `http.version=HTTP/1.1`，**不设置低速超时**；但私有仓库的实际拉取走只读部署密钥的 SSH-over-443（见上）。实测直连 GitHub HTTPS 会无限卡在 `git-remote-https`，SSH 通道则可在数秒内完成 checkout。工作树和 git 对象缓存位于数据卷内，后续任务复用缓存；仍建议不要并发触发多个任务，因为只有一个 Runner 且外层资源上限固定。checkout 使用窄化的 blobless sparse-checkout 以避免下载数百 MiB 的历史截图和记录；但原型回归会直接读取其中固化的夹具，所以工作流显式保留了 `docs/prototypes/verification/application/load-dom.json` 与 `docs/prototypes/verification/workbench/**`（例如 `workbench/round-34/report.json`）。调整 sparse 规则时必须保留这些文件，否则会出现 `ENOENT` 假失败。不要把规则放宽为 `!**/verification/` 后一揽子排除：实测完整 checkout 在当前跨境链路上仅约 20 KiB/s，不能作为日常方案。
 
 每次任务开始时 Runner 会清空 `_work/_actions`。为避免每个 job 都从 `codeload.github.com` 重新下载 Action（本机实测单个动作可卡住数分钟），镜像在持久卷 `/data/action-archive-cache` 中预置了仓库锁定的动作归档，入口脚本将其设置为 `ACTIONS_RUNNER_ACTION_ARCHIVE_CACHE`。目录布局为 `<owner>_<repo>/<完整提交SHA>.tar.gz`，当前包含 `actions_checkout`、`actions_setup-node`、`actions_upload-artifact` 三个；三个归档的全部文件均与 GitHub 官方 Git tree 的 blob SHA 逐一核对一致。工作流以后升级 Action 到新 SHA 时需把新归档放入该缓存（缓存未命中仍会自动回退下载，只是可能很慢），并保持工作流中的完整 SHA 与缓存文件名一致。该目录应对 Runner 作业只读，仅由管理员更新。
 
