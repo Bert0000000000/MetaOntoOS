@@ -63,6 +63,8 @@
 
 | DSH-CARRIER-CONFIG-SYNC | P1 官方宿主兼容 | 官方账号模式首次请求偶发 503 而非 401；自托管 Runner 稳定复现，导致 Source 门禁失败 | 默认账号配置加载误用异步 `readOntologyApiConfig`，`accountMode` 初始为 null 时命中预览分支并走官方未准入响应 | 已修复（本地，待提交）：默认改用同步读取 `readOntologyApiConfigSync`，与异步版本共享严格校验；官方 runtime 用例新增同步契约断言，48 项宿主检查通过 | `node --test integrations/dsh-workbench/test/account-webserver.test.mjs integrations/dsh-workbench/test/ontology-api-host.test.mjs` | Lead | 已修复待生产验证 | 2026-12-18 |
 
+| DSH-CARRIER-PREVIEW-BIZ | P1 官方宿主兼容 | 预览模式按官方准入修复后，官网登录配置与共享配置业务网关不可达（CI `Browser (website and official dsh)`：登录按钮不出、共享 API 401） | 预览分支将所有请求交给官方 `super.authorize`，连带拒绝了本应由各网关自校验的业务前缀 | 已修复（本地，待提交）：预览仅对声明的业务网关前缀允许进入自有门禁，其余原生 DSH 路由继续走官方准入；前缀按路径边界匹配，穿越不绕过，扩展 runtime 回归覆盖业务允许与原生拒绝 | `node --test integrations/dsh-workbench/test/account-webserver.test.mjs integrations/dsh-workbench/test/ontology-api-host.test.mjs` | Lead | 已修复待生产验证 | 2026-12-18 |
+
 ## 每轮验收必须复跑的回归集
 
 ```bash

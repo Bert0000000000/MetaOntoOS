@@ -570,6 +570,8 @@ test('preview webserver keeps the official native admission instead of bypassing
   host.registerFallback(ordinary);
   const admission = host.authorize({ headers: {}, url: '/', method: 'GET' }, 'required');
   assert.deepEqual(admission, { kind: 'deny', status: 503 }, 'the preview carrier must ask the official webserver to admit native peers');
+  assert.equal(host.authorize({ headers: {}, url: '/metaontoos-platform/shared-api/state', method: 'GET' }, 'required').kind, 'allow', 'preview must leave delegated business gateways to their own checks');
+  assert.deepEqual(host.authorize({ headers: {}, url: '/website/../api/settings/describe', method: 'GET' }, 'required'), { kind: 'deny', status: 503 }, 'delegated prefixes must not admit native routes through path traversal');
   const response = await fetch(`http://127.0.0.1:${host.port}/`);
   assert.equal(response.status, 503, 'preview mode must not self-admit native requests that the official webserver denied');
 });

@@ -26,6 +26,13 @@ const rejectionBody = status => JSON.stringify({ message: status === 403 ? 'åŽŸç
 const workbenchHistoryRoute = pathname => typeof pathname === 'string'
   && (pathname === '/workbench' || pathname.startsWith('/workbench/') && !pathname.slice(pathname.lastIndexOf('/') + 1).includes('.'));
 
+function delegatedBusinessRequest(request) {
+  try {
+    const pathname = new URL(request.url || '/', 'http://local').pathname;
+    return pathname === inferenceRoute || [...delegatedRoutes].some(prefix => pathname === prefix || pathname.startsWith(prefix + '/'));
+  } catch { return false; }
+}
+
 class NativeAccountGate {
   constructor(ctx, { loadConfig, recheckMs, origin }) {
     this.ctx = ctx;
@@ -212,7 +219,10 @@ export function createAccountWebServerClass(BaseWebServer, { loadConfig = () => 
       // application session enforced by NativeAccountGate. Preview/diagnostic
       // instances have no application session to verify, so they must retain the
       // official DSH token admission instead of inheriting that bypass.
-      if (!this.accountGate.accountMode) return super.authorize(request, auth);
+      // Preview keeps official admission for native DSH routes, while our business
+      // gateways keep their own transport/session checks and must remain reachable
+      // without a native operator token.
+      if (!this.accountGate.accountMode && !delegatedBusinessRequest(request)) return super.authorize(request, auth);
       if (!this.ownerPeer) {
         try { this.ownerPeer = contextRoot(this.ctx).get('connection')?.createPeer?.({ principal: { kind: 'owner' } }); } catch { /* fall through */ }
       }
