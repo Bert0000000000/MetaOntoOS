@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import textwrap
 import time
 import unittest
 from unittest.mock import patch
@@ -61,15 +62,59 @@ def archive_bytes(name="infra/tencent/release.sh", kind=None, revision=SHA, dupl
 
 
 class ReleaseCheckoutTests(unittest.TestCase):
-    def test_release_jobs_discard_sparse_ci_clone_before_full_checkout(self):
+    def test_automatic_release_discards_sparse_ci_clone_before_full_checkout(self):
         workflows = KIT.parent.parent / ".github" / "workflows"
-        for name in ("tencent-manual-deploy.yml", "tencent-deploy.yml"):
-            with self.subTest(workflow=name):
-                text = (workflows / name).read_text(encoding="utf-8")
-                reset = text.find('rm -rf "$GITHUB_WORKSPACE/.git"')
-                checkout = text.find("uses: actions/checkout@")
-                self.assertGreaterEqual(reset, 0, "release must discard the partial clone")
-                self.assertGreater(checkout, reset, "partial clone must be discarded before checkout")
+        text = (workflows / "tencent-deploy.yml").read_text(encoding="utf-8")
+        reset = text.find('rm -rf "$GITHUB_WORKSPACE/.git"')
+        checkout = text.find("uses: actions/checkout@")
+        self.assertGreaterEqual(reset, 0, "release must discard the partial clone")
+        self.assertGreater(checkout, reset, "partial clone must be discarded before checkout")
+
+    def test_emergency_release_normalizes_exact_api_archive_without_full_git_clone(self):
+        workflow = KIT.parent.parent / ".github" / "workflows" / "tencent-manual-deploy.yml"
+        text = workflow.read_text(encoding="utf-8")
+        self.assertIn("runs-on: [self-hosted, linux, x64, metaontoos-ci]", text)
+        self.assertNotIn("uses: actions/checkout@", text, "full Git checkout stalls on the runner")
+        for required in ("/tarball/$RELEASE_SHA", "GH_TOKEN: ${{ github.token }}",
+                         "--speed-limit 10000", 'pax_headers={"comment": revision}'):
+            self.assertIn(required, text)
+
+    def test_normalized_api_archive_matches_controller_contract(self):
+        workflow = KIT.parent.parent / ".github" / "workflows" / "tencent-manual-deploy.yml"
+        lines = workflow.read_text(encoding="utf-8").splitlines()
+        start = next(i for i, line in enumerate(lines) if 'python3 - "$src"' in line) + 1
+        end = next(i for i in range(start, len(lines)) if lines[i].strip() == "PY")
+        normalizer = textwrap.dedent("\n".join(lines[start:end]))
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source, target = root / "api.tar.gz", root / "normalized.tar.gz"
+            with tarfile.open(source, "w:gz", format=tarfile.PAX_FORMAT) as archive:
+                prefix = "Bert0000000000-MetaOntoOS-" + SHA[:7]
+                directory_entry = tarfile.TarInfo(prefix + "/")
+                directory_entry.type = tarfile.DIRTYPE
+                archive.addfile(directory_entry)
+                script = tarfile.TarInfo(prefix + "/infra/tencent/release.sh")
+                payload = b"#!/bin/bash\nexit 0\n"
+                script.mode, script.size = 0o755, len(payload)
+                archive.addfile(script, io.BytesIO(payload))
+                document = tarfile.TarInfo(prefix + "/README.md")
+                body = b"exact revision\n"
+                document.mode, document.size = 0o644, len(body)
+                archive.addfile(document, io.BytesIO(body))
+            completed = subprocess.run([sys.executable, "-c", normalizer, str(source), str(target), SHA],
+                                       text=True, capture_output=True)
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            with tarfile.open(target, "r:gz") as archive:
+                self.assertEqual(archive.pax_headers.get("comment"), SHA)
+                members = {member.name: member for member in archive.getmembers()}
+                self.assertEqual(set(members), {"infra/tencent/release.sh", "README.md"})
+                self.assertGreater(members["infra/tencent/release.sh"].mode & 0o111, 0)
+                self.assertEqual(archive.extractfile("README.md").read(), body)
+            bundle = target.read_bytes()
+            with tempfile.TemporaryDirectory() as staged:
+                result = load("ci_server").stage_source(
+                    io.BytesIO(bundle), Path(staged), SHA, hashlib.sha256(bundle).hexdigest())
+                self.assertEqual((result / "infra/tencent/release.sh").read_bytes(), payload)
 
 
 class GateTests(unittest.TestCase):

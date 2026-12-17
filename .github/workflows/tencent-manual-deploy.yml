@@ -18,34 +18,92 @@ permissions:
 jobs:
   deploy:
     if: github.ref == 'refs/heads/main' && inputs.confirm == 'DEPLOY'
-    # Emergency releases need the complete Git tree for the exact-source archive. The
-    # Tencent runner's GitHub fetch stalled for ~57 minutes on that full pack; keep this
-    # break-glass path on a clean GitHub-hosted runner until a bounded full-fetch path exists.
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, metaontoos-ci]
     timeout-minutes: 120
     environment: tencent
     steps:
-      # CI jobs reuse this runner workspace with a sparse, blob-filtered clone. The release
-      # needs the complete tree for git archive; discarding the partial object store forces a
-      # fresh batched fetch instead of thousands of lazy promisor fetches during checkout.
-      - name: Discard reusable sparse clone before release checkout
-        shell: bash
-        run: rm -rf "$GITHUB_WORKSPACE/.git"
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: main
-          persist-credentials: false
       - name: Record the deployed revision
         id: revision
-        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-      - name: Test deployment trust boundaries
-        run: python3 -m unittest discover -s infra/tencent/tests -p 'test_cicd.py' -v
-      - name: Bundle only the exact committed source
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+      # A full git fetch from this runner stalled for 57 minutes. The GitHub tarball API serves
+      # the same exact commit over HTTPS; normalize it to git archive's root and PAX revision.
+      - name: Fetch and normalize the exact committed source
+        shell: bash
         env:
-          RELEASE_SHA: ${{ steps.revision.outputs.sha }}
-        run: python3 infra/tencent/bundle.py --sha "$RELEASE_SHA" --output "$RUNNER_TEMP/metaontoos-source.tar.gz"
+          RELEASE_SHA: ${{ github.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/github-source.tar.gz"
+          dst="$RUNNER_TEMP/metaontoos-source.tar.gz"
+          rm -f "$src" "$dst"
+          curl --fail --location --silent --show-error \
+            --retry 3 --retry-all-errors --connect-timeout 20 --max-time 600 \
+            --speed-limit 10000 --speed-time 60 \
+            --header "Authorization: Bearer $GH_TOKEN" \
+            --header "Accept: application/vnd.github+json" \
+            --header "X-GitHub-Api-Version: 2022-11-28" \
+            --output "$src" \
+            "https://api.github.com/repos/Bert0000000000/MetaOntoOS/tarball/$RELEASE_SHA"
+          python3 - "$src" "$dst" "$RELEASE_SHA" <<'PY'
+          import copy
+          import gzip
+          import sys
+          import tarfile
+          source, target, revision = sys.argv[1:4]
+          top = None
+          seen, count, expanded = set(), 0, 0
+          with tarfile.open(source, "r:gz") as incoming, open(target, "wb") as raw:
+              with gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0, compresslevel=1) as packed:
+                  with tarfile.open(fileobj=packed, mode="w", format=tarfile.PAX_FORMAT,
+                                    pax_headers={"comment": revision}) as outgoing:
+                      for member in incoming:
+                          name = member.name.rstrip("/")
+                          prefix, slash, rest = name.partition("/")
+                          if not prefix:
+                              raise SystemExit("unexpected GitHub archive entry: " + repr(member.name))
+                          if top is None:
+                              top = prefix
+                          elif prefix != top:
+                              raise SystemExit("multiple top-level archive directories")
+                          if member.isdir():
+                              continue
+                          if not slash or not rest:
+                              raise SystemExit("unexpected GitHub archive entry: " + repr(member.name))
+                          if not member.isreg() or "\\" in rest or any(part in ("", ".", "..") for part in rest.split("/")):
+                              raise SystemExit("unsupported GitHub archive entry: " + repr(member.name))
+                          if rest in seen:
+                              raise SystemExit("duplicate GitHub archive entry: " + repr(rest))
+                          count += 1
+                          expanded += member.size
+                          if count > 100000 or expanded > 2 * 1024**3:
+                              raise SystemExit("GitHub source archive exceeds controller limits")
+                          payload = incoming.extractfile(member)
+                          if payload is None:
+                              raise SystemExit("missing GitHub archive file data")
+                          item = copy.copy(member)
+                          item.name = rest
+                          item.pax_headers = {}
+                          with payload:
+                              seen.add(rest)
+                              outgoing.addfile(item, payload)
+          if not count:
+              raise SystemExit("empty GitHub source archive")
+          print("normalized source entries:", count, "root:", top, "sha:", revision)
+          PY
+          mkdir -p "$RUNNER_TEMP/release-src"
+          tar -xzf "$dst" -C "$RUNNER_TEMP/release-src"
+          stat -c 'normalized source bytes: %s' "$dst"
+      - name: Test deployment trust boundaries
+        working-directory: ${{ runner.temp }}/release-src
+        run: python3 -m unittest discover -s infra/tencent/tests -p 'test_cicd.py' -v
       - name: Deploy through the restricted controller
         id: deploy
+        working-directory: ${{ runner.temp }}/release-src
         env:
           RELEASE_SHA: ${{ steps.revision.outputs.sha }}
           TENCENT_SSH_KEY: ${{ secrets.TENCENT_SSH_KEY }}
@@ -58,6 +116,7 @@ jobs:
             --receipt "$RUNNER_TEMP/tencent-release-result.json"
       - name: Verify public frontend and deployed full revision
         if: vars.TENCENT_PUBLIC_URL != ''
+        working-directory: ${{ runner.temp }}/release-src
         env:
           DEPLOYED_REVISION: ${{ steps.deploy.outputs.revision }}
           TENCENT_PUBLIC_URL: ${{ vars.TENCENT_PUBLIC_URL }}
