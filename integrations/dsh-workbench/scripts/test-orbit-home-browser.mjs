@@ -21,13 +21,16 @@ const browser=await chromium.launch({headless:true}),context=await browser.newCo
 // The client-only host has no recognition binding service. Keep this unrelated
 // session write inside the isolated fixture instead of calling a live backend.
 await context.route('**/metaontoos-platform/recognition-session',route=>route.fulfill({contentType:'application/json',body:'{"bound":true}'}));
-// The home suite varies model shapes for visualization; persistence is tested separately against PostgreSQL.
-await context.route('**/metaontoos-platform/ontology-api/model',async route=>{
-  const raw=await page.evaluate(()=>localStorage.getItem('metaontoos-ontology-workbench-v2'));
-  let value;try{value=raw===null?createOntologySeed():JSON.parse(raw);}catch{return route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({message:'本体模型暂时无法读取。'})});}
-  await route.fulfill({contentType:'application/json',body:JSON.stringify({schemaVersion:1,source:'database',revision:1,updatedAt:new Date().toISOString(),model:value})});
+// The home suite varies published model content for visualization through the
+// current active-overview HTTP contract. Persistence is covered by the kernel
+// integration tests; this browser fixture never touches the database.
+let fixture=structuredClone(createOntologySeed()),slowOverview=0;
+const overview=()=>({models:[{model:{modelId:'orbit-home-fixture',version:'1.0',digest:'0'.repeat(64)},revision:1,definition:{modelId:'orbit-home-fixture',version:'1.0',key:'orbit-home-fixture',objectTypes:fixture.working.objects,relationTypes:fixture.working.relations,sections:{}}}]});
+await context.route('**/metaontoos-platform/ontology-kernel-api/models/active-overview',async route=>{
+  if(slowOverview)await new Promise(resolve=>setTimeout(resolve,slowOverview));
+  if(!fixture)return route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({code:'OVERVIEW_UNAVAILABLE',message:'模型暂不可用'})});
+  await route.fulfill({contentType:'application/json',body:JSON.stringify(overview())});
 });
-await context.route('**/metaontoos-platform/ontology-api/drafts',route=>route.fulfill({contentType:'application/json',body:'[]'}));
 page.setDefaultTimeout(12000);
 page.on('pageerror',error=>report.errors.push(clean(error.message)));
 page.on('response',response=>{if(response.status()>=400)report.resourceErrors.push({path:new URL(response.url()).pathname,status:response.status()});});
@@ -35,7 +38,7 @@ const orbit=()=>page.frameLocator('[data-testid="platform-home-orbit"]');
 const frame=async()=>await(await page.locator('[data-testid="platform-home-orbit"]').elementHandle()).contentFrame();
 async function check(name,action){try{await action();report.checks.push({name,ok:true});console.log('PASS '+name);}catch(error){report.checks.push({name,ok:false,error:clean(error.message)});await page.screenshot({path:resolve(out,'failure.png'),fullPage:true}).catch(()=>{});throw error;}}
 async function home(){await page.getByTestId('metaontoos-home').click();await orbit().locator('#stat-objects').waitFor();}
-async function save(state){await(await frame()).evaluate(value=>localStorage.setItem('metaontoos-ontology-workbench-v2',JSON.stringify(value)),state);await page.evaluate(()=>document.dispatchEvent(new CustomEvent('metaontoos-ontology-frontend-changed')));}
+async function save(state){fixture=structuredClone(state);await page.evaluate(()=>{document.dispatchEvent(new CustomEvent('metaontoos-ontology-frontend-changed'));window.dispatchEvent(new Event('focus'));});}
 async function expandSearchResult(id){
   await orbit().locator(`[data-result="${id}"]`).click();
   assert.equal(await orbit().locator('#insight-drawer').getAttribute('aria-hidden'),'true','搜索结果只定位，不展开详情');
@@ -60,7 +63,7 @@ try {
     assert.equal(await orbit().locator('h1').count(),0);assert.equal(await orbit().locator('#view-toggle').count(),1);assert.equal(await orbit().locator('#motion-toggle').count(),1);
   });
   await page.waitForTimeout(850);await page.screenshot({path:resolve(out,'desktop-initial.png'),fullPage:true});
-  const fixture=createOntologySeed(),parent=fixture.working.objects.find(object=>object.key==='work_item').id;
+  const parent=fixture.working.objects.find(object=>object.key==='work_item').id;
   const property=(id,name,type)=>({id,key:id,name,type,required:true,origin:'platform',description:''});
   fixture.working.objects.push({id:'home-order',key:'home_order',name:'首页测试订单',parentId:parent,description:'本轮隔离核验',identifier:'id',semanticRefs:[],lifecycle:['active','inactive'],properties:[property('id','标识','string')]},
     {id:'home-sale',key:'home_sale',name:'首页测试销售订单',parentId:'home-order',description:'隔离核验末级',identifier:'id',semanticRefs:[],lifecycle:[],properties:[property('id','标识','string'),property('amount','订单金额','number')]},
@@ -87,7 +90,7 @@ try {
     assert.equal(await orbit().locator('#drawer-title').innerText(),'首页测试订单');assert.equal(await orbit().locator('#ontology-search').inputValue(),'首页测试订单');assert.equal(await orbit().locator('#orbit-app').getAttribute('data-mode'),'3d');
   });
   await check('模型脚本慢加载时刷新仍保留对象、搜索和视图',async()=>{
-    await page.route('**/metaontoos/assets/ontology-state.js',async route=>{await new Promise(resolve=>setTimeout(resolve,600));await route.continue();});
+    slowOverview=600;
     await page.reload({waitUntil:'networkidle'});
     await dismissNativeSetup(page);
     if(await page.getByTestId('metaontoos-home').count())await page.getByTestId('metaontoos-home').click();
@@ -96,15 +99,13 @@ try {
     assert.equal(await orbit().locator('#drawer-title').innerText(),'首页测试订单');
     assert.equal(await orbit().locator('#ontology-search').inputValue(),'首页测试订单');
     assert.equal(await orbit().locator('#orbit-app').getAttribute('data-mode'),'3d');
-    await page.unroute('**/metaontoos/assets/ontology-state.js');
+    slowOverview=0;
     await dismissNativeSetup(page);
   });
   await page.waitForTimeout(650);await page.screenshot({path:resolve(out,'desktop-model.png'),fullPage:true});
   await check('详情管理入口进入真实对象目录，正式工作台没有原型跳转',async()=>{
     await orbit().getByRole('link',{name:'进入本体中心 ↗',exact:true}).click();
-    await page.getByRole('button',{name:'既有建模'}).click();
-    await page.getByTestId('ontology-frontend').waitFor();
-    await page.getByRole('button',{name:'选择首页测试订单',exact:true}).waitFor();
+    await page.getByRole('heading',{name:'本体列表',exact:true}).waitFor();
     assert.equal(await page.locator('[data-metaontoos-main="ONTO"] iframe').count(),0);
     assert.equal(await page.getByRole('button',{name:/原型/}).count(),0);
     await home();assert.equal(await orbit().locator('#stat-objects').innerText(),'6');
@@ -132,8 +133,8 @@ try {
     assert.match(await orbit().locator('#graph-notice').innerText(),/尚无本体/);
   });
   await check('损坏保存显示暂无数据，恢复后正常读取',async()=>{
-    await(await frame()).evaluate(()=>localStorage.setItem('metaontoos-ontology-workbench-v2','{broken'));await page.evaluate(()=>document.dispatchEvent(new CustomEvent('metaontoos-ontology-frontend-changed')));await orbit().locator('#stat-objects').filter({hasText:'—'}).waitFor();
-    assert.equal(await orbit().locator('.ontology-node').count(),0);assert.match(await orbit().locator('#graph-notice').innerText(),/业务服务暂不可用/);
+    fixture=null;await page.evaluate(()=>document.dispatchEvent(new CustomEvent('metaontoos-ontology-frontend-changed')));await orbit().locator('#stat-objects').filter({hasText:'—'}).waitFor();
+    assert.equal(await orbit().locator('.ontology-node').count(),0);assert.match(await orbit().locator('#graph-notice').innerText(),/总览暂不可用/);
     await save(fixture);await orbit().locator('#stat-objects').filter({hasText:'6'}).waitFor();
   });
   await check('包含标记的名称按文本显示，不执行HTML',async()=>{
@@ -153,10 +154,9 @@ try {
     await page.keyboard.press('Escape');await page.getByTestId('metaontoos-center-DATA').click();await page.locator('[data-metaontoos-main="DATA"]').waitFor();await home();
     const latest=JSON.parse(await readFile(runtimeFile,'utf8'));assert.equal(latest.pid,runtime.pid);assert.equal(latest.prototypeDigest,runtime.prototypeDigest);
     assert.equal(sha(await readFile(resolve(root,platformDir,'plugin/client.js'))),report.clientSha256);assert.deepEqual(report.errors,[]);
-    // Both endpoints are intentionally unavailable in this isolated home-only
-    // suite: the model fixture replaces the database API, and the ontology
-    // kernel is not configured in CI. Any other failure still fails the check.
-    const expectedUnavailable=new Set(['/metaontoos-platform/ontology-api/model','/metaontoos-platform/ontology-kernel-api/models']);
+    // The deliberately simulated unavailable overview and the unconfigured
+    // kernel directory in CI are expected; any other failure still fails.
+    const expectedUnavailable=new Set(['/metaontoos-platform/ontology-kernel-api/models/active-overview','/metaontoos-platform/ontology-kernel-api/models']);
     assert.ok(report.resourceErrors.every(item=>item.status===503&&expectedUnavailable.has(item.path)),'非预期资源请求失败');
   });
 } catch(error) {console.error(clean(error.message));process.exitCode=1;}

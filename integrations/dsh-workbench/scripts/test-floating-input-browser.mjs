@@ -89,9 +89,6 @@ async function singleComposer() {
 }
 async function center(id) {
   await page.getByTestId(`metaontoos-center-${id}`).click();
-  // The ontology center opens on its model tab; the module main marker belongs
-  // to the existing-modeling workspace, which is the center's content page.
-  if (id === 'ONTO') await page.getByRole('button', { name: '既有建模', exact: true }).click();
   await page.locator(`[data-metaontoos-main="${id}"]`).waitFor();
   await singleComposer();
   await page.locator('[data-metaontoos-main] [data-metaontoos-scroll]').waitFor();

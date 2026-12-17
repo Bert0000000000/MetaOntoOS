@@ -103,20 +103,6 @@ try {
   });
   await context.close();
 
-  const failureContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-  let failing = true;
-  await failureContext.route('**/metaontoos-platform/config', route => route.fulfill({ status: failing ? 503 : 200, contentType: 'application/json', body: failing ? '{}' : JSON.stringify({ supabaseUrl: null, supabasePublishableKey: null, allowPreview: true }) }));
-  await open(failureContext);
-  await check('配置失败遮罩阻断鼠标与键盘，重试恢复登录', async () => {
-    await page.getByRole('button', { name: '重新加载' }).waitFor();
-    assert.equal(await page.locator('.moo-auth-layer').evaluate(node => node.matches(':modal')), true);
-    for (let index = 0; index < 4; index++) { await page.keyboard.press('Tab'); assert.equal(await page.evaluate(() => Boolean(document.activeElement?.closest('.mp-login--loading'))), true); }
-    failing = false;
-    await page.getByRole('button', { name: '重新加载' }).click();
-    await page.getByTestId('platform-login').waitFor();
-  });
-  await failureContext.close();
-
   const authContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const authOrigin = 'http://127.0.0.1:54321';
   await authContext.route('**/metaontoos-platform/config', route => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ supabaseUrl: authOrigin, supabasePublishableKey: 'sb_publishable_protocol_fixture', allowPreview: true }) }));

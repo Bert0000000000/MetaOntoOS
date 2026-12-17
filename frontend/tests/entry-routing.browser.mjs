@@ -156,8 +156,8 @@ try{
     assert.ok(previewReady,'Owned preview runtime did not start');
     const previewContext=await browser.newContext({viewport:{width:1440,height:1000},locale:'zh-CN',reducedMotion:'reduce'});
     page=await previewContext.newPage();page.setDefaultTimeout(15000);page.on('pageerror',error=>report.pageErrors.push(error.message));
-    await goto(page,origin+'/workbench');await page.getByText('前端体验模式',{exact:false}).waitFor();assert.equal(new URL(page.url()).pathname,'/login');
-    await page.getByRole('button',{name:'登录并进入工作台',exact:true}).click();await openHome();
+    await goto(page,origin+'/workbench');await page.getByRole('heading',{name:'登录工作台',exact:true}).waitFor();assert.equal(new URL(page.url()).pathname,'/login');
+    await page.getByTestId('platform-preview').click();await openHome();
     assert.equal(new URL(page.url()).pathname,'/workbench');assert.equal(new URL(page.url()).search,'');assert.equal(new URL(page.url()).hash,'');
     await page.locator('.moo-home__account-trigger').click();await page.getByRole('button',{name:'退出预览',exact:true}).click();await page.waitForURL('**/login');
     await previewContext.close();
