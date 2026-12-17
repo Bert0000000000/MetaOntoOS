@@ -149,7 +149,21 @@ test('formal platform state: projected defaults, atomic internal CAS, persistenc
      await command('role-save',{id:'state-reader',name:'state-reader',grants:[{resourceId:'ontology',actions:['read'],effect:'allow',recordScope:'all',hiddenFields:[]},{resourceId:'data',actions:['read'],recordScope,hiddenFields,effect}]});
      await command('role-publish',{id:'state-reader'});await command('member-save',{id:'state-reader',name:'state-reader',kind:'human',email:'state@example.test',roleIds:['state-reader'],delegateId:''});
      const actor=guarded.forActor({principalId:'state-reader',createdAt:new Date().toISOString()});
-     if(recordScope==='all'&&!hiddenFields.length&&effect==='allow')assert.equal((await actor.queryObject(query)).rows[0].values.review,'待复核');
+     if(recordScope==='all'&&effect==='allow'){
+      const result=await actor.queryObject(query);
+      assert.equal(result.rows[0].values.amount,120000);
+      assert.equal(result.sums.amount,'550001');
+      if(!hiddenFields.length)assert.equal(result.rows[0].values.review,'待复核');
+      else{
+       // A released reader may still query the data plane, but the hidden property must not leak
+       // through projected values, raw values, field metadata or the authorization mask signal.
+       assert.deepEqual(hiddenFields,['review']);
+       assert.equal(result.rows[0].values.review,undefined);
+       assert.equal(result.rows[0].rawValues.review,undefined);
+       assert.ok(!result.fields.some((field:any)=>field.id==='review'));
+       assert.deepEqual((result as any).hiddenFields,['review']);
+      }
+     }
      else await assert.rejects(actor.queryObject(query),(e:any)=>e.status===403);
     }
    }finally{await guarded.close();await shared.close();}

@@ -17,6 +17,9 @@ import type {SharedState} from '../../frontend/packages/workbench/src/contracts/
 import {providerFixture} from './identity-provider-fixture.ts';
 import {openBoundObjectReader} from '../src/ontology/bound-data.ts';
 import {queryBoundObject} from '../src/ontology/object-query.ts';
+import {Neo4jKernelStore} from '../src/ontology-kernel/neo4j/store.ts';
+import {Neo4jClient} from '../src/ontology-kernel/neo4j/client.ts';
+import {canonicalDigest} from '../src/ontology-kernel/validation.ts';
 
 test('controlled query scans canonical facts once and returns exact complete aggregates through API',async t=>{
  assert.equal(process.env.METAONTOOS_ACCEPTANCE_MUTATIONS,'true');
@@ -140,40 +143,73 @@ test('controlled query scans canonical facts once and returns exact complete agg
   });
   await t.test('actual HTTP account read-only role, data revocation and logout are authoritative',async()=>{
    const provider=await providerFixture(),bootstrapToken=randomUUID(),password='Query-Fixture-Password-729!';
-   const accountConfig={...config,webOrigin:'http://127.0.0.1:3103',auth:{url:provider.url,anonKey:'fixture-anon-key',serviceRoleKey:'fixture-service-key',bootstrapEmail:'admin@example.test',bootstrapTokenHash:createHash('sha256').update(bootstrapToken).digest('hex')}};
-   const accountApp=await createApp(accountConfig),server=accountApp.getHttpAdapter().getInstance();
-   let broker:any,brokerServer:ReturnType<typeof createServer>|undefined;
-   const call=(url:string,payload:unknown,cookie?:string)=>server.inject({method:'POST',url,payload,headers:{authorization:`Bearer ${config.apiToken}`,origin:accountConfig.webOrigin,...(cookie?{cookie}:{})}} as any);
+   const kernelFile=process.env.METAONTOOS_ACCEPTANCE_KERNEL_CONFIG;
+   const kernel=kernelFile?(JSON.parse(await readFile(kernelFile,'utf8')) as {ontologyKernel?:typeof config.ontologyKernel}).ontologyKernel:undefined;
+   const accountConfig={...config,...(kernel?{ontologyKernel:kernel}:{}),webOrigin:'http://127.0.0.1:3103',auth:{url:provider.url,anonKey:'fixture-anon-key',serviceRoleKey:'fixture-service-key',bootstrapEmail:'admin@example.test',bootstrapTokenHash:createHash('sha256').update(bootstrapToken).digest('hex')}};
+   const shared=new SharedRepository(config);
+   let accountApp:Awaited<ReturnType<typeof createApp>>|undefined,broker:any,brokerServer:ReturnType<typeof createServer>|undefined,cleanupGraph:(()=>Promise<void>)|undefined;
    try{
+    let state=(await shared.load()).state;
+    state=(await shared.command({revision:state.revision,action:'role-save',payload:{id:'reader',name:'reader',grants:[
+     {resourceId:'ontology',actions:['read'],effect:'allow',recordScope:'all',hiddenFields:[]},
+     {resourceId:'data',actions:['read'],effect:'allow',recordScope:'all',hiddenFields:[]},
+    ]}})).state;
+    state=(await shared.command({revision:state.revision,action:'role-publish',payload:{id:'reader'}})).state;
+    await shared.command({revision:state.revision,action:'member-save',payload:{id:'reader',name:'reader',kind:'human',email:'query@example.test',roleIds:['reader'],delegateId:''}});
+    accountApp=await createApp(accountConfig);const server=accountApp.getHttpAdapter().getInstance();
+    const call=(url:string,payload:unknown,cookie?:string)=>server.inject({method:'POST',url,payload,headers:{authorization:`Bearer ${config.apiToken}`,origin:accountConfig.webOrigin,...(cookie?{cookie}:{})}} as any);
     const initialized=await call('/api/auth/initialize',{email:'admin@example.test',password,bootstrapToken});assert.equal(initialized.statusCode,200,initialized.body);const adminCookie=String(initialized.headers['set-cookie']).split(';')[0];
     const created=await call('/api/auth/accounts',{principalId:'reader',email:'query@example.test',password},adminCookie);assert.equal(created.statusCode,200,created.body);
     const logged=await call('/api/auth/login',{email:'query@example.test',password});assert.equal(logged.statusCode,200,logged.body);const cookie=String(logged.headers['set-cookie']).split(';')[0];
     const success=await call('/api/ontology/objects/query',{request:{...base,filters}},cookie);assert.equal(success.statusCode,200,success.body);assert.equal(success.json().sums.p_amount,'220001');
-    await accountApp.listen(0,'127.0.0.1');
-    const [{registerMetaOntoOSCharts},{createBindings},{createRuntimeBroker},{requestAccountApi,sessionProjection}]=await Promise.all([
-     import(new URL('../../integrations/dsh-workbench/src/metaontoos-chart-host.mjs',import.meta.url).href),
-     import(new URL('../../integrations/dsh-workbench/src/recognition-native.mjs',import.meta.url).href),
-     import(new URL('../../integrations/dsh-workbench/src/personal-runtime-broker.mjs',import.meta.url).href),
-     import(new URL('../../integrations/dsh-workbench/src/account-auth-host.mjs',import.meta.url).href),
-    ]);
-    const tools=new Map<string,any>(),session={},agent={id:'query-agent',session},ctx={agents:{get:()=>agent},sessions:{get:()=>session},effect:(run:()=>unknown)=>run(),tools:{register:(tool:any)=>tools.set(tool.name,tool)}};
-    broker=createRuntimeBroker({config:{origin:await accountApp.getUrl(),token:config.apiToken},origin:accountConfig.webOrigin,workspaceId:config.workspaceId});
-    const grant=await broker.resolve(cookie);brokerServer=createServer(broker.handler);await new Promise<void>(resolve=>brokerServer!.listen(0,'127.0.0.1',resolve));
-    const nativeConfig={origin:'http://127.0.0.1:'+(brokerServer.address() as any).port,token:grant.owner.capability,authMode:'account'};
-    // Personal runtimes verify the broker's live account session, unlike the central admin host.
-    const bindings=createBindings(ctx,nativeConfig,{verify:async(value:string)=>{const response=await requestAccountApi(nativeConfig,'/session',{cookie:value});if(response.status!==200)throw Object.assign(Error('binding denied'),{status:response.status});return sessionProjection(response.payload);}}),exec={agent,signal:new AbortController().signal};
-    registerMetaOntoOSCharts(ctx,{config:nativeConfig,origin:accountConfig.webOrigin,bindings});await bindings.bind(agent.id,cookie);
-    const toolResult=await tools.get('metaontoos_object_query').execute({...base,filters,pageSize:1},exec);
-    assert.equal(toolResult.sums.p_amount,'220001');assert.equal(toolResult.rows.length,1);assert.equal(toolResult.matchingCount,2);assert.equal(toolResult.evidence.sources[0].dataSetId,id);
+    const tools=new Map<string,any>();let exec:any;
+    if(!kernel){
+     t.diagnostic('typed object-query host requires an ontologyKernel configuration; the HTTP authorization checks below still run');
+    }else{
+     const typeId='ot-query-'+randomUUID().replaceAll('-','').slice(0,12),version='1';
+     const definition={modelId:typeId,version,objectTypes:[{id:typeId,name:'订单',key:'orders',properties:[
+      {id:'p_amount',kind:'number' as const,required:true,name:'金额',key:'amount'},
+      {id:'p_region',kind:'string' as const,required:true,name:'区域',key:'region'},
+     ]}],relationTypes:[]};
+     const digest=canonicalDigest(definition),model={modelId:typeId,version,digest},store=new Neo4jKernelStore(kernel),graph=new Neo4jClient(kernel);
+     cleanupGraph=async()=>{await graph.transaction(tx=>tx.query('MATCH (n) WHERE n.namespace=$namespace AND n.workspaceId=$workspaceId DETACH DELETE n',{namespace:kernel.namespace,workspaceId:config.workspaceId}));};
+     await store.transaction(config.workspaceId,true,async tx=>{
+      await tx.saveModel({definition,revision:1,status:'published',digest});await tx.setActiveModel(model);
+      for(const [index,[amount,region]] of [[220001,'华东'],[100,'华东'],[50,'华东'],[700,'华南'],[30,'华东']].entries()){
+       await tx.appendObject({objectId:'order-'+(index+1),revision:1,typeId,model,values:{p_amount:amount,p_region:region}});
+      }
+     });
+     await accountApp.listen(0,'127.0.0.1');
+     const [{registerMetaOntoOSCharts},{createBindings},{createRuntimeBroker},{requestAccountApi,sessionProjection}]=await Promise.all([
+      import(new URL('../../integrations/dsh-workbench/src/metaontoos-chart-host.mjs',import.meta.url).href),
+      import(new URL('../../integrations/dsh-workbench/src/recognition-native.mjs',import.meta.url).href),
+      import(new URL('../../integrations/dsh-workbench/src/personal-runtime-broker.mjs',import.meta.url).href),
+      import(new URL('../../integrations/dsh-workbench/src/account-auth-host.mjs',import.meta.url).href),
+     ]);
+     const session={},agent={id:'query-agent',session},ctx={agents:{get:()=>agent},sessions:{get:()=>session},effect:(run:()=>unknown)=>run(),tools:{register:(tool:any)=>tools.set(tool.name,tool)}};
+     broker=createRuntimeBroker({config:{origin:await accountApp.getUrl(),token:config.apiToken},origin:accountConfig.webOrigin,workspaceId:config.workspaceId});
+     const grant=await broker.resolve(cookie);brokerServer=createServer(broker.handler);await new Promise<void>(resolve=>brokerServer!.listen(0,'127.0.0.1',resolve));
+     const nativeConfig={origin:'http://127.0.0.1:'+(brokerServer.address() as any).port,token:grant.owner.capability,authMode:'account',applicationTransport:'personal-broker'};
+     // The broker owns the live login grant; it forwards only typed tool reads to the account app.
+     const bindings=createBindings(ctx,nativeConfig,{verify:async(value:string)=>{const response=await requestAccountApi(nativeConfig,'/session',{cookie:value});if(response.status!==200)throw Object.assign(Error('binding denied'),{status:response.status});return sessionProjection(response.payload);}}),execution={agent,signal:new AbortController().signal};
+     registerMetaOntoOSCharts(ctx,{config:nativeConfig,origin:accountConfig.webOrigin,bindings});await bindings.bind(agent.id,cookie);exec=execution;
+     const toolResult=await tools.get('metaontoos_object_query').execute({objectId:typeId,mode:'published',pageSize:1,filters:[{propertyId:'p_region',op:'eq',value:'华东'}],aggregates:[{propertyId:'p_amount',op:'sum'}]},exec);
+     assert.equal(toolResult.totalRows,5);assert.equal(toolResult.matchingCount,4);assert.equal(toolResult.sums.p_amount,'220181');assert.equal(toolResult.aggregates['sum:p_amount'],'220181');assert.equal(toolResult.rows.length,1);assert.equal(toolResult.rows[0].recordId,'order-1');
+     assert.equal(toolResult.complete,true);assert.deepEqual(toolResult.evidence,{complete:true,totalRows:5,scannedRows:5,sources:[]});
+    }
     assert.equal((await call('/api/ontology/drafts',{},cookie)).statusCode,403);
-    const shared=new SharedRepository(config);
-    try{let state=(await shared.load()).state;state=(await shared.command({revision:state.revision,action:'role-save',payload:{id:'reader',name:'reader',grants:[{resourceId:'ontology',actions:['read'],effect:'allow',recordScope:'all',hiddenFields:[]}]}})).state;await shared.command({revision:state.revision,action:'role-publish',payload:{id:'reader'}});}finally{await shared.close();}
+    state=(await shared.load()).state;
+    state=(await shared.command({revision:state.revision,action:'role-save',payload:{id:'reader',name:'reader',grants:[{resourceId:'ontology',actions:['read'],effect:'allow',recordScope:'all',hiddenFields:[]}]}})).state;
+    await shared.command({revision:state.revision,action:'role-publish',payload:{id:'reader'}});
     assert.equal((await call('/api/ontology/objects/query',{request:base},cookie)).statusCode,403);
-    await assert.rejects(tools.get('metaontoos_object_query').execute({...base,filters},exec),(error:any)=>error.status===403);
+    if(kernel)await assert.rejects(tools.get('metaontoos_object_query').execute({objectId:base.objectId,mode:'published'},exec),(error:any)=>error.status===403);
     assert.equal((await call('/api/auth/logout',{},cookie)).statusCode,200);
     assert.equal((await call('/api/ontology/objects/query',{request:base},cookie)).statusCode,401);
-    await assert.rejects(tools.get('metaontoos_object_query').execute(base,exec),(error:any)=>error.status===401);
-   }finally{await broker?.close();if(brokerServer){brokerServer.closeAllConnections();await new Promise<void>(resolve=>brokerServer!.close(()=>resolve()));}await accountApp.close();await provider.close();}
+    if(kernel)await assert.rejects(tools.get('metaontoos_object_query').execute({objectId:base.objectId,mode:'published'},exec),(error:any)=>error.status===401);
+   }finally{
+    await broker?.close();if(brokerServer){brokerServer.closeAllConnections();await new Promise<void>(resolve=>brokerServer!.close(()=>resolve()));}
+    await accountApp?.close();await shared.close();await cleanupGraph?.();await provider.close();
+   }
   });
  }finally{
   await app?.close();await repo.close();

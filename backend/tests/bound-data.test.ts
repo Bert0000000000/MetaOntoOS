@@ -21,17 +21,19 @@ async function summarizePreview(snapshot:unknown,semanticTotal:number,workspaceI
   const {registerMetaOntoOSCharts}=await import(new URL('../../integrations/dsh-workbench/src/metaontoos-chart-host.mjs',import.meta.url).href);
   // The tool reads the kernel's active published model and the data-center semantic object contract;
   // the fake server serves those exact shapes and counts any legacy draft-preview call as a failure.
-  const live=snapshot as {model:unknown;revision:number;updatedAt?:string};
-  const definition={modelId:workspaceId,version:'1',objectTypes:[],relationTypes:[],sections:{source:live.model,snapshot:{revision:live.revision,updatedAt:live.updatedAt??'2026-01-01T00:00:00Z'}}};
+  const live=snapshot as {model:any;revision:number;updatedAt?:string};
+  // ADR 0024: the chart host reads one published type model, never the legacy workspace model.
+  // The instance summary then comes from the type-aware semantic object API.
+  const typeId='orders';
+  const objectType=live.model.working.objects.find((item:any)=>item.id===typeId);
+  const definition={modelId:typeId,version:'1',objectTypes:[{id:typeId,name:objectType.name,key:objectType.key,properties:objectType.properties.map((property:any)=>({id:property.id,name:property.name,kind:property.type}))}],relationTypes:[],sections:{source:live.model,snapshot:{revision:live.revision,updatedAt:live.updatedAt??'2026-01-01T00:00:00Z'}}};
   const digest=createHash('sha256').update(JSON.stringify(definition)).digest('hex');
   const record={definition,revision:live.revision,status:'published',digest};
-  const directory={engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',items:[{modelId:workspaceId,version:'1',digest,revision:live.revision,status:'published',active:true}],pagination:{page:1,pageSize:50,total:1,totalPages:1}};
-  const model={modelId:workspaceId,version:'1',digest};
+  const model={modelId:typeId,version:'1',digest};
   const semantic={items:semanticTotal>0?[{objectId:'instance-1',typeId:'orders',model,revision:1,values:{id:'001'}}]:[],model,dataRevision:'1',authorizationRevision:'auth',pagination:{page:1,pageSize:1,total:semanticTotal,totalPages:Math.max(1,Math.ceil(semanticTotal/1))}};
   let legacyPreviewCalls=0;
   const server=createServer((req,res)=>{res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(
-    req.url?.startsWith('/api/ontology/kernel/models?')?directory
-    :req.url?.startsWith('/api/ontology/kernel/models/')?record
+    req.url?.startsWith('/api/ontology/kernel/models/')?record
     :req.url?.startsWith('/api/data/semantic/objects')?semantic
     :(legacyPreviewCalls++,'{}')));});
   await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));
