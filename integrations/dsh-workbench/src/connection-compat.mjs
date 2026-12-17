@@ -5,11 +5,13 @@
  * plugins rely on:
  * - `connection.requestRejection(request)`: admission moved into the web
  *   server, which now checks every registered route before calling its
- *   handler. There is no context-independent replacement: `connection.admit`
- *   resolves `connection.authentication` through the caller's context and
- *   throws when that context does not inject the service. The shim therefore
- *   reports "admitted" for handlers, which only run after the official
- *   admission.
+ *   handler. `connection.admit` cannot be called from another plugin context
+ *   because it resolves `connection.authentication` through the service's
+ *   injected context. Preview business gateways bypass the web server's
+ *   native route admission and must still ask the official
+ *   `webserver/authorize` listeners before forwarding a request. Do not call
+ *   `webServer.authorize`: the account-aware web server deliberately answers
+ *   that seam itself for delegated business prefixes.
  * - `connection.authenticatedUrl(baseUrl)`: a browser entry URL is now
  *   contributed by listeners of the `webserver/entry-url` event (the official
  *   `dsh-host-authentication-token` plugin adds its `?token=` there).
@@ -32,19 +34,29 @@ export function installConnectionCompatibility(ctx){
   const connection=service(ctx,'connection');
   if(!connection)return;
   if(typeof connection.requestRejection!=='function'){
-    Object.defineProperty(connection,'requestRejection',{configurable:true,value(){
-      if(typeof connection.admit!=='function')return 503;
-      // dsh 0.2.3 admits every registered route (its `auth` defaults to
-      // "required") in the web server's own context before it invokes the
-      // handler, so a handler that receives a request has already been
-      // admitted. Calling `connection.admit()` here cannot repeat that check:
-      // it resolves `connection.authentication` through the calling plugin's
-      // context, which does not inject the service, and Cordis throws
-      // `cannot get property "connection.authentication" without inject`.
-      // The web server catches that exception and answers an empty 400, which
-      // upstream callers report as a transport failure. Treat the request as
-      // admitted instead; unauthenticated traffic never reaches a handler.
-      return undefined;
+    Object.defineProperty(connection,'requestRejection',{configurable:true,value(request){
+      try{
+        const webServer=service(ctx,'webServer');
+        // Account-mode delegated gateways check their own application session
+        // and transport. Preview has no application session, so its gateway
+        // must retain the official DSH request admission.
+        if(webServer?.accountGuarded && webServer.accountGate?.accountMode)return undefined;
+        if(typeof ctx.bail!=='function')return 503;
+        const facts=request?.url instanceof URL?request:{
+          ...request,
+          headers:request?.headers??{},
+          method:request?.method??'GET',
+          transport:'http',
+          url:new URL(request?.url??'/', 'http://localhost')
+        };
+        // Dispatch the official event directly. AccountWebServer.authorize
+        // overrides the public seam for delegated business prefixes and would
+        // hand back its synthetic owner peer without authenticating preview.
+        const admission=ctx.bail(webServer,'webserver/authorize',facts,'required');
+        if(admission?.kind==='allow'&&admission.peer!==undefined)return undefined;
+        if(admission?.kind==='deny')return [401,403,503].includes(admission.status)?admission.status:503;
+        return 503;
+      }catch{return 503;}
     }});
   }
   if(typeof connection.authenticatedUrl!=='function'){
