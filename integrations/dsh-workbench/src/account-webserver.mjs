@@ -14,6 +14,7 @@ const packageRoot = fileURLToPath(new URL('../', import.meta.url));
 // those permissions or register their HTTP sockets as revocable native streams.
 const delegatedRoutes = new Set(['/website', '/plugins', '/metaontoos-platform/auth', '/metaontoos-platform/ontology-api', '/metaontoos-platform/shared-api', '/metaontoos-platform/personal-ai-api', '/metaontoos-platform/ai-api', '/metaontoos-platform/semantic-data-api', '/metaontoos-platform/knowledge-api', '/metaontoos-platform/ontology-kernel-api', '/metaontoos-platform/data-api', '/metaontoos-platform/application-api']);
 const inferenceRoute='/metaontoos-platform/recognition-inference';
+const publicBusinessRoutes = new Set(['/metaontoos-platform/config', '/metaontoos-platform/preview-entry']);
 const sessionMutations = new Set(['/metaontoos-platform/auth/logout', '/metaontoos-platform/auth/login', '/metaontoos-platform/auth/initialize']);
 const permissionMutations = new Set(['/metaontoos-platform/shared-api/commands', '/metaontoos-platform/auth/accounts']);
 const responseHeaders = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' };
@@ -29,7 +30,7 @@ const workbenchHistoryRoute = pathname => typeof pathname === 'string'
 function delegatedBusinessRequest(request) {
   try {
     const pathname = new URL(request.url || '/', 'http://local').pathname;
-    return pathname === inferenceRoute || [...delegatedRoutes].some(prefix => pathname === prefix || pathname.startsWith(prefix + '/'));
+    return pathname === inferenceRoute || publicBusinessRoutes.has(pathname) || [...delegatedRoutes].some(prefix => pathname === prefix || pathname.startsWith(prefix + '/'));
   } catch { return false; }
 }
 
@@ -239,7 +240,7 @@ export function createAccountWebServerClass(BaseWebServer, { loadConfig = () => 
       } });
       this.accountGate = gate;
     }
-    register(route) { return super.register({ ...route, handler: this.accountGate.http(route.handler, delegatedRoutes.has(route.path)||route.kind==='exact'&&['/','/login','/login/','/metaontoos-platform/config',inferenceRoute].includes(route.path)) }); }
+    register(route) { return super.register({ ...route, handler: this.accountGate.http(route.handler, delegatedRoutes.has(route.path)||route.kind==='exact'&&(['/','/login','/login/',inferenceRoute].includes(route.path)||publicBusinessRoutes.has(route.path))) }); }
     registerUpgrade(route) { return super.registerUpgrade({ ...route, handler: this.accountGate.upgrade(route.handler) }); }
     registerFallback(fallback) {
       // The official frontend-static plugin registers a resource object, not a

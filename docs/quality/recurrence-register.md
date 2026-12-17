@@ -65,6 +65,8 @@
 
 | DSH-CARRIER-PREVIEW-BIZ | P1 官方宿主兼容 | 预览模式按官方准入修复后，官网登录配置与共享配置业务网关不可达（CI `Browser (website and official dsh)`：登录按钮不出、共享 API 401） | 预览分支将所有请求交给官方 `super.authorize`，连带拒绝了本应由各网关自校验的业务前缀 | 已修复（本地，待提交）：预览仅对声明的业务网关前缀允许进入自有门禁，其余原生 DSH 路由继续走官方准入；前缀按路径边界匹配，穿越不绕过，扩展 runtime 回归覆盖业务允许与原生拒绝 | `node --test integrations/dsh-workbench/test/account-webserver.test.mjs integrations/dsh-workbench/test/ontology-api-host.test.mjs` | Lead | 已修复待生产验证 | 2026-12-18 |
 
+| DSH-CARRIER-PUBLIC-BOOTSTRAP | P1 官方宿主兼容 | 登录、共享服务与重启读回全部通过后，官网首个匿名请求 `/metaontoos-platform/config` 仍返回 401，官网浏览器门禁未通过 | 放行集合只包含业务前缀和推理路由，漏掉同主机精确注册的公开引导配置与预览入口；它们应到达各自的无秘密配置/同源校验处理器 | 已修复（本地，待提交）：公开业务精确路由纳入预览授权放行，仍拒绝其他原生精确路由及路径穿越；runtime 回归增加配置与预览入口断言，48 项宿主检查通过 | `node --test integrations/dsh-workbench/test/account-webserver.test.mjs integrations/dsh-workbench/test/ontology-api-host.test.mjs` | Lead | 已修复待生产验证 | 2026-12-18 |
+
 ## 每轮验收必须复跑的回归集
 
 ```bash
