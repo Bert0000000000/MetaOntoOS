@@ -15,11 +15,8 @@ concurrency:
 jobs:
   smoke:
     runs-on: [self-hosted, linux, x64, metaontoos-ci]
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       - name: Verify isolated Docker and port 56422
         shell: bash
         run: |
@@ -30,8 +27,8 @@ jobs:
           docker version --format 'client={{.Client.Version}} server={{.Server.Version}}'
           docker compose version
           echo "docker_id=$(docker info --format '{{.ID}}')"
-          if docker ps -a --format '{{.Names}}' | grep -Eq '^(metaontoos-gateway|metaontoos-postgres|metaontoos-neo4j|metaontoos-gotrue|metaontoos-minio|metaontoos-ai-gateway)$'; then
-            echo 'ERROR: host production containers are visible to CI'
+          if [ -n "$(docker ps -aq)" ]; then
+            echo 'ERROR: inner Docker is not empty before the test'
             exit 1
           fi
           cleanup() { docker rm -f smoke-pg >/dev/null 2>&1 || true; }
