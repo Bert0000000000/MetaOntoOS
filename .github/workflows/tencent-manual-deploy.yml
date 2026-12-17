@@ -18,7 +18,10 @@ permissions:
 jobs:
   deploy:
     if: github.ref == 'refs/heads/main' && inputs.confirm == 'DEPLOY'
-    runs-on: [self-hosted, linux, x64, metaontoos-ci]
+    # Emergency releases need the complete Git tree for the exact-source archive. The
+    # Tencent runner's GitHub fetch stalled for ~57 minutes on that full pack; keep this
+    # break-glass path on a clean GitHub-hosted runner until a bounded full-fetch path exists.
+    runs-on: ubuntu-latest
     timeout-minutes: 120
     environment: tencent
     steps:
