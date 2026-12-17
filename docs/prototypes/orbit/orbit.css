@@ -76,6 +76,8 @@ html[data-metaontoos-platform-orbit="true"] .bottom-note { bottom: calc(18px + v
    stacking under the orb toward the ring centre. Absolute positioning keeps the
    orb centred on its projected point and lets every root keep a readable label. */
 #orbit-app:not([data-phase="expanded"]) .node-name { position: absolute; left: 0; top: 0; z-index: 2; transform: scale(var(--label-scale, 1)); transform-origin: center center; }
+/* A visible label must never steal the hit target of another overview particle. */
+#orbit-app:not([data-phase="expanded"]) .node-name { pointer-events: none; }
 .node-key { display: none; font: 10px "Consolas", monospace; color: var(--muted); }
 .node-level { display: none; }
 #orbit-app[data-mode="3d"]:not([data-phase="expanded"]) .node-orb { width: 14px; height: 14px; min-height: 14px; }

@@ -57,6 +57,8 @@
 
 | LIFE-06-MAPPING-REF | P0 发布权威 | 映射运行守卫单测通过，但真实 PostgreSQL 探针返回的 ready 运行仍绕过阻断，新版本可被发布 | 守卫误把运行载荷的固定引用 `{modelId,version,digest}` 当完整 `ModelDefinition` 重算摘要，真实探针只返回轻量固定引用，导致比较永远不相等；fake 与测试沿用了错误的完整定义形状 | 已修复（本地 main，本轮）：`ReadyMappingRun.model` 改为 `PinnedMappingRef`，核对运行已有 `version/digest` 与发布前 active 的版本和 `canonicalDigest`；损坏引用失败关闭为 `PUBLISH_CONSUMER_CHECK_UNAVAILABLE`；探针/fake 回归轻量引用并新增损坏引用用例，真实守卫复验通过 | `npx --prefix backend tsx --tsconfig backend/tsconfig.json --test --test-concurrency=1 backend/tests/publish-consumer-guard.test.ts backend/tests/publish-consumer-probe.test.ts backend/tests/ontology-kernel-publish-consumer.test.ts backend/tests/data-mapping-service.test.ts` | Lead | 已修复待生产验证 | 2026-12-17 |
 
+| UI-ORBIT-DENSE-01 | P1 交互可用性 | 总览图谱 2D 密集态下，粒子中心命中返回相邻节点标签 `partner` 而非自身 `employee`，真实点击被上层标签截走 | 收起态 `.ontology-node` 本身穿透，但子元素 `.node-name` 仍为 `pointer-events:auto` 且绝对定位，透明外溢标签盖住邻接粒子 | 已修复（本地 main，待提交）：收起态标签禁用指针命中，展开态子节点标签保持可点；修复前 Chrome 复现同一 `id=employee/hit=partner/part=node-name`，修复后原回归转绿 | `node integrations/dsh-workbench/scripts/test-orbit-effects-browser.mjs`（CI platform job 运行；本地指定锁定 Playwright 与 Chrome 后 `ORBIT_EFFECTS_FILTER='dense overview'` 1/1） | Lead | 已修复待生产验证 | 2026-12-17 |
+
 ## 每轮验收必须复跑的回归集
 
 ```bash
