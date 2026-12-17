@@ -42,8 +42,15 @@
 - `post-deploy-readonly-75e97196.json`：升级后同一只读脚本 4 项全过；公开 revision 精确匹配；22 个模型记录、9 个活跃类型可读，未出现活跃不变量或可读性回退。两次的集合大小相同不等于逐个实例已比对，脚本只验证既定不变量和只读样本。
 - `release-50084563074-logs/`：Actions 日志中的公开版本验证与控制器回执输出（GitHub 已将密钥脱敏，不入库）。
 
+## 发布后的 CI 复验
+
+- 生产发布完成不等于仓库 CI 全绿。对已部署提交 `75e971960309dc880a9e97987903cc12f9806e20` 重跑 `ci.yml`（run `50084394907`，attempt 2，自托管 `metaontoos-tencent-1`）：`Workflow validation`、`Browser (prototype-ontology)`、`Browser (prototype-ai)` 已通过；`Browser (website and official dsh)` 于 15:47:35Z 失败，随后 Source tests and builds 继续执行，其余矩阵与聚合门禁仍待完成。
+- platform 浏览器套件的 `summary.json`（Actions artifact `browser-platform`，本地核对副本在证据目录）记录 20 个脚本中 11 个退出 0、9 个退出 1：`entry-routing`、`website-browser`、`test-platform-browser`、`test-ontology-persistence-browser`、`test-floating-input-browser`、`test-orbit-home-browser`、`test-orbit-effects-browser`、`test-ontology-modeling-browser`、`test-shared-service-browser`。失败包括官网 iframe 标题等待超时、官方工作台入口 `/open-in-app/apps` 403、输入编辑器/建模接口/人员标题超时，以及总览粒子命中被标签截走；不能据此宣称平台浏览器门禁通过。
+- 其中总览命中缺陷有独立复现和修复：`docs/prototypes/orbit/orbit.css` 让收起态粒子标签不再接收指针命中（展开态标签保持可点），提交 `cd64b00f fix(orbit): keep overview labels from intercepting particle clicks`，并登记到 `docs/quality/recurrence-register.md` 的 `UI-ORBIT-DENSE-01`。本地用锁定 Playwright + Chrome 先复现 `employee` 被相邻 `partner` 标签截获，再得到完整 effects 套件 19/19 通过、质量门禁 29/29；这是本地非 CI 证据，尚未改变生产运行的 `75e97196`，也未使其余 8 个 platform 脚本或整套 CI 转绿。
+
 ## 仍保留的限制
 
 - `TENCENT_DEPLOY_ENABLED=false` 让普通 push 只跑 CI，不自动发布；应急手动发布需要显式 dispatch 到受保护 environment。是否开启自动发布是运营策略，不应把本次发布成功写成已开启持续部署。
 - 自托管 Runner 位于生产宿主特权容器内，属于私有仓库设施，不能开放给不可信 PR；具体隔离与资源边界见 `docs/operations/2026-12-17-self-hosted-ci-runner.md` ↗。
 - 本次转移采用大归档并发下载，耗时仍受 Runner 到 GitHub 的网络影响。后续若改用其它源码入站缓存，仍须受发布租约、过期清理与精确 SHA/摘要校验约束。
+- 生产当前运行 `75e97196`，而活动分支后续包含该提交之外的发布记录和总览交互修复；只有后续提交再次通过完整 CI 并按受控流程部署后，才能升级“当前生产版本”的描述。
