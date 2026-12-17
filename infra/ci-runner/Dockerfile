@@ -10,6 +10,12 @@ ENV DEBIAN_FRONTEND=noninteractive \
     TZ=Asia/Shanghai \
     HOME=/data/home
 
+# The official Ubuntu archive is slow from this mainland host; its built-in
+# Tencent Cloud mirror is reachable over the host network for job-time apt installs.
+RUN sed -i -e 's|http://archive.ubuntu.com/ubuntu/|http://mirrors.tencentyun.com/ubuntu/|g' \
+              -e 's|http://security.ubuntu.com/ubuntu/|http://mirrors.tencentyun.com/ubuntu/|g' \
+              /etc/apt/sources.list.d/ubuntu.sources
+
 # Base toolchain used by the three npm workspaces, Python tests and Playwright.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
@@ -62,6 +68,15 @@ RUN mkdir -p /opt/actions-runner \
 COPY runner-entrypoint.sh /usr/local/bin/runner-entrypoint
 COPY configure-runner.sh /usr/local/bin/configure-runner
 RUN chmod 0755 /usr/local/bin/runner-entrypoint /usr/local/bin/configure-runner
+
+# Prefer mainland-reachable package mirrors for toolchains that download at
+# job time. Integrity is still pinned by requirements.txt, package-lock.json
+# and Playwright's own manifest checksums. Keep these after the expensive
+# install layers so changing mirrors never invalidates the base toolchain.
+ENV PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple \
+    PIP_DEFAULT_TIMEOUT=60 \
+    NPM_CONFIG_REGISTRY=https://registry.npmmirror.com \
+    PLAYWRIGHT_DOWNLOAD_HOST=https://cdn.npmmirror.com/binaries/playwright
 
 # This entire container is the disposable isolation boundary; the GitHub
 # runner must still be allowed to start as its root user for unattended mode.
