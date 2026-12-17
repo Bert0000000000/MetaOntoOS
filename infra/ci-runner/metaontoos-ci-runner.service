@@ -1,0 +1,17 @@
+[Unit]
+Description=MetaOntoOS isolated GitHub Actions runner (Docker-in-Docker)
+Documentation=file:///opt/metaontoos-ci-runner/src/README.md
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/opt/metaontoos-ci-runner/start-runner.sh
+ExecStop=/opt/metaontoos-ci-runner/stop-runner.sh
+TimeoutStartSec=180
+TimeoutStopSec=120
+
+[Install]
+WantedBy=multi-user.target

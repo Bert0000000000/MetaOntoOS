@@ -12,6 +12,8 @@ Runner 安装在生产轻量服务器 `192.144.136.178`（北京，4 vCPU / 16 G
 - 工作流沿用 `127.0.0.1:56422` 创建一次性 PostgreSQL 服务容器；该回环地址属于 Runner 容器自己的网络命名空间，不会连接到宿主上的生产 PostgreSQL。
 - Runner 容器外层限制为 3 CPU、10 GiB 内存、4096 PID，CPU 权重 512、IO 权重 200；内部 Docker 日志按 10 MiB × 3 轮转，宿主 Docker 日志同样轮转。
 - Runner 状态、工作区、内部镜像与缓存全部位于独立 14 GiB ext4 稀疏映像（宿主路径 `/opt/metaontoos-ci-runner/data.img`），由 systemd 在启动 Runner 前挂到 `/opt/metaontoos-ci-runner/data`。
+- 镜像内置 Node.js 24（实测 v24.24.0 / npm 11.21.3）、Python 3.12、Git、Buildx 与 Docker Compose；内部 Docker 使用腾讯云内网镜像源及备用加速。Runner 版本固定在 2.339.1，并带官方 SHA256 校验。
+- 内部 Docker 使用 `cgroupfs`；外层容器的 cgroup 没有向内层委派 memory/io 控制器，因此**内层禁用 `--memory`、`--cpus` 等单容器资源参数**（会报 `cannot enter cgroupv2 ... invalid state/threaded mode`）。CI 进程总资源由外层 3 CPU / 10 GiB / 4096 PID 聚合限制；不要为了单容器限额去掉外层限制。
 - 这是容器级隔离，不是 VM 级强隔离；特权容器仍与宿主共享内核。仓库为私有仓库，不应向不受信任的 fork/外部贡献者开放该 Runner。不要在这台 Runner 上运行来源不明的 PR 代码或第三方自托管 Action。
 
 ## 工作流约定
@@ -41,9 +43,12 @@ gh api repos/Bert0000000000/MetaOntoOS/actions/runners \
 
 内部 Docker 镜像/缓存占满数据卷时，先确认 Runner 空闲，再在容器内清理无用镜像、容器、卷与构建缓存：`sudo docker exec metaontoos-ci-runner docker system df`。不要删除宿主生产容器、卷或 `/srv/metaontoos` 的发布目录来给 CI 腾空间。
 
+安装、注册与重建脚本统一保存在仓库 `infra/ci-runner/`；服务器安装目录为 `/opt/metaontoos-ci-runner/src`。重建镜像前先确认 Runner 空闲。容器入口会先向 `Runner.Listener` 发 TERM 让 GitHub 释放会话，再停内部 Docker；若旧容器被强杀后重建时报 `A session for this runner already exists`，等待旧会话释放，或停止服务、删除数据卷内 `runner/.runner` 与 `runner/.credentials*` 后用新的一次性注册令牌重新注册。
+
 ## 故障与回退
 
 - Runner 离线：先看宿主 `systemctl status` 与容器 `docker logs`，确认外层容器和内部 `dockerd` 是否启动；再检查 GitHub 仓库 Runner 是否仍为 `online`。不要直接在生产宿主安装第二个 Runner 规避端口冲突。
+- 境内直连 GitHub 首次 clone 可能只有几十 KB/s：Runner 的 git 配置为 HTTP/1.1、低速 60 秒即失败，工作区对象缓存保留在数据卷中供后续任务复用；不要并发触发多个任务。全部六类 CI job 仍由 GitHub 串行排队。
 - 停止使用自托管：在 GitHub 仓库 Settings → Actions → Runners 移除 `metaontoos-tencent-1`，执行 `sudo systemctl disable --now metaontoos-ci-runner`，再移除容器；确认没有 job 后再处理数据卷。
-- 回退工作流：将各 workflow 的 `runs-on` 恢复为 `ubuntu-24.04` 即可回到 GitHub 托管 Runner（前提是账户额度/账单已恢复）。CI 的数据库端口、脚本与行为不因本次迁移改变。
-- 安装材料与隔离设计保存在服务器 `/opt/metaontoos-ci-runner/src/README.md`；本文件与工作流变更配套维护。
+- 回退工作流：将各 workflow 的 `runs-on` 恢复为 `ubuntu-24.04` 即可回到 GitHub 托管 Runner（前提是账户额度/账单已恢复）。CI 脚本、端口与发布规则不因本次迁移改变；自托管标签为 `[self-hosted, linux, x64, metaontoos-ci]`。
+- 安装材料与隔离设计保存在仓库 `infra/ci-runner/README.md`（服务器副本 `/opt/metaontoos-ci-runner/src/README.md`）；本文件与工作流变更配套维护。
