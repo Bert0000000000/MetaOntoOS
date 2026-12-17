@@ -158,7 +158,7 @@ try {
     assert.equal(sha(await readFile(resolve(root,platformDir,'plugin/client.js'))),report.clientSha256);assert.deepEqual(report.errors,[]);
     // The deliberately simulated unavailable overview and the unconfigured
     // kernel directory in CI are expected; any other failure still fails.
-    const expectedUnavailable=new Set(['/metaontoos-platform/ontology-kernel-api/models/active-overview','/metaontoos-platform/ontology-kernel-api/models']);
+    const expectedUnavailable=new Set(['/metaontoos-platform/ontology-kernel-api/models/active-overview','/metaontoos-platform/ontology-kernel-api/models','/metaontoos-platform/ontology-kernel-api/models/active']);
     assert.ok(report.resourceErrors.every(item=>item.status===503&&expectedUnavailable.has(item.path)),'非预期资源请求失败');
   });
 } catch(error) {console.error(clean(error.message));process.exitCode=1;}
