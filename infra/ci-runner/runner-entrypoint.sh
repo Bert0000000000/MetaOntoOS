@@ -7,12 +7,31 @@ RUNNER_DIR="$DATA_ROOT/runner"
 mkdir -p "$DATA_ROOT/docker" "$DATA_ROOT/logs" "$DATA_ROOT/work" "$DATA_ROOT/home" "$RUNNER_DIR"
 chmod 0700 "$DATA_ROOT/home" "$DATA_ROOT/logs"
 
-# GitHub's main HTTPS endpoint is frequently slow from mainland China.
-# HTTP/1.1 plus a low-speed cutoff prevents a half-open fetch from hanging a
-# job indefinitely; the runner keeps its git object cache in DATA_ROOT/work.
+# GitHub's HTTP/2 endpoint often stalls from mainland China; HTTP/1.1
+# negotiates the smart-HTTP fetch reliably. Do NOT impose a low-speed cutoff:
+# partial-clone blob downloads can be slow, and aborting them leaves
+# actions/checkout with an invalid work tree. Persistent object caches live
+# under DATA_ROOT/work. Clear timeout settings written by older images.
 git config --global http.version HTTP/1.1
-git config --global http.lowSpeedLimit 1000
-git config --global http.lowSpeedTime 60
+git config --global --unset-all http.lowSpeedLimit >/dev/null 2>&1 || true
+git config --global --unset-all http.lowSpeedTime >/dev/null 2>&1 || true
+
+# For this private repository, fetch actions/checkout over SSH on port 443 with
+# a dedicated read-only deploy key. HTTPS smart-HTTP to github.com can stall
+# indefinitely from this network; the SSH transport has been stable. The key is
+# provisioned once on the persistent volume, never baked into the image.
+GITHUB_SSH_KEY="$DATA_ROOT/home/.ssh/github_ci_ed25519"
+if [[ -f "$GITHUB_SSH_KEY" ]]; then
+  chmod 0600 "$GITHUB_SSH_KEY" "$DATA_ROOT/home/.ssh/known_hosts"
+  git config --global --replace-all url."ssh://git@ssh.github.com:443/".insteadOf "https://github.com/"
+  git config --global core.sshCommand "ssh -o BatchMode=yes -o IdentitiesOnly=yes -o IdentityFile=$GITHUB_SSH_KEY -o UserKnownHostsFile=$DATA_ROOT/home/.ssh/known_hosts"
+fi
+
+# The runner otherwise empties _work/_actions and re-downloads action archives
+# from codeload.github.com on every job. Archives here are keyed by the pinned
+# full commit SHA; a miss still falls back to a normal download.
+export ACTIONS_RUNNER_ACTION_ARCHIVE_CACHE="$DATA_ROOT/action-archive-cache"
+mkdir -p "$ACTIONS_RUNNER_ACTION_ARCHIVE_CACHE"
 
 # The runner distribution is baked into the image, but its registration and
 # self-updated binaries live on the bounded persistent volume.

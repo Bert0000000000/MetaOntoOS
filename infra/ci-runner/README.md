@@ -25,7 +25,15 @@
          -e RUNNER_LABELS=metaontoos-ci,metaontoos-isolated,tencent-cloud \
          metaontoos-ci-runner /usr/local/bin/configure-runner
    ```
-4. 查看状态：`sudo docker logs --tail 80 metaontoos-ci-runner`；`gh api repos/Bert0000000000/MetaOntoOS/actions/runners --jq '.runners[] | {name,status,labels:[.labels[].name]}'`。
+4. 配置只读部署密钥（必需）：`sudo bash /home/ubuntu/metaontoos-ci-runner-build/setup-github-ssh.sh` 会在持久卷内生成专用 ed25519 密钥并固定 `ssh.github.com:443` 的主机密钥，打印公钥。把公钥以 **read-only deploy key** 添加到仓库：
+   ```bash
+   gh api -X POST repos/Bert0000000000/MetaOntoOS/keys \
+     -f title='metaontoos-tencent-runner-readonly' -F read_only=true \
+     -f key="$(sudo docker exec metaontoos-ci-runner cat /data/home/.ssh/github_ci_ed25519.pub)"
+   sudo systemctl restart metaontoos-ci-runner
+   ```
+   入口脚本检测到该密钥后，会把 git 的 `https://github.com/` 重写到 `ssh://git@ssh.github.com:443/`，并固定该密钥和 `known_hosts`。因此 `actions/checkout` 通过 SSH 拉取私有仓库，不依赖容易卡住的 GitHub HTTPS 智能协议，也不使用宿主机的任何 SSH 密钥。若重建了数据卷，需要重新生成并登记密钥。
+5. 查看状态：`sudo docker logs --tail 80 metaontoos-ci-runner`；`gh api repos/Bert0000000000/MetaOntoOS/actions/runners --jq '.runners[] | {name,status,labels:[.labels[].name]}'`。
 
 注册令牌只用于换取 Runner 的持久凭据，不保存于仓库或脚本。Runner 自己的凭据保存在受限数据卷的 `runner/.credentials` 中。
 
@@ -40,7 +48,13 @@ sudo docker exec metaontoos-ci-runner docker system df   # 内部镜像与缓存
 df -h /opt/metaontoos-ci-runner/data           # 数据卷配额使用
 ```
 
-Runner 容器内为 git 设置了 HTTP/1.1 与低速超时（60 秒低于 1 KB/s 即失败）。首次全新 clone 从境内直连 GitHub 可能只有几十 KB/s；后续任务复用数据卷内的 git 对象缓存，只需增量拉取。若首次 clone 失败，重新运行对应工作流即可，不要并发触发多个任务。
+Runner 容器内为 git 设置了 `http.version=HTTP/1.1`，**不设置低速超时**；但私有仓库的实际拉取走只读部署密钥的 SSH-over-443（见上）。实测直连 GitHub HTTPS 会无限卡在 `git-remote-https`，SSH 通道则可在数秒内完成 checkout。工作树和 git 对象缓存位于数据卷内，后续任务复用缓存；仍建议不要并发触发多个任务，因为只有一个 Runner 且外层资源上限固定。
+
+每次任务开始时 Runner 会清空 `_work/_actions`。为避免每个 job 都从 `codeload.github.com` 重新下载 Action（本机实测单个动作可卡住数分钟），镜像在持久卷 `/data/action-archive-cache` 中预置了仓库锁定的动作归档，入口脚本将其设置为 `ACTIONS_RUNNER_ACTION_ARCHIVE_CACHE`。目录布局为 `<owner>_<repo>/<完整提交SHA>.tar.gz`，当前包含 `actions_checkout`、`actions_setup-node`、`actions_upload-artifact` 三个；三个归档的全部文件均与 GitHub 官方 Git tree 的 blob SHA 逐一核对一致。工作流以后升级 Action 到新 SHA 时需把新归档放入该缓存（缓存未命中仍会自动回退下载，只是可能很慢），并保持工作流中的完整 SHA 与缓存文件名一致。该目录应对 Runner 作业只读，仅由管理员更新。
+
+自托管工作流**不使用 `actions/setup-node` 的 `cache: npm`**：实测 `Browser (prototype-ai)` 的测试和证据上传全部成功后，卡在 setup-node 的 `cache-save` 后置步骤（向 GitHub Actions Cache 服务上传 npm 缓存）；移除后 job 才能正常收尾。缺失的 npm 包由下述境内镜像直接安装。
+
+动作下载与工具链一样容易受跨境网络影响：`actionlint` 1.7.12（校验和固定）已预装到 Runner 镜像的 `/usr/local/bin/actionlint`，`workflow-validation` 优先使用它；`PIP_INDEX_URL`、`NPM_CONFIG_REGISTRY`、`PLAYWRIGHT_DOWNLOAD_HOST` 已分别指向境内可达的清华 PyPI、npmmirror 与 npmmirror 的 Playwright 二进制镜像，依赖版本和完整性仍由仓库的 requirements、`package-lock.json` 与 Playwright 校验和约束。`node_modules`、pip 临时目录和 Playwright 浏览器未跨任务持久缓存时仍会从这些镜像重新下载。内层 Docker 的镜像拉取使用腾讯云内网镜像源及备用公共加速源。重建镜像时可用 `RUNNER_DOWNLOAD_URL` / `ACTIONLINT_DOWNLOAD_URL` 指向本机回环临时 HTTP 缓存文件，Docker 构建仍会强制校验官方 SHA256。
 
 重建镜像前确认 Runner 空闲。停止时入口脚本会先向 `Runner.Listener` 发 TERM 让 GitHub 释放会话，再停内层 Docker；如果旧容器被强杀导致 `A session for this runner already exists`，等旧会话过期，或停止服务后删除数据卷中的 `runner/.runner`、`runner/.credentials`、`runner/.credentials_rsaparams` 再用新 token 注册，`--replace` 会替换同名 Runner。
 

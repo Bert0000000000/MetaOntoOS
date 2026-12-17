@@ -65,6 +65,21 @@ RUN mkdir -p /opt/actions-runner \
  && /opt/actions-runner/bin/installdependencies.sh \
  && rm -rf /var/lib/apt/lists/*
 
+# actionlint is required by workflow-validation. Bake it into the runner image:
+# downloading the release directly from github.com is often very slow here.
+ARG ACTIONLINT_VERSION=1.7.12
+ARG ACTIONLINT_SHA256=8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+ARG ACTIONLINT_DOWNLOAD_URL=""
+RUN mkdir -p /tmp/actionlint \
+ && ACTIONLINT_URL="${ACTIONLINT_DOWNLOAD_URL:-https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz}" \
+ && curl --fail --silent --show-error --location --retry 8 --retry-all-errors --retry-delay 2 --connect-timeout 15 --max-time 180 \
+      -o /tmp/actionlint.tar.gz "${ACTIONLINT_URL}" \
+ && echo "${ACTIONLINT_SHA256}  /tmp/actionlint.tar.gz" | sha256sum --check - \
+ && tar -xzf /tmp/actionlint.tar.gz -C /tmp/actionlint actionlint \
+ && install -m 0755 /tmp/actionlint/actionlint /usr/local/bin/actionlint \
+ && rm -rf /tmp/actionlint /tmp/actionlint.tar.gz \
+ && /usr/local/bin/actionlint -version
+
 COPY runner-entrypoint.sh /usr/local/bin/runner-entrypoint
 COPY configure-runner.sh /usr/local/bin/configure-runner
 RUN chmod 0755 /usr/local/bin/runner-entrypoint /usr/local/bin/configure-runner

@@ -13,7 +13,7 @@ if [[ "$(id -u)" != 0 ]]; then
   echo "install.sh must run as root" >&2
   exit 1
 fi
-for f in Dockerfile runner-entrypoint.sh configure-runner.sh start-runner.sh stop-runner.sh metaontoos-ci-runner.service README.md; do
+for f in Dockerfile runner-entrypoint.sh configure-runner.sh setup-github-ssh.sh start-runner.sh stop-runner.sh metaontoos-ci-runner.service README.md; do
   test -f "$SRC_DIR/$f" || { echo "missing build input: $f" >&2; exit 1; }
 done
 
@@ -27,6 +27,7 @@ mkdir -p "$BASE/src" "$DATA_DIR"
 install -m 0600 "$SRC_DIR/Dockerfile" "$BASE/src/Dockerfile"
 install -m 0755 "$SRC_DIR/runner-entrypoint.sh" "$BASE/src/runner-entrypoint.sh"
 install -m 0755 "$SRC_DIR/configure-runner.sh" "$BASE/src/configure-runner.sh"
+install -m 0755 "$SRC_DIR/setup-github-ssh.sh" "$BASE/setup-github-ssh.sh"
 install -m 0644 "$SRC_DIR/README.md" "$BASE/src/README.md"
 install -m 0755 "$SRC_DIR/start-runner.sh" "$BASE/start-runner.sh"
 install -m 0755 "$SRC_DIR/stop-runner.sh" "$BASE/stop-runner.sh"
@@ -48,6 +49,9 @@ echo "Building $IMAGE (server-side build; may take several minutes) ..."
 BUILD_ARGS=()
 if [[ -n "${RUNNER_DOWNLOAD_URL:-}" ]]; then
   BUILD_ARGS+=(--build-arg "RUNNER_DOWNLOAD_URL=$RUNNER_DOWNLOAD_URL")
+fi
+if [[ -n "${ACTIONLINT_DOWNLOAD_URL:-}" ]]; then
+  BUILD_ARGS+=(--build-arg "ACTIONLINT_DOWNLOAD_URL=$ACTIONLINT_DOWNLOAD_URL")
 fi
 docker build --pull=false --network=host "${BUILD_ARGS[@]}" -t "$IMAGE" "$BASE/src"
 
