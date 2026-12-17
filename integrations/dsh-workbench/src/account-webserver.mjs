@@ -35,7 +35,26 @@ class NativeAccountGate {
     this.permissionMutations = 0;
     this.epoch = 0;
     this.failed = false;
-    this.config = Promise.resolve().then(loadConfig).catch(() => { this.failed = true; return null; });
+    this.accountMode = null;
+    // Resolve a synchronous source immediately so admission reflects the loaded
+    // mode before the first request. An asynchronous test/injected source stays
+    // conservative until it settles instead of briefly opening the bypass.
+    try {
+      const loaded = loadConfig();
+      if (loaded && typeof loaded.then === 'function') {
+        this.config = Promise.resolve(loaded).then(config => {
+          this.accountMode = !this.failed && config?.authMode === 'account';
+          return config;
+        }).catch(() => { this.failed = true; this.accountMode = false; return null; });
+      } else {
+        this.config = Promise.resolve(loaded);
+        this.accountMode = !this.failed && loaded?.authMode === 'account';
+      }
+    } catch {
+      this.failed = true;
+      this.accountMode = false;
+      this.config = Promise.resolve(null);
+    }
     // The official static fallback renders its index for a Peer (it reads peer.signal
     // and emits index injections). Native admission here is the account gate, so the
     // server owns one owner Peer for those resource reads.
@@ -208,8 +227,6 @@ export function createAccountWebServerClass(BaseWebServer, { loadConfig = () => 
         const host = this.host.includes(':') ? `[${this.host}]` : this.host;
         return new URL(`${this.protocol}//${host}:${this.port}`).origin;
       } });
-      gate.accountMode = false;
-      void gate.config.then(config => { gate.accountMode = !gate.failed && config?.authMode === 'account'; });
       this.accountGate = gate;
     }
     register(route) { return super.register({ ...route, handler: this.accountGate.http(route.handler, delegatedRoutes.has(route.path)||route.kind==='exact'&&['/','/login','/login/','/metaontoos-platform/config',inferenceRoute].includes(route.path)) }); }
