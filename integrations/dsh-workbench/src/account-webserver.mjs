@@ -189,6 +189,11 @@ export function createAccountWebServerClass(BaseWebServer, { loadConfig = () => 
     authorize(request, auth) {
       const policy = this.authPolicy(auth, request);
       if (policy === 'deny') return { kind: 'deny', status: 403 };
+      // Account mode replaces the official operator admission with the signed-in
+      // application session enforced by NativeAccountGate. Preview/diagnostic
+      // instances have no application session to verify, so they must retain the
+      // official DSH token admission instead of inheriting that bypass.
+      if (!this.accountGate.accountMode) return super.authorize(request, auth);
       if (!this.ownerPeer) {
         try { this.ownerPeer = contextRoot(this.ctx).get('connection')?.createPeer?.({ principal: { kind: 'owner' } }); } catch { /* fall through */ }
       }
@@ -198,10 +203,14 @@ export function createAccountWebServerClass(BaseWebServer, { loadConfig = () => 
     }
     constructor(ctx, config) {
       super(ctx, config);
-      this.accountGate = new NativeAccountGate(ctx, { loadConfig, recheckMs, origin: () => {
+      this.accountGate = null;
+      const gate = new NativeAccountGate(ctx, { loadConfig, recheckMs, origin: () => {
         const host = this.host.includes(':') ? `[${this.host}]` : this.host;
         return new URL(`${this.protocol}//${host}:${this.port}`).origin;
       } });
+      gate.accountMode = false;
+      void gate.config.then(config => { gate.accountMode = !gate.failed && config?.authMode === 'account'; });
+      this.accountGate = gate;
     }
     register(route) { return super.register({ ...route, handler: this.accountGate.http(route.handler, delegatedRoutes.has(route.path)||route.kind==='exact'&&['/','/login','/login/','/metaontoos-platform/config',inferenceRoute].includes(route.path)) }); }
     registerUpgrade(route) { return super.registerUpgrade({ ...route, handler: this.accountGate.upgrade(route.handler) }); }

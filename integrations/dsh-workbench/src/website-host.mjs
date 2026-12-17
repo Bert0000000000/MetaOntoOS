@@ -111,10 +111,10 @@ export async function registerWebsiteHost(ctx, { packageRoot, config }) {
     return next();
   }));
   for (const path of ['/login', '/login/']) {
-    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path, handler }));
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path, handler, auth: 'anonymous' }));
   }
-  ctx.effect(() => ctx.webServer.register({ kind: 'prefix', path: '/website', handler }));
+  ctx.effect(() => ctx.webServer.register({ kind: 'prefix', path: '/website', handler, auth: 'anonymous' }));
   const origin = `http://127.0.0.1:${ctx.webServer.port}`;
   const entry = createPreviewEntryHandler({ origin, config, platformInstance: true, authorize, authenticatedUrl: url => ctx.connection.authenticatedUrl(url) });
-  ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/metaontoos-platform/preview-entry', handler: entry }));
+  ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/metaontoos-platform/preview-entry', handler: entry, auth: 'anonymous' }));
 }

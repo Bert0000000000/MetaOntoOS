@@ -552,6 +552,26 @@ test('default plugin initializes the exact installed official runtime and keeps 
   assert.equal((await upgrade(t, origin, adminCookie)).status, 101);
 });
 
+test('preview webserver keeps the official native admission instead of bypassing it', { skip: !runtimeBase }, async t => {
+  const root = await mkdtemp(join(tmpdir(), 'metaontoos-official-preview-'));
+  const previous = process.env.METAONTOOS_ONTOLOGY_CONFIG;
+  const file = join(root, 'fixture.json'); process.env.METAONTOOS_ONTOLOGY_CONFIG = file;
+  t.after(async () => { if (previous === undefined) delete process.env.METAONTOOS_ONTOLOGY_CONFIG; else process.env.METAONTOOS_ONTOLOGY_CONFIG = previous; await rm(root, { recursive: true, force: true }); });
+  // Without `auth` the workbench is a preview instance. It still runs on the official
+  // DSH webserver, whose native routes require that server's own admission peer.
+  await writeFile(file, JSON.stringify({ port: 3104, apiToken: 'fixture-private-transport-that-is-long-enough', workspaceId: 'fixture', operatorId: 'fixture' }));
+  const ctx = new RuntimeContext(); t.after(() => ctx.fiber.dispose());
+  ctx.provide('connection', { requestRejection: () => undefined });
+  await ctx.plugin(impl.default, { host: '127.0.0.1', port: 0 });
+  const host = ctx.get('webServer');
+  await new Promise(resolve => setTimeout(resolve, 25));
+  host.registerFallback(ordinary);
+  const admission = host.authorize({ headers: {}, url: '/', method: 'GET' }, 'required');
+  assert.deepEqual(admission, { kind: 'deny', status: 503 }, 'the preview carrier must ask the official webserver to admit native peers');
+  const response = await fetch(`http://127.0.0.1:${host.port}/`);
+  assert.equal(response.status, 503, 'preview mode must not self-admit native requests that the official webserver denied');
+});
+
 test('a deep workbench link serves the app shell while real asset and API requests still fail',async t=>{
   const seen=[];
   const config=await backend(t,(_req,res)=>respond(res));
