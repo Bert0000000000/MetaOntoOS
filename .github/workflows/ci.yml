@@ -31,12 +31,8 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*
-            !/verification/
-            !/integrations/dsh-workbench/verification/
-            !/docs/prototypes/verification/
-            !/docs/verification/
+            !**/verification/
             !/docs/assets/
-            !/frontend/verification/
       - name: Validate GitHub Actions with actionlint
         env:
           ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
@@ -67,12 +63,8 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*
-            !/verification/
-            !/integrations/dsh-workbench/verification/
-            !/docs/prototypes/verification/
-            !/docs/verification/
+            !**/verification/
             !/docs/assets/
-            !/frontend/verification/
       - name: Verify Tencent release trust boundaries and shell syntax
         run: |
           python3 -m unittest discover -s infra/tencent/tests -p 'test_*.py' -v
@@ -148,12 +140,8 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*
-            !/verification/
-            !/integrations/dsh-workbench/verification/
-            !/docs/prototypes/verification/
-            !/docs/verification/
+            !**/verification/
             !/docs/assets/
-            !/frontend/verification/
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
@@ -197,12 +185,8 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*
-            !/verification/
-            !/integrations/dsh-workbench/verification/
-            !/docs/prototypes/verification/
-            !/docs/verification/
+            !**/verification/
             !/docs/assets/
-            !/frontend/verification/
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
@@ -301,12 +285,8 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*
-            !/verification/
-            !/integrations/dsh-workbench/verification/
-            !/docs/prototypes/verification/
-            !/docs/verification/
+            !**/verification/
             !/docs/assets/
-            !/frontend/verification/
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
