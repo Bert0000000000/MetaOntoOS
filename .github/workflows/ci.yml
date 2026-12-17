@@ -33,6 +33,8 @@ jobs:
           sparse-checkout: |
             /*
             !**/verification/
+            # Host tests and acceptance CLIs import tracked fixture modules from this tree.
+            /integrations/dsh-workbench/verification/**/*.mjs
             !/docs/assets/
             /docs/prototypes/verification/application/load-dom.json
             /docs/prototypes/verification/workbench/**
@@ -73,6 +75,8 @@ jobs:
           sparse-checkout: |
             /*
             !**/verification/
+            # Host tests and acceptance CLIs import tracked fixture modules from this tree.
+            /integrations/dsh-workbench/verification/**/*.mjs
             !/docs/assets/
             /docs/prototypes/verification/application/load-dom.json
             /docs/prototypes/verification/workbench/**
@@ -148,6 +152,8 @@ jobs:
           sparse-checkout: |
             /*
             !**/verification/
+            # Host tests and acceptance CLIs import tracked fixture modules from this tree.
+            /integrations/dsh-workbench/verification/**/*.mjs
             !/docs/assets/
             /docs/prototypes/verification/application/load-dom.json
             /docs/prototypes/verification/workbench/**
@@ -194,6 +200,8 @@ jobs:
           sparse-checkout: |
             /*
             !**/verification/
+            # Host tests and acceptance CLIs import tracked fixture modules from this tree.
+            /integrations/dsh-workbench/verification/**/*.mjs
             !/docs/assets/
             /docs/prototypes/verification/application/load-dom.json
             /docs/prototypes/verification/workbench/**
@@ -291,6 +299,8 @@ jobs:
           sparse-checkout: |
             /*
             !**/verification/
+            # Host tests and acceptance CLIs import tracked fixture modules from this tree.
+            /integrations/dsh-workbench/verification/**/*.mjs
             !/docs/assets/
             /docs/prototypes/verification/application/load-dom.json
             /docs/prototypes/verification/workbench/**

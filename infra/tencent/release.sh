@@ -21,7 +21,18 @@ else
   target=$root/releases/$revision
 fi
 [[ $revision =~ ^[a-f0-9]{40}$ && $target == "$root/releases/$revision" && -d $target ]] || { echo 'Invalid release target'; exit 1; }
+if [[ $operation == rollback && ! -f $target/backend/scripts/migrate-ontology-type-keys.ts && -f $root/current/backend/scripts/migrate-ontology-type-keys.ts ]]; then
+  # The backup only reverses the nodes rewritten at cutover. After a typed release has served
+  # writes, newly created typed nodes cannot be represented by the legacy binary.
+  echo 'Typed ontology keys are a one-way upgrade; automatic rollback to a pre-migration release is unsupported.' >&2
+  exit 1
+fi
 switched=0
+type_keys_stopped=0
+type_keys_migrated=0
+type_keys_worker=''
+type_keys_backup=''
+type_keys_config=''
 write_result() {
   python3 - "$state" "$1" "$revision" "$previous_revision" <<'PY'
 import json,os,sys,time
@@ -68,6 +79,77 @@ prepare_data() {
   "${compose[@]}" up -d --wait ontology || return
   python3 "$selected/infra/tencent/ontology_cloud.py" activate || return
 }
+migrate_type_keys() {
+  local selected=$1
+  local script="$selected/backend/scripts/migrate-ontology-type-keys.ts"
+  # Releases before the typed-key cutover have no migration and keep their old behaviour.
+  [[ -f $script ]] || return 0
+  local config="$root/shared/backend-config.json"
+  local tsx="$selected/backend/node_modules/.bin/tsx"
+  [[ -f $config && -f $tsx ]] || { echo 'Type-key migration prerequisites are missing.' >&2; return 1; }
+  local stamp
+  stamp=$(date -u +%Y%m%dT%H%M%SZ)
+  local audit="$state/ontology-type-keys-audit-$revision-$stamp-$$.json"
+  local report="$state/ontology-type-keys-apply-$revision-$stamp-$$.json"
+  if ! node "$tsx" "$script" --dry-run --api-config="$config" --report="$audit"; then
+    echo 'Type-key audit requires attention; no graph or service was changed.' >&2
+    return 1
+  fi
+  local planned
+  planned=$(python3 - "$audit" <<'PY'
+import json,sys
+try:
+    report=json.load(open(sys.argv[1],encoding='utf-8'))
+except Exception:
+    raise SystemExit(1)
+if (report.get('mode')!='audit' or report.get('writesPerformed')!=0
+        or report.get('issueCount')!=0 or type(report.get('plannedChanges')) is not int
+        or report['plannedChanges']<0):
+    raise SystemExit(1)
+print(report['plannedChanges'])
+PY
+  ) || { echo 'Type-key audit report is invalid.' >&2; return 1; }
+  type_keys_worker=$selected
+  type_keys_config=$config
+  type_keys_backup="$root/backups/type-keys-$revision-$stamp-$$.json"
+  # No legacy writer may run during the final audit or the atomic typed-key rewrite.
+  # The new API stays stopped until activation, and recovery restarts the old one only after a
+  # verified inverse migration.
+  systemctl stop metaontoos-api || return 1
+  type_keys_stopped=1
+  if ! node "$tsx" "$script" --apply --backup="$type_keys_backup" --api-config="$config" --report="$report"; then
+    echo 'Type-key migration did not complete; recovery must verify the graph before restarting.' >&2
+    return 1
+  fi
+  local outcome
+  outcome=$(python3 - "$report" <<'PY'
+import json,sys
+try:
+    report=json.load(open(sys.argv[1],encoding='utf-8'))
+except Exception:
+    raise SystemExit(1)
+result=report.get('result')
+if report.get('mode')!='apply' or result not in ('migrated','already-current'):
+    raise SystemExit(1)
+if result=='migrated' and (type(report.get('writesPerformed')) is not int or report['writesPerformed']<1):
+    raise SystemExit(1)
+print(result)
+PY
+  ) || { echo 'Type-key migration receipt is invalid.' >&2; return 1; }
+  if [[ $outcome == migrated ]]; then
+    type_keys_migrated=1
+    printf '%s\n' "$type_keys_backup" > "$state/ontology-type-keys-backup.tmp"
+    mv -f "$state/ontology-type-keys-backup.tmp" "$state/ontology-type-keys-backup"
+  fi
+  echo "Type-key migration result: $outcome (planned $planned)."
+}
+restore_type_keys() {
+  [[ -n $type_keys_worker && -n $type_keys_config && -n $type_keys_backup && -s $type_keys_backup ]] || return 1
+  node "$type_keys_worker/backend/node_modules/.bin/tsx" \
+    "$type_keys_worker/backend/scripts/migrate-ontology-type-keys.ts" \
+    --rollback="$type_keys_backup" --api-config="$type_keys_config" \
+    --report="$state/ontology-type-keys-rollback-$revision-$$.json"
+}
 activate() {
   local selected=$1
   local selected_revision=${selected##*/}
@@ -107,7 +189,32 @@ recover() {
   diag="failing_command=${failing} ${diag}"
   local result=failed
   if [[ $switched == 1 && -n $previous_revision ]]; then
-    if activate "$previous"; then result=failed_rolled_back; else result=failed_rollback_failed; fi
+    if [[ $type_keys_migrated == 1 ]]; then
+      if systemctl stop metaontoos-api && restore_type_keys; then
+        type_keys_migrated=0
+        if activate "$previous"; then result=failed_rolled_back; else result=failed_rollback_failed; fi
+      else
+        result=failed_type_key_rollback_failed
+      fi
+    elif [[ -f $target/backend/scripts/migrate-ontology-type-keys.ts && ! -f $previous/backend/scripts/migrate-ontology-type-keys.ts ]]; then
+      # Starting a pre-typed release over a typed graph would silently miss or corrupt data.
+      result=failed_key_schema_rollback_unsupported
+    elif activate "$previous"; then result=failed_rolled_back; else result=failed_rollback_failed; fi
+  elif [[ $type_keys_stopped == 1 ]]; then
+    # The migration process may have committed just before its response was lost. Whenever a
+    # backup exists, verify/restore legacy keys transactionally before starting the old API.
+    if [[ $type_keys_migrated == 1 || ( -n $type_keys_backup && -s $type_keys_backup ) ]]; then
+      if restore_type_keys; then
+        type_keys_migrated=0
+        if systemctl start metaontoos-api; then result=failed; else result=failed_restore_failed; fi
+      else
+        result=failed_type_key_rollback_failed
+      fi
+    elif systemctl start metaontoos-api; then
+      result=failed
+    else
+      result=failed_restore_failed
+    fi
   fi
   # Diagnostic-only: the worker log is root-private and the controller deliberately returns no
   # log content. When a release fails, expose a short, sanitized reason through the public
@@ -151,6 +258,7 @@ if [[ $operation != rollback ]]; then
   runuser -u ubuntu -- env PATH="$PATH" npm run build:platform --prefix integrations/dsh-workbench
   node --input-type=module -e "import {buildPersonalRuntime} from './integrations/dsh-workbench/scripts/build-personal-runtime.mjs'; await buildPersonalRuntime({image:'metaontoos-personal-dsh:$revision',debianMirror:'http://mirrors.cloud.tencent.com/debian'});"
   prepare_data "$target"
+  migrate_type_keys "$target"
 fi
 switched=1
 # A failed activation otherwise leaves only the last successful check in the log. Trace the

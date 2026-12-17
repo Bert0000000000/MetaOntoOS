@@ -110,15 +110,27 @@ async function main():Promise<void>{
  const backupPath=resolve(args.rollback!);
  if(!existsSync(backupPath))throw new Error('回滚备份不存在：'+backupPath);
  const backup=JSON.parse(readFileSync(backupPath,'utf8')) as Backup;
- if(backup.version!==1||backup.kind!=='ontology-type-key-migration'||!Array.isArray(backup.changes)||backup.namespace!==namespace||backup.workspaceId!==workspaceId)throw new Error('回滚备份格式、namespace 或 workspace 不匹配。');
- const rolled=await client.transaction(async tx=>{
-  const updated=await rollbackTypeKeyMigration(tx,namespace,backup.changes);
-  const after=await inspectTypeKeyMigration(tx,scope);
-  if(after.issues.length)throw new Error('回滚后复核发现 '+after.issues.length+' 个问题，事务已回滚。');
-  return {updated,after};
- });
- const report={kind:'ontology-type-key-migration',generatedAt:new Date().toISOString(),mode:'rollback',result:'rolled-back',writesPerformed:rolled.updated,workspaceId,namespace,backupPath,after:planReport(rolled.after)};
- console.log('已回滚 '+rolled.updated+' 个节点到迁移前键；之后需重启旧构建。');
+  if(backup.version!==1||backup.kind!=='ontology-type-key-migration'||!Array.isArray(backup.changes)||backup.namespace!==namespace||backup.workspaceId!==workspaceId)throw new Error('回滚备份格式、namespace 或 workspace 不匹配。');
+  const rolled=await client.transaction(async tx=>{
+   const before=await inspectTypeKeyMigration(tx,scope);
+   if(before.issues.length)throw new Error('回滚前审计发现 '+before.issues.length+' 个问题，未改写任何节点。');
+   // A failed apply transaction rolls back its data but can leave the wx backup file behind.
+   // Recognizing the exact pre-apply legacy plan makes recovery idempotent without masking a
+   // partial or foreign rewrite.
+   const expected=new Map(backup.changes.map(change=>[change.label+'\u0000'+change.workspaceId+'\u0000'+change.oldKey,change]));
+   const alreadyLegacy=before.changes.length===backup.changes.length&&before.changes.every(change=>{
+    const saved=expected.get(change.label+'\u0000'+change.workspaceId+'\u0000'+change.oldKey);
+    return saved!==undefined&&saved.namespace===namespace&&saved.newKey===change.newKey;
+   });
+   const updated=alreadyLegacy?0:(await rollbackTypeKeyMigration(tx,namespace,backup.changes)).updated;
+   const after=await inspectTypeKeyMigration(tx,scope);
+   const summary=after.summary;
+   const typedRemainder=(summary.objects.containers-summary.objects.legacyContainers)+(summary.objects.revisions-summary.objects.legacyRevisions)+(summary.relations.containers-summary.relations.legacyContainers)+(summary.relations.revisions-summary.relations.legacyRevisions);
+   if(after.issues.length||typedRemainder>0)throw new Error('回滚后复核发现 '+after.issues.length+' 个问题、'+typedRemainder+' 个仍为类型化键的节点；可能已有新版本写入，事务已回滚并保留类型化数据。');
+   return {updated,alreadyLegacy,after};
+  });
+  const report={kind:'ontology-type-key-migration',generatedAt:new Date().toISOString(),mode:'rollback',result:'rolled-back',writesPerformed:rolled.updated,alreadyLegacy:rolled.alreadyLegacy,workspaceId,namespace,backupPath,after:planReport(rolled.after)};
+  console.log(rolled.alreadyLegacy?'图已是迁移前的旧键，无需回写；之后可重启旧构建。':'已回滚 '+rolled.updated+' 个节点到迁移前键；之后需重启旧构建。');
  printPlan('回滚后审计',rolled.after);writeReport(args.report,report);
 }
 

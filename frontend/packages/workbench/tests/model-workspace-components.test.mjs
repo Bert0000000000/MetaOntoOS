@@ -562,7 +562,8 @@ test('without a workspace model the landing lists object types from the bounded 
   assert.doesNotMatch(text,/发布批次|整库快照/);
   const row=findDataElement(view.tree,e=>e.type==='button'&&dataText(e).includes('制造 · 0001'));
   assert.ok(row,'the landing lists the object type');
-  row.props.onClick();await view.flush();
+  const opening=view.waitFor(()=>Boolean(workbench(view)),{label:'type directory opens its workbench'});
+  row.props.onClick();await opening;
   assert.ok(workbench(view),'opening a type row enters its workbench');
  }finally{view.unmount();}
 });
