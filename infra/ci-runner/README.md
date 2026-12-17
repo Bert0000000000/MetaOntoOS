@@ -59,3 +59,10 @@ Runner 容器内为 git 设置了 `http.version=HTTP/1.1`，**不设置低速超
 重建镜像前确认 Runner 空闲。停止时入口脚本会先向 `Runner.Listener` 发 TERM 让 GitHub 释放会话，再停内层 Docker；如果旧容器被强杀导致 `A session for this runner already exists`，等旧会话过期，或停止服务后删除数据卷中的 `runner/.runner`、`runner/.credentials`、`runner/.credentials_rsaparams` 再用新 token 注册，`--replace` 会替换同名 Runner。
 
 移除 Runner 时先在仓库 Settings → Actions → Runners 移除 `metaontoos-tencent-1`，再执行 `sudo systemctl disable --now metaontoos-ci-runner`、`sudo docker rm metaontoos-ci-runner`；如确认不再需要其缓存，再卸载并删除 `/opt/metaontoos-ci-runner/data.img`。不要删除宿主上的生产容器或数据卷。
+
+## 验证记录（2026-12-17）
+
+- 在分支 `chore/self-hosted-ci` 的 `470ffdb5` 上，自托管 Runner 实跑 [run 49994198271](https://github.com/Bert0000000000/MetaOntoOS/actions/runs/49994198271)，确认能够通过 SSH 检出、启动内层 PostgreSQL 17 + pgvector、运行前端/后端测试与 Playwright、上传证据；对外没有开放 CI 的数据库端口，宿主生产容器在全程保持运行。
+- 已通过：`Merge quality gate`、`Workflow validation`、`Browser (prototype-application)`、`Browser (prototype-data-shared)`、`Browser (prototype-ontology)`、`Browser (prototype-ai)`。
+- 仍需业务侧处理：`Source tests and builds` 的后端类型检查和 661 项普通测试通过（651 pass / 10 skipped），但真库套件 242 项中 6 项失败（232 pass / 4 skipped），集中在图表语义契约、手工绑定读取、只读账号权限、受控查询、当前操作者字段范围、平台状态原子更新/RLS 等断言；`Browser (website and official dsh)` 在官网嵌入路由、工作台“新建本体”入口、会话输入区、设置接口超时及星图粒子命中测试上失败。汇总 job `CI` 因上述真实失败按规则转红；这些失败不是 Runner 启动或夹具缺失。
+- 分支同时修正了两处基础设施适配：后端一个测试文件中的类型收窄使 `typecheck` 通过；工作流 checkout 保留原型回归直接读取的历史夹具（见上），其余验证目录仍不下载。
