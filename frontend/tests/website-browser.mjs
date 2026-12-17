@@ -141,7 +141,7 @@ try {
     await page.getByTestId('metaontoos-center-ONTO').click();
     // alpha.5 opens the ontology center on its model workspace; the module main
     // The ontology center now opens the kernel model workspace directly.
-    await page.getByRole('button',{name:'新建本体'}).waitFor();
+    await page.getByRole('button',{name:'新建 / 编辑本体',exact:true}).waitFor();
     await page.locator('[data-metaontoos-main="ONTO"]').waitFor();
     await page.getByTestId('metaontoos-home').click();
     await page.getByRole('button',{name:'新建会话',exact:true}).filter({hasText:'新会话'}).click();await onboarding();

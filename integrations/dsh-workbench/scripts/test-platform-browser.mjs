@@ -66,7 +66,7 @@ try {
     await openPlatformHome(page);
     for (const [id, name] of [['ONTO','本体中心'],['DATA','数据中心'],['AI','AI 中心'],['APP','应用中心'],['SHARED','共享配置']]) {
       await page.getByTestId(`metaontoos-center-${id}`).click();
-      if (id === 'ONTO') { await page.getByRole('button',{name:'新建本体'}).waitFor(); }
+      if (id === 'ONTO') { await page.getByRole('button',{name:'新建 / 编辑本体',exact:true}).waitFor(); }
       else if(id==='SHARED')await page.getByTestId('shared-frontend').waitFor();
       else if(id==='AI')await page.getByTestId('ai-frontend').waitFor();
       else if(id==='DATA')await page.getByTestId('data-center').waitFor();
