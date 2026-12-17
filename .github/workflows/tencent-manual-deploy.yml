@@ -73,7 +73,7 @@ jobs:
           # One connection to this asset is throttled. Fetch bounded byte ranges concurrently;
           # sizes below must still add up to the exact metadata size, and tar validates the archive.
           rm -f "$RUNNER_TEMP"/source.part*
-          parts=8
+          parts=64
           chunk=$(( (total + parts - 1) / parts ))
           pids=()
           for i in $(seq 0 $((parts - 1))); do

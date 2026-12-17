@@ -79,7 +79,7 @@ class ReleaseCheckoutTests(unittest.TestCase):
                          '"$RELEASE_SHA.tar.gz"', "metadata.get(\"assets\", [])",
                          'asset.get("state") == "uploaded"', "/releases/assets/$asset_id",
                          "Accept: application/octet-stream", "GH_TOKEN: ${{ github.token }}",
-                         "--max-time 1800", '--range "$start-$end"',
+                         "--max-time 1800", "parts=64", '--range "$start-$end"',
                          'for pid in "${pids[@]}"; do wait "$pid"; done',
                          'test "$(stat -c %s "$dst")" = "$total"'):
             self.assertIn(required, text)
