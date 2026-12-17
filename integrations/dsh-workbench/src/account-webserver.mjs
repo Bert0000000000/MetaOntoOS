@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { readOntologyApiConfig, sessionCookieHeader } from './ontology-api-host.mjs';
+import { readOntologyApiConfigSync, sessionCookieHeader } from './ontology-api-host.mjs';
 import { checkAccountManagement, requestAccountApi } from './account-auth-host.mjs';
 import {revokeRecognition} from './recognition-revocation.mjs';
 import {contextRoot} from './context-root.mjs';
@@ -198,7 +198,7 @@ class NativeAccountGate {
 }
 
 /** Wrap only the official public route-registration contract, without a second listener. */
-export function createAccountWebServerClass(BaseWebServer, { loadConfig = () => readOntologyApiConfig(packageRoot), recheckMs = 3000 } = {}) {
+export function createAccountWebServerClass(BaseWebServer, { loadConfig = () => readOntologyApiConfigSync(packageRoot), recheckMs = 3000 } = {}) {
   return class AccountWebServer extends BaseWebServer {
     get accountGuarded() { return true; }
     // Official 0.2.3 answers "required" routes with 503 unless a

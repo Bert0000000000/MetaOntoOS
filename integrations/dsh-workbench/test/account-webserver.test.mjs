@@ -16,6 +16,7 @@ import {createSemanticApiHandler} from '../src/semantic-api-host.mjs';
 import {createDataApiHandler} from '../src/data-api-host.mjs';
 import {createApplicationApiHandler,applicationApiPrefix} from '../src/application-api-host.mjs';
 import { registerWebsiteHost } from '../src/website-host.mjs';
+import { readOntologyApiConfigSync } from '../src/ontology-api-host.mjs';
 
 const impl = await import('../src/account-webserver.mjs').catch(() => ({}));
 const factory = impl.createAccountWebServerClass ?? (Base => Base);
@@ -541,6 +542,7 @@ test('default plugin initializes the exact installed official runtime and keeps 
   const file = join(root, 'fixture.json'); process.env.METAONTOOS_ONTOLOGY_CONFIG = file;
   t.after(async () => { if (previous === undefined) delete process.env.METAONTOOS_ONTOLOGY_CONFIG; else process.env.METAONTOOS_ONTOLOGY_CONFIG = previous; await rm(root, { recursive: true, force: true }); });
   await writeFile(file, JSON.stringify({ port: Number(new URL(config.origin).port), apiToken: 'fixture-private-transport-that-is-long-enough', workspaceId: 'fixture', operatorId: 'fixture', auth: {} }));
+  assert.equal(readOntologyApiConfigSync(resolve(file, '../..')).authMode, 'account', 'the default account loader must settle before the first request, not through an async file read');
   const ctx = new RuntimeContext(); t.after(() => ctx.fiber.dispose());
   ctx.provide('connection', { requestRejection: () => undefined });
   await ctx.plugin(impl.default, { host: '127.0.0.1', port: 0 });

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import {readRequestBody,closeIncompleteRequest} from './recognition-body.mjs';
@@ -34,13 +35,21 @@ const archiveFilters = (path,params) => {
     && params.getAll('status').length === 1
     && /^[a-z][a-z-]{0,39}$/i.test(params.get('status') ?? '');
 };
-export async function readOntologyApiConfig(packageRoot) {
-  const file = process.env.METAONTOOS_ONTOLOGY_CONFIG || resolve(packageRoot, '../../backend/.local/runtime-config.json');
-  let config;
-  try { config = JSON.parse(await readFile(file,'utf8')); } catch(error) { if(error.code==='ENOENT') return null; throw new Error('Ontology service private configuration is unreadable.'); }
+const ontologyConfigFile = packageRoot => process.env.METAONTOOS_ONTOLOGY_CONFIG || resolve(packageRoot, '../../backend/.local/runtime-config.json');
+function parseOntologyApiConfig(config) {
   if (!config || !Number.isInteger(config.port) || config.port < 1024 || config.port > 65535 || typeof config.apiToken !== 'string' || config.apiToken.length < 32 || !/^[A-Za-z0-9_-]{1,100}$/.test(config.workspaceId) || !/^[A-Za-z0-9_-]{1,100}$/.test(config.operatorId)) throw new Error('Business service private configuration does not identify a bound operator workspace.');
   if (config.auth !== undefined && (!config.auth || typeof config.auth !== 'object' || Array.isArray(config.auth))) throw new Error('Account service private configuration is invalid.');
   return {origin:`http://127.0.0.1:${config.port}`,token:config.apiToken,workspaceId:config.workspaceId,...(config.auth === undefined ? {} : {authMode:'account',...(/^[a-f0-9]{64}$/.test(config.auth.bootstrapTokenHash??'')?{bootstrapTokenHash:config.auth.bootstrapTokenHash}:{})})};
+}
+export async function readOntologyApiConfig(packageRoot) {
+  let config;
+  try { config = JSON.parse(await readFile(ontologyConfigFile(packageRoot),'utf8')); } catch(error) { if(error.code==='ENOENT') return null; throw new Error('Ontology service private configuration is unreadable.'); }
+  return parseOntologyApiConfig(config);
+}
+export function readOntologyApiConfigSync(packageRoot) {
+  let config;
+  try { config = JSON.parse(readFileSync(ontologyConfigFile(packageRoot),'utf8')); } catch(error) { if(error.code==='ENOENT') return null; throw new Error('Ontology service private configuration is unreadable.'); }
+  return parseOntologyApiConfig(config);
 }
 /** Forward one application session, never the official dsh or caller identity cookies. */
 export function sessionCookieHeader(req) {
