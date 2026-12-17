@@ -33,7 +33,10 @@ jobs:
           fi
           cleanup() { docker rm -f smoke-pg >/dev/null 2>&1 || true; }
           trap cleanup EXIT
-          docker run -d --name smoke-pg --memory 512m \
+          # The outer runner container enforces the aggregate 10 GiB / 3 CPU
+          # budget; per-container resource flags need a delegated cgroup
+          # subtree that this nested cgroupfs daemon does not have.
+          docker run -d --name smoke-pg \
             -e POSTGRES_PASSWORD=smoke-only \
             -p 127.0.0.1:56422:5432 \
             pgvector/pgvector:pg17
