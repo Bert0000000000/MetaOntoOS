@@ -17,14 +17,14 @@ const sha=buffer=>createHash('sha256').update(buffer).digest('hex');
 const client=await readFile(resolve(root,platformDir,'plugin/client.js'),'utf8');
 const report={at:new Date().toISOString(),origin:runtime.origin,pid:runtime.pid,prototypeDigest:runtime.prototypeDigest,clientSha256:sha(client),checks:[],errors:[],resourceErrors:[],source:'isolated browser; explicit read-only HTTP model fixture for home presentation; no database mutation or LLM calls'};
 const clean=message=>String(message).split(runtime.entryUrl).join('[private entry]').replace(/([?&](?:token|secret|key|password|auth)[^=]*=)[^&\s"']+/gi,'$1[redacted]');
-const browser=await chromium.launch({headless:true}),context=await browser.newContext({viewport:{width:1440,height:1000},locale:'zh-CN',timezoneId:'Asia/Shanghai'}),page=await context.newPage();
+const browser=await chromium.launch({headless:true,executablePath:process.env.METAONTOOS_CHROMIUM_EXECUTABLE||undefined}),context=await browser.newContext({viewport:{width:1440,height:1000},locale:'zh-CN',timezoneId:'Asia/Shanghai'}),page=await context.newPage();
 // The client-only host has no recognition binding service. Keep this unrelated
 // session write inside the isolated fixture instead of calling a live backend.
 await context.route('**/metaontoos-platform/recognition-session',route=>route.fulfill({contentType:'application/json',body:'{"bound":true}'}));
 // The home suite varies published model content for visualization through the
 // current active-overview HTTP contract. Persistence is covered by the kernel
 // integration tests; this browser fixture never touches the database.
-let fixture=structuredClone(createOntologySeed()),slowOverview=0;
+let fixture=structuredClone(createOntologySeed()),slowOverview=0,populated;
 const overview=()=>({models:[{model:{modelId:'orbit-home-fixture',version:'1.0',digest:'0'.repeat(64)},revision:1,definition:{modelId:'orbit-home-fixture',version:'1.0',key:'orbit-home-fixture',objectTypes:fixture.working.objects,relationTypes:fixture.working.relations,sections:{}}}]});
 await context.route('**/metaontoos-platform/ontology-kernel-api/models/active-overview',async route=>{
   if(slowOverview)await new Promise(resolve=>setTimeout(resolve,slowOverview));
@@ -127,20 +127,22 @@ try {
     await page.screenshot({path:resolve(out,'desktop-composer.png'),fullPage:true});
   });
   await check('有效空模型显示0，删除选中对象后返回总览',async()=>{
+    populated=structuredClone(fixture);
     const empty=structuredClone(fixture);for(const key of Object.keys(empty.working))empty.working[key]=[];
     await save(empty);await orbit().locator('#stat-objects').filter({hasText:'0'}).waitFor();
     assert.equal(await orbit().locator('.ontology-node').count(),0);assert.equal(await orbit().locator('#stat-properties').innerText(),'0');assert.equal(await orbit().locator('#insight-drawer').getAttribute('aria-hidden'),'true');
     assert.match(await orbit().locator('#graph-notice').innerText(),/尚无已发布对象类型/);
   });
   await check('损坏保存显示暂无数据，恢复后正常读取',async()=>{
+    const restored=structuredClone(populated);
     fixture=null;await page.evaluate(()=>document.dispatchEvent(new CustomEvent('metaontoos-ontology-frontend-changed')));await orbit().locator('#stat-objects').filter({hasText:'—'}).waitFor();
     assert.equal(await orbit().locator('.ontology-node').count(),0);assert.match(await orbit().locator('#graph-notice').innerText(),/总览暂不可用/);
-    await save(fixture);await orbit().locator('#stat-objects').filter({hasText:'6'}).waitFor();
+    await save(restored);await orbit().locator('#stat-objects').filter({hasText:'6'}).waitFor();
   });
   await check('包含标记的名称按文本显示，不执行HTML',async()=>{
-    const escaped=structuredClone(fixture);escaped.working.objects[0].name='</script><img data-orbit-attack src=x>';
+    const original=structuredClone(fixture),escaped=structuredClone(fixture);escaped.working.objects[0].name='</script><img data-orbit-attack src=x>';
     await save(escaped);await orbit().locator('[data-object="partner"] .node-name').filter({hasText:'data-orbit-attack'}).waitFor();assert.equal(await orbit().locator('img[data-orbit-attack]').count(),0);
-    await save(fixture);await orbit().locator('[data-object="partner"] .node-name').filter({hasText:'业务伙伴'}).waitFor();
+    await save(original);await orbit().locator('[data-object="partner"] .node-name').filter({hasText:'业务伙伴'}).waitFor();
   });
   await check('手机首页搜索、统计与抽屉仍可用，无横向溢出',async()=>{
     await page.setViewportSize({width:390,height:844});await page.waitForTimeout(500);

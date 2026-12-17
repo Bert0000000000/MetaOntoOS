@@ -13,7 +13,7 @@ const runtime = JSON.parse(await readFile(process.env.METAONTOOS_RUNTIME_FILE||r
 const output = process.env.METAONTOOS_BROWSER_OUTPUT || resolve(root, 'verification/platform-frontend');
 await mkdir(output, { recursive: true });
 const report = { generatedAt: new Date().toISOString(), origin: runtime.origin, version: runtime.version, prototypeDigest: runtime.prototypeDigest, checks: [], pageErrors: [], limitations: ['真实宿主使用独立本地 home；未配置企业 Supabase 环境。', 'Supabase 成功和失败流程使用明确的测试协议 fixture，不能替代真实企业身份验收。', '不发送模型消息，不执行业务写操作。'] };
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, executablePath: process.env.METAONTOOS_CHROMIUM_EXECUTABLE || undefined });
 let page;
 async function check(name, action) {
   try { await action(); report.checks.push({ name, status: 'passed' }); console.log(`PASS ${name}`); }
@@ -105,11 +105,15 @@ try {
 
   const authContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const authOrigin = 'http://127.0.0.1:54321';
-  // The runtime serves its loopback config through the native host (and may use a
-  // service worker), so a route interception can miss it and silently exercise the
-  // unconfigured preview gate instead. Use the supported pre-bootstrap injection.
+  // The native host injects its loopback config into the document head after init
+  // scripts run. Keep this test's per-context config authoritative: a plain
+  // assignment here is overwritten by that inline null config and the suite would
+  // silently exercise the unconfigured preview gate instead.
   await authContext.addInitScript(({ supabaseUrl, supabasePublishableKey }) => {
-    window.__METAONTOOS_PLATFORM_CONFIG__ = { supabaseUrl, supabasePublishableKey, allowPreview: true };
+    const injected = { supabaseUrl, supabasePublishableKey, allowPreview: true };
+    Object.defineProperty(window, '__METAONTOOS_PLATFORM_CONFIG__', {
+      configurable: true, enumerable: true, get: () => injected, set: () => {},
+    });
   }, { supabaseUrl: authOrigin, supabasePublishableKey: 'sb_publishable_protocol_fixture' });
   const user = { id: 'c43e34ac-3815-4b79-bc66-46a35d08c031', aud: 'authenticated', role: 'authenticated', email: 'framework@example.test', created_at: '2026-10-14T00:00:00Z', app_metadata: {}, user_metadata: {} };
   const jwt = `${Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url')}.${Buffer.from(JSON.stringify({ sub: user.id, exp: Math.floor(Date.now() / 1000) + 3600, aud: 'authenticated' })).toString('base64url')}.fixture_signature`;
@@ -130,15 +134,16 @@ try {
   });
   await open(authContext);
   await check('已配置认证禁止预览，错误密码反馈后真实SDK协议登录', async () => {
-    await page.getByTestId('platform-login').waitFor();
-    assert.equal(await page.getByRole('button', { name: '进入本地预览', exact: true }).count(), 0);
-    await page.getByLabel('邮箱', { exact: true }).fill(user.email);
-    await page.getByLabel('密码', { exact: true }).fill('fixture-only-password');
-    await page.getByRole('button', { name: '登录', exact: true }).click();
-    await page.getByRole('alert').filter({ hasText: '邮箱或密码不正确' }).waitFor();
+    const login = page.getByTestId('platform-login');
+    await login.waitFor();
+    assert.equal(await login.getByRole('button', { name: '进入本地预览', exact: true }).count(), 0);
+    await login.getByLabel('邮箱', { exact: true }).fill(user.email);
+    await login.getByLabel('密码', { exact: true }).fill('fixture-only-password');
+    await login.getByRole('button', { name: '登录', exact: true }).click();
+    await login.getByRole('alert').filter({ hasText: '邮箱或密码不正确' }).waitFor();
     invalid = false;
-    await page.getByLabel('密码', { exact: true }).fill('fixture-only-password');
-    await page.getByRole('button', { name: '登录', exact: true }).click();
+    await login.getByLabel('密码', { exact: true }).fill('fixture-only-password');
+    await login.getByRole('button', { name: '登录', exact: true }).click();
     await onboarding();
     await openPlatformHome(page);
     assert.ok(authCalls.some(call => call.path.endsWith('/user')));
@@ -147,24 +152,26 @@ try {
   await check('会话服务失效后恢复请求返回登录', async () => {
     expired = true;
     await page.evaluate(()=>window.stop()).catch(()=>{});await page.reload({waitUntil:"domcontentloaded"});
-    await page.getByTestId('platform-login').waitFor();
-    await page.getByRole('alert').waitFor();
+    const login = page.getByTestId('platform-login');
+    await login.waitFor();
+    await login.getByRole('alert').waitFor();
     assert.equal(await page.getByTestId('platform-home').isVisible(), false);
   });
   await check('退出服务网络失败仍清除本页会话且刷新保持退出', async () => {
     expired = false;
-    await page.getByLabel('邮箱', { exact: true }).fill(user.email);
-    await page.getByLabel('密码', { exact: true }).fill('fixture-only-password');
-    await page.getByRole('button', { name: '登录', exact: true }).click();
+    const login = page.getByTestId('platform-login');
+    await login.getByLabel('邮箱', { exact: true }).fill(user.email);
+    await login.getByLabel('密码', { exact: true }).fill('fixture-only-password');
+    await login.getByRole('button', { name: '登录', exact: true }).click();
     await onboarding();
     await openPlatformHome(page);
     logoutFailure = true;
     await page.locator('.moo-home__account-trigger').click();
     await page.getByRole('button', { name: '退出登录', exact: true }).click();
-    await page.getByTestId('platform-login').waitFor();
-    await page.getByRole('alert').waitFor();
+    await login.waitFor();
+    await login.getByRole('alert').waitFor();
     await page.evaluate(()=>window.stop()).catch(()=>{});await page.reload({waitUntil:"domcontentloaded"});
-    await page.getByTestId('platform-login').waitFor();
+    await login.waitFor();
     assert.equal(await page.getByTestId('platform-home').isVisible(), false);
   });
   await authContext.close();
