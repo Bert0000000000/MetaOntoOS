@@ -1,0 +1,4 @@
+self-hosted-runner:
+  # Runner registered by infra/ci-runner/configure-runner.sh.
+  labels:
+    - metaontoos-ci

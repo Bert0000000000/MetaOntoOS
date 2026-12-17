@@ -21,27 +21,41 @@ env:
 jobs:
   workflow-validation:
     name: Workflow validation
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    runs-on: [self-hosted, linux, x64, metaontoos-ci]
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Keep historical fixtures read directly by prototype regressions.
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !**/verification/
+            !/docs/assets/
+            /docs/prototypes/verification/application/load-dom.json
+            /docs/prototypes/verification/workbench/**
       - name: Validate GitHub Actions with actionlint
         env:
           ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
         run: |
-          curl --fail --silent --show-error --location --retry 3 \
-            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz \
-            --output "$RUNNER_TEMP/actionlint.tar.gz"
-          printf '%s  %s\n' "$ACTIONLINT_SHA256" "$RUNNER_TEMP/actionlint.tar.gz" | sha256sum --check
-          tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
-          "$RUNNER_TEMP/actionlint" -color
+          if command -v actionlint >/dev/null 2>&1; then
+            ACTIONLINT="$(command -v actionlint)"
+          else
+            curl --fail --silent --show-error --location --retry 3 \
+              https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz \
+              --output "$RUNNER_TEMP/actionlint.tar.gz"
+            printf '%s  %s\n' "$ACTIONLINT_SHA256" "$RUNNER_TEMP/actionlint.tar.gz" | sha256sum --check
+            tar -xzf "$RUNNER_TEMP/actionlint.tar.gz" -C "$RUNNER_TEMP" actionlint
+            ACTIONLINT="$RUNNER_TEMP/actionlint"
+          fi
+          "$ACTIONLINT" -color
 
   source:
     name: Source tests and builds
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    runs-on: [self-hosted, linux, x64, metaontoos-ci]
+    timeout-minutes: 30
     services:
       postgres:
         image: pgvector/pgvector:pg17
@@ -53,6 +67,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Keep historical fixtures read directly by prototype regressions.
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !**/verification/
+            !/docs/assets/
+            /docs/prototypes/verification/application/load-dom.json
+            /docs/prototypes/verification/workbench/**
       - name: Verify Tencent release trust boundaries and shell syntax
         run: |
           python3 -m unittest discover -s infra/tencent/tests -p 'test_*.py' -v
@@ -60,11 +83,6 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
-          cache: npm
-          cache-dependency-path: |
-            frontend/package-lock.json
-            integrations/dsh-workbench/package-lock.json
-            backend/package-lock.json
       - name: Install locked dependencies
         run: |
           npm ci --prefix frontend --ignore-scripts --no-audit --no-fund
@@ -114,8 +132,8 @@ jobs:
 
   prototype-browser:
     name: Browser (${{ matrix.suite }})
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    runs-on: [self-hosted, linux, x64, metaontoos-ci]
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -124,11 +142,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Keep historical fixtures read directly by prototype regressions.
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !**/verification/
+            !/docs/assets/
+            /docs/prototypes/verification/application/load-dom.json
+            /docs/prototypes/verification/workbench/**
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
-          cache: npm
-          cache-dependency-path: .github/ci/package-lock.json
       - name: Install locked browser tooling
         run: npm ci --prefix .github/ci --ignore-scripts --no-audit --no-fund
       - name: Install Chromium and its system dependencies
@@ -150,8 +175,8 @@ jobs:
 
   platform-browser:
     name: Browser (website and official dsh)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    runs-on: [self-hosted, linux, x64, metaontoos-ci]
+    timeout-minutes: 60
     services:
       postgres:
         image: pgvector/pgvector:pg17
@@ -163,15 +188,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Keep historical fixtures read directly by prototype regressions.
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !**/verification/
+            !/docs/assets/
+            /docs/prototypes/verification/application/load-dom.json
+            /docs/prototypes/verification/workbench/**
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
-          cache: npm
-          cache-dependency-path: |
-            .github/ci/package-lock.json
-            frontend/package-lock.json
-            integrations/dsh-workbench/package-lock.json
-            backend/package-lock.json
       - name: Install locked dependencies and build the isolated platform
         env:
           METAONTOOS_CI_DATABASE_URL: postgres://postgres:metaontoos_ci_ephemeral@127.0.0.1:56422/postgres
@@ -247,8 +275,8 @@ jobs:
 
   quality-gate:
     name: Merge quality gate
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    runs-on: [self-hosted, linux, x64, metaontoos-ci]
+    timeout-minutes: 15
     env:
       # push 到 main 时 origin/main 已前移，merge-base 会空跑；注入 before 作为增量基线。
       QUALITY_GATE_BASE: ${{ github.event_name == 'push' && github.event.before || '' }}
@@ -257,6 +285,15 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+          # Keep historical fixtures read directly by prototype regressions.
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !**/verification/
+            !/docs/assets/
+            /docs/prototypes/verification/application/load-dom.json
+            /docs/prototypes/verification/workbench/**
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
@@ -267,8 +304,8 @@ jobs:
     name: CI
     if: always()
     needs: [workflow-validation, source, prototype-browser, platform-browser, quality-gate]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    runs-on: [self-hosted, linux, x64, metaontoos-ci]
+    timeout-minutes: 10
     steps:
       - name: Require every check to pass
         env:
