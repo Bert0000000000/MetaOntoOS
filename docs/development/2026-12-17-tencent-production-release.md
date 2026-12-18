@@ -60,3 +60,10 @@
 - `02de5287` 的 CI run `50188830090` 中 `Source tests and builds`、六个原型/官网浏览器 job 与质量门禁均通过；`Browser (website and official dsh)` 在个人运行时验收首先启动原生容器处失败。归档的 `report.json`（`verification/tencent-release-20261217/ci-50188830090/`）显示 Docker `run` 返回 125，native 容器异常退出 128 且停在 `created`，最后已清理容器、网络、卷与测试库。结合 `infra/ci-runner/README.md` 的内层 `cgroupfs` 限制，定位为验收此前固定传入的单容器 cgroup 限额在嵌套 Runner 不受支持；该失败版本没有上传或发布。
 - 代码修复保持严格默认：`createPersonalRuntimePool` 的 `resourceLimits` 默认 `per-runtime`，安全隔离参数不变；新增显式 `parent-aggregate` 策略只供外层已有聚合上限的 CI 验收使用，并由验收脚本在 `CI=true` 且工作流显式设置环境变量时选择，非 CI 强制保持默认。未知策略在任何 Docker 操作前拒绝。回归测试同时验证默认四个限额仍在、聚合策略仅移除四个 cgroup 限额且其余隔离参数完整、未知策略 fail-closed。
 - 该阶段的验证是本地单元/服务回归与静态核对；嵌套 Runner 的真实通过结果须以修复提交的新 CI run 与其 personal-runtime `report.json` 的 `resourceLimits` 为准，不把本地回归写成生产已发布。
+
+## 2026-12-18：Runner 原生验收进入真实工作台后的就绪屏障
+
+- `2955f6e6` 的 CI run `50195977439` 中 `Source tests and builds`、六个原型/官网浏览器 job、`Browser (prototype-ontology)`、`Merge quality gate` 与 `Workflow validation` 通过。`Browser (website and official dsh)` 第 11 步镜像构建成功，第 12 步首先启动的原生容器也已 `running`，`report.json` 记录 `resourceLimits="parent-aggregate"`、容器最终 `exitCode=0` 且清理完成：内层 cgroup 限额适配已生效，不能把本次失败归回启动失败。
+- 本轮真实失败点为个人运行时验收的首页登录就绪检查：`loginOwner` 等待官方工作台会话节点出现后再调用 `networkidle`，30 秒超时；归档报告（`verification/tencent-release-20261217/ci-50195977439/`）的页面抓取显示 A 用户已经进入完整的 `/workbench`，而 B 用户尚未登录。另有两条 `POST /api/remoteConnection/loginUrl` 的 403 被旧逻辑全部记作未预期拒绝；该请求是官方壳层的静态探测，按已有策略不应转发，不能读取能力或业务数据。
+- 修复未放宽安全断言：`loginOwner` 改用显式工作台就绪屏障（会话节点 + `document.readyState === 'complete'`），不再要求官方 SPA 达到 `networkidle`。只有精确的 `POST /api/remoteConnection/loginUrl` 且状态 403 才进入单独的 `knownOfficialShellDenied` 证据；其他拒绝仍按既有 `expectedDenied` / 生命周期分类并保留 `unexpectedDenied` 为空断言。新增 `integrations/dsh-workbench/test/personal-runtime-browser-evidence.test.mjs` 回归覆盖分类边界、就绪调用顺序及不调用 `networkidle`。
+- 本地验证：新增浏览器证据回归 3/3 通过（exit 0），`npm run typecheck --prefix backend` 通过（exit 0），`git diff --check` 通过（exit 0）。这些是修复提交前的本地验证；真实结果仍以推送后的新 CI run 与其 `report.json` 是否到达后续凭据/原生模型验收为准，不写成 CI 已全绿或生产已更新。

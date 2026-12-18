@@ -26,7 +26,7 @@ import {startModelFixture} from '../../integrations/dsh-workbench/verification/p
 // @ts-ignore fixture activation identity, not reusable Docker name
 import {createActivationInspector} from '../../integrations/dsh-workbench/verification/personal-runtime/activation-inspector.mjs';
 // @ts-ignore official browser helper
-import {loginOwner,openOwnerWorkbench,configureProviders,nativeChat,captureThemes,safeScreenshot} from '../../integrations/dsh-workbench/verification/personal-runtime/browser.mjs';
+import {loginOwner,openOwnerWorkbench,configureProviders,nativeChat,captureThemes,safeScreenshot,isKnownOfficialShellDenial} from '../../integrations/dsh-workbench/verification/personal-runtime/browser.mjs';
 // @ts-ignore native WS acceptance
 import {verifyStreamIsolation,connectStream} from '../../integrations/dsh-workbench/verification/personal-runtime/streams.mjs';
 // @ts-ignore meaningful native proof assertions
@@ -159,7 +159,15 @@ try {
   page.on('pageerror',(error:Error)=>report.pageErrors.push(redact(error.message)));
   page.on('console',(message:any)=>{if(message.type()==='error')(report.consoleErrors??=[]).push({owner:owner.id,text:diagnosticRedact(message.text()).slice(0,1000)});});
   context.on('requestfailed',(request:any)=>{const path=new URL(request.url()).pathname;if(path.startsWith('/api/'))(report.nativeRequestFailures??=[]).push({owner:owner.id,path,method:request.method(),check:current,message:diagnosticRedact(request.failure()?.errorText??'unknown')});});
-  context.on('response',async(response:any)=>{const path=new URL(response.url()).pathname;if(path.startsWith('/api/')&&response.status()>=400){const entry:any={owner:owner.id,path,method:response.request().method(),status:response.status(),contentType:response.headers()['content-type']??null,check:current};const lifecycle=['refresh and relogin preserve own provider catalog and own history','account change and expired login stop stale native access'].includes(current)&&[401,409].includes(response.status());if(lifecycle)(report.expectedDenied??=[]).push(entry);else report.unexpectedDenied.push(entry);try{if(path==='/api/credentials/describe')entry.args=response.request().postDataJSON()?.payload?.args;const text=await response.text();entry.response=diagnosticRedact(text.slice(0,1000));try{const value=JSON.parse(text);entry.code=value.code??value.result?.error?.code??null;}catch{entry.code='NON_JSON';}}catch{entry.bodyUnavailable=true;}}else if(path.startsWith('/metaontoos-platform/')&&path.includes('-api')&&response.status()>=400)(report.businessDenied??=[]).push({owner:owner.id,path,status:response.status(),check:current,fixtureHasBusinessRole:false});});
+  context.on('response',async(response:any)=>{
+   const path=new URL(response.url()).pathname,method=response.request().method(),status=response.status();
+   if(path.startsWith('/api/')&&status>=400){
+    const entry:any={owner:owner.id,path,method,status,contentType:response.headers()['content-type']??null,check:current};
+    if(isKnownOfficialShellDenial(entry)){report.knownOfficialShellDenied??=[];report.knownOfficialShellDenied.push(entry);return;}
+    const lifecycle=['refresh and relogin preserve own provider catalog and own history','account change and expired login stop stale native access'].includes(current)&&[401,409].includes(status);if(lifecycle)(report.expectedDenied??=[]).push(entry);else report.unexpectedDenied.push(entry);
+    try{if(path==='/api/credentials/describe')entry.args=response.request().postDataJSON()?.payload?.args;const text=await response.text();entry.response=diagnosticRedact(text.slice(0,1000));try{const value=JSON.parse(text);entry.code=value.code??value.result?.error?.code??null;}catch{entry.code='NON_JSON';}}catch{entry.bodyUnavailable=true;}
+   }else if(path.startsWith('/metaontoos-platform/')&&path.includes('-api')&&status>=400)(report.businessDenied??=[]).push({owner:owner.id,path,status,check:current,fixtureHasBusinessRole:false});
+  });
  }
  const rpcRaw=async(owner:typeof owners[number],method:string,args:any={},options:any={})=>{
   const response=await fetch(origin+'/api/'+method,{method:'POST',headers:{Cookie:owner.cookie,Origin:origin,'Content-Type':'application/json','X-MetaOntoOS-Account-Match':options.accountMatch??owner.accountId},body:JSON.stringify({type:'client-request',rpcId:randomUUID(),method,payload:{args}})});

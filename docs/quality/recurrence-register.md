@@ -69,6 +69,8 @@
 
 | DSH-PREVIEW-ADMISSION | P0 官方宿主兼容 | 升级到 DSH 0.2.3-alpha.2 后，`connection.admit` 跨插件调用抛 `cannot get property "connection.authentication" without inject`；临时让它恒放行后，未持有 DSH 会话的预览访客可匿名读取并创建识别任务 | 旧版 `connection.requestRejection` 已移除。0.2.3 把校验放进 `webserver/authorize` 事件；`AccountWebServer.authorize` 为委托业务前缀返回合成 owner peer，不能代表官方准入，预览业务网关又绕过原生路由校验 | 已修复（本地 main `801647d8`）：兼容层对预览业务网关用 `ctx.bail(webServer, 'webserver/authorize', facts, 'required')` 直接询问官方监听器，只接受带 peer 的 allow，拒绝透传 401/403/503；账号模式委托网关仍由应用会话与后端传输校验。真实浏览器 fixture 从未认证请求得到 200 恢复为 401/403 并通过 7 项流程；官方平台浏览器套件里共享配置的匿名状态检查也改为断言 401，不再用旧预览兼容时的 200 作为期望；`connection-compat` 9/9、加 `account-webserver` 共 43/43 | `node --test integrations/dsh-workbench/test/connection-compat.test.mjs integrations/dsh-workbench/test/account-webserver.test.mjs` | Lead | 已修复待生产验证 | 2026-12-18 |
 
+| CI-PERSONAL-RUNTIME-SHELL-READY | P1 验收工具 | 自托管 Runner 的个人运行时验收在原生容器已启动且官方工作台完整出现后仍超时；同时把壳层 403 探测误记为业务拒绝 | `loginOwner` 等待官方 SPA 达到 `networkidle`，而后台启动请求使等待必达 30 秒超时；`/api/` 拒绝收集未区分官方壳层的 `POST /api/remoteConnection/loginUrl` 403 探测 | 已修复（本地，待提交）：工作台登录改用会话节点 + `document.readyState === 'complete'` 的显式就绪屏障；仅精确的壳层探测 403 单列 `knownOfficialShellDenied`，其他拒绝仍保留既有分类和 `unexpectedDenied=[]` 断言；新增分类/调用顺序回归 | `node --test integrations/dsh-workbench/test/personal-runtime-browser-evidence.test.mjs` | Lead | 已修复待生产验证 | 2026-12-18 |
+
 ## 每轮验收必须复跑的回归集
 
 ```bash

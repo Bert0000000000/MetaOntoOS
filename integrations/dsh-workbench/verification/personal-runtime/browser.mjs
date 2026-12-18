@@ -3,6 +3,28 @@ import {resolve} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {dismissNativeSetup,openPlatformHome} from '../../scripts/browser-support.mjs';
 
+/**
+ * The official shell keeps background boot/lifecycle requests open after the
+ * workspace is rendered, so Playwright's `networkidle` is not a readiness
+ * signal here (it timed out in CI even though the full workbench was visible).
+ * Wait for the mounted native session and a completed document instead.
+ */
+export async function waitForNativeWorkspace(page,{timeout=30000}={}) {
+  await page.locator('[data-conversation-session]').waitFor({timeout});
+  await page.waitForFunction(()=>document.readyState==='complete',null,{timeout});
+}
+
+/**
+ * The official web shell probes remoteConnection/loginUrl on every page load.
+ * Personal native mode intentionally allowlists only remoteConnection/status
+ * (plus web/listProviders), so that static-shell probe is a known 403 that does
+ * not grant or consume any owner capability. Keep the exception exact so every
+ * other API denial remains an acceptance failure.
+ */
+export function isKnownOfficialShellDenial({path,method,status}) {
+  return method==='POST'&&path==='/api/remoteConnection/loginUrl'&&status===403;
+}
+
 export async function loginOwner(page,origin,owner,password) {
  await page.goto(origin+'/login');
  await page.getByLabel('工作邮箱',{exact:true}).fill(owner.email);
@@ -13,11 +35,10 @@ export async function loginOwner(page,origin,owner,password) {
  // alpha.5 restores the native session as a panel and can show its preview dialog first;
  // dismiss it and select the platform home instead of assuming it is the visible panel.
  await dismissNativeSetup(page,3000);
- await openPlatformHome(page);
- const session=await page.request.get(origin+'/metaontoos-platform/auth/session',{headers:{Origin:origin}});assert.equal(session.status(),200);assert.equal((await session.json()).user?.id,owner.accountId,'Native home must confirm the intended active owner');
- await page.locator('[data-conversation-session]').waitFor({timeout:30000});
- await page.waitForLoadState('networkidle',{timeout:30000});
- await dismissNativeSetup(page,3000);
+  await openPlatformHome(page);
+  const session=await page.request.get(origin+'/metaontoos-platform/auth/session',{headers:{Origin:origin}});assert.equal(session.status(),200);assert.equal((await session.json()).user?.id,owner.accountId,'Native home must confirm the intended active owner');
+  await waitForNativeWorkspace(page);
+  await dismissNativeSetup(page,3000);
 }
 export async function openOwnerWorkbench(page,origin) {
  await page.goto(origin+'/workbench');
