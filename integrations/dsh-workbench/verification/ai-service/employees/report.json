@@ -1,8 +1,8 @@
 {
-  "at": "2026-12-18T12:30:58.947Z",
-  "sourceRevision": "7affd2a406fd9d4813cbc22d9d797a35c2b64eef",
+  "at": "2026-12-18T12:49:12.712Z",
+  "sourceRevision": "5bb23c6e95b1bdbe3f8d1f13422186beac89b8d4",
   "origin": "http://127.0.0.1:3143",
-  "workspaceId": "test-ai-ui-d6ea4181-f54a-445b-b3e0-e5a7a30b747e",
+  "workspaceId": "test-ai-ui-8a66a04b-f5d6-4bfc-b651-621595319b94",
   "clientSha256": "1e5af1536fae18ccff59f684cea09c551bcef9e96081cb532a226c6d2d5a3efd",
   "checks": [
     {
@@ -174,7 +174,7 @@
   "accountSession": {
     "mode": "account",
     "verified": true,
-    "accountId": "848a7169-67c3-4735-a77f-9d5af45d25d5"
+    "accountId": "d17f63e5-5560-4a6a-97f0-6ba7a0bfc9ae"
   },
   "employeeDraftOntology": {
     "modelId": "ot-native-employee-catalog-0001",
@@ -188,11 +188,11 @@
     "newInputLost": false
   },
   "fixedVersion": {
-    "resourceId": "de3fe486-38ab-4926-a2e4-ca6822bbedfd",
+    "resourceId": "711f4fae-49ff-4a6a-a221-52defc1fc148",
     "version": 1,
-    "configSha256": "f7c1418744e375f2235a8b3aaad20a2eb76b01650dadb8b9037784b06fa5e6be"
+    "configSha256": "51dcbc9590b09517df7249a9f9bbd9918c8eddbba077749e1cb18dc067c7b538"
   },
-  "legacyMethodId": "73c72329-35fa-4dc6-8c35-056f9fdc9c67",
+  "legacyMethodId": "1d7f6c07-2927-434a-9196-83f89e315596",
   "pagination": {
     "firstPageRows": 20,
     "totalRows": 24,
@@ -200,8 +200,8 @@
     "kindAndSearchBoundCursor": true
   },
   "restart": {
-    "beforePid": 55660,
-    "afterPid": 57596
+    "beforePid": 41612,
+    "afterPid": 75760
   },
   "mobile": {
     "width": 390,
@@ -215,5 +215,5 @@
   },
   "stableSource": true,
   "completed": true,
-  "finishedAt": "2026-12-18T12:31:39.817Z"
+  "finishedAt": "2026-12-18T12:49:54.614Z"
 }

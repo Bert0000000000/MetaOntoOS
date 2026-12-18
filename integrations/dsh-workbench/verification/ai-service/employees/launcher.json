@@ -1,7 +1,7 @@
 {
-  "at": "2026-12-18T12:30:48.515Z",
+  "at": "2026-12-18T12:49:02.154Z",
   "origin": "http://127.0.0.1:3143",
-  "workspaceId": "test-ai-ui-d6ea4181-f54a-445b-b3e0-e5a7a30b747e",
+  "workspaceId": "test-ai-ui-8a66a04b-f5d6-4bfc-b651-621595319b94",
   "checks": [
     {
       "name": "isolated real API and official dsh ready",
@@ -152,5 +152,5 @@
   },
   "workspaceCleaned": true,
   "existingDataPreserved": true,
-  "finishedAt": "2026-12-18T12:31:42.773Z"
+  "finishedAt": "2026-12-18T12:49:57.558Z"
 }
