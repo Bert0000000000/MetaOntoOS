@@ -81,6 +81,8 @@
 
 | CI-PERSONAL-RUNTIME-ATTACHMENT-READ-WIRE | P1 验收工具 | 自托管 Runner 的原生模型验收在图片持久化回读处收到 `gateway/input-invalid`：`wire field "request" failed boundary validation`，此前上传与模型收发已通过 | 验收脚本把已持久化图片的读取请求错误构造成 `{request:{sessionId,attachmentId}}`；官方 `session/attachment` 严格线协议要求 `{request:{sessionId,attachment:{attachmentId,mediaType,bytes,width,height,name?,originalDimensions?}}}`，`attachmentId` 不允许平铺在根上 | 本地修复（待提交）：新增 `imageAttachmentReadRequest` 验证并构造官方嵌套形状、白名单可选字段且不修改输入，A 自读和 B 跨会话/跨引用拒绝断言三处统一使用；不修改生产网关、权限、附件实现或预期拒绝。新增协议回归与相邻浏览器证据回归 5/5、两个 typecheck 与 diff check 退出 0；待新 CI run 的真实回读结果与生产验证 | `node --test integrations/dsh-workbench/test/personal-runtime-attachment-wire.test.mjs integrations/dsh-workbench/test/personal-runtime-browser-evidence.test.mjs` | Lead | 已修复待生产验证 | 2026-12-18 |
 
+| CI-PERSONAL-RUNTIME-OWNER-DENIAL | P1 验收工具 | 自托管 Runner 的图片上传与 A 自读已通过，验收在 B 访问 A 图片的拒绝码断言处失败：实际 `session/attachment-invalid`，断言只接受 `session/not-found` | 官方附件 RPC 对不可见会话和外会话附件统一返回不透明拒绝码 `session/attachment-invalid`；验收把“拒绝了”错误地等同于某一种错误码，导致后续跨引用拒绝与 AI UI 阶段没有执行 | 已修复（本地 main，待本提交 CI 验证）：验收新增 `isAttachmentAccessDeniedErrorCode`，仅接受官方两种拒绝码 `session/attachment-invalid` / `session/not-found`，保持拒绝结果、无数据/元数据泄漏断言和后续检查；新增回归验证两种拒绝码及空值/内部错误等不被误接受。不修改产品附件权限或网关。附件回归 2/2 通过，待新 CI run 与生产验证 | `node --test integrations/dsh-workbench/test/personal-runtime-attachment-wire.test.mjs` | Lead | 已修复待生产验证 | 2026-12-18 |
+
 ## 每轮验收必须复跑的回归集
 
 ```bash

@@ -38,3 +38,11 @@ export function imageAttachmentReadRequest(sessionId,reference){
  };
  return {request:{sessionId,attachment}};
 }
+/**
+ * The official attachment RPC may collapse an invisible session or an attachment
+ * outside the caller's session into the same opaque denial. Both prove that a
+ * foreign reference was not served; do not require it to reveal which lookup failed.
+ */
+export function isAttachmentAccessDeniedErrorCode(code){
+ return code==='session/attachment-invalid'||code==='session/not-found';
+}
