@@ -71,7 +71,17 @@ test('personal gateway sends semantic, mapping and kernel routes to the platform
  ];
  for(const [path,target] of reads){const r=await f.raw('/metaontoos-platform/'+path);assert.equal(r.status,200,path);assert.equal(f.hits.business.at(-1)?.url,target,path);}
  assert.equal(nativeStarts,0);assert.equal(f.hits.native.length,0);
- for(const hit of f.hits.business){assert.equal(hit.cookie,'metaontoos_session=a');assert.equal(hit.headers.authorization,'Bearer synthetic-business-transport');assert.equal(hit.headers['x-metaontoos-account-match'],undefined);}
+  for(const hit of f.hits.business){assert.equal(hit.cookie,'metaontoos_session=a');assert.equal(hit.headers.authorization,'Bearer synthetic-business-transport');assert.equal(hit.headers['x-metaontoos-account-match'],undefined);}
+});
+
+test('official image uploads preserve the optional mediaType query while unknown parameters stay refused',async t=>{
+ const f=await boundaryFixture(t);
+ const upload=await f.raw('/api/session/uploadFileBinary?sessionId=session-a&mediaType=image%2Fpng&name=private-a.png',{method:'POST','Content-Type':'application/octet-stream',body:Buffer.from([137,80,78,71,13,10,26,10])});
+ assert.equal(upload.status,200);assert.equal(f.hits.native.length,1);
+ assert.equal(f.hits.native[0].url,'/api/session/uploadFileBinary?sessionId=session-a&mediaType=image%2Fpng&name=private-a.png');
+ assert.equal(f.hits.native[0].raw.length,8);
+ const unknown=await f.raw('/api/session/uploadFileBinary?sessionId=session-a&mediaType=image%2Fpng&name=private-a.png&redirect=https%3A%2F%2Foutside.example',{method:'POST','Content-Type':'application/octet-stream',body:'not-an-image'});
+ assert.equal(unknown.status,400);assert.equal(f.hits.native.length,1);
 });
 
 test('semantic gateway validates the frozen account before consuming its transport precondition and retains all domain guards',async t=>{

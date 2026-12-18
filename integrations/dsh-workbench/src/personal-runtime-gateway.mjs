@@ -279,7 +279,10 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
    if(path.startsWith('/api/')){
     if(path==='/api/session/uploadFileBinary'){
      if(req.method!=='POST'||String(req.headers['content-type']).split(';')[0]!=='application/octet-stream')throw fail(415);
-     if([...url.searchParams.keys()].some(k=>!['sessionId','name'].includes(k))||!url.searchParams.get('sessionId'))throw fail(400);
+      // The official image upload client adds `mediaType` to the same raw-byte
+      // route used for generic attachments. Forward only those documented
+      // parameters; the native upload handler validates and stages the bytes.
+      if([...url.searchParams.keys()].some(k=>!['sessionId','name','mediaType'].includes(k))||!url.searchParams.get('sessionId'))throw fail(400);
     }else{
      if(req.method!=='POST'||url.search||String(req.headers['content-type']).split(';')[0]!=='application/json')throw fail(405);
      bytes=await body(req,32*1024*1024);let envelope;try{envelope=JSON.parse(bytes.toString('utf8'));}catch{throw fail(422);}
