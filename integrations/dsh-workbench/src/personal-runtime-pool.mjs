@@ -9,6 +9,18 @@ import {request as requestHttps} from 'node:https';
 const execute=promisify(execFile);
 const hash=value=>createHash('sha256').update(value).digest('hex');
 const LABEL='io.metaontoos.personal-runtime';
+// Nested runners whose parent cgroup was not delegated cannot apply these
+// flags to a child container. Keep the strict flags as the default; only an
+// explicit opt-in (used by an outer container with aggregate limits) omits them.
+const RESOURCE_LIMITS=Object.freeze({
+  'per-runtime':Object.freeze(['--cpus=1','--memory=1g','--memory-swap=1g','--pids-limit=128']),
+  'parent-aggregate':Object.freeze([]),
+});
+function launchDiagnostic(error,secret) {
+  let text=[error?.message,error?.stderr].filter(value=>typeof value==='string').join(' | ');
+  if(typeof secret==='string'&&secret)text=text.split(secret).join('[redacted]');
+  return text.replace(/[\r\n\t]+/g,' ').slice(0,2000);
+}
 // Shared by every pool in this process: a lease being created is already
 // protected from a second pool before its Docker create response returns.
 const activeLeases=new Set();
@@ -44,9 +56,11 @@ async function privateDirectory(path) {
   } else await chmod(path,0o700);
 }
 /** Trusted host only. Never return this object's native cookie/origin through browser APIs. */
-export function createPersonalRuntimePool({runtimeRoot,image,brokerOrigin,publicOrigin,prefix='metaontoos-personal',run=dockerRun,fetch=bootstrapFetch,readinessTimeoutMs=90000,healthyForMs=5000,processProbe=managerAlive}) {
+export function createPersonalRuntimePool({runtimeRoot,image,brokerOrigin,publicOrigin,prefix='metaontoos-personal',run=dockerRun,fetch=bootstrapFetch,readinessTimeoutMs=90000,healthyForMs=5000,processProbe=managerAlive,resourceLimits='per-runtime'}) {
   if(!runtimeRoot||!/^[-a-zA-Z0-9][a-zA-Z0-9._/:@-]*$/.test(image??'')||image.startsWith('-')||!brokerOrigin||!publicOrigin||!/^[-a-z0-9]{1,40}$/.test(prefix))throw new Error('Invalid personal runtime configuration.');
   if(!Number.isFinite(healthyForMs)||healthyForMs<0||healthyForMs>60000)throw new Error('Invalid personal runtime health window.');
+  if(!Object.hasOwn(RESOURCE_LIMITS,resourceLimits))throw new Error('Invalid personal runtime resource limits policy.');
+  const resourceLimitArgs=RESOURCE_LIMITS[resourceLimits];
   let imageId=image;
   const base=resolve(runtimeRoot),namespace=hash(process.platform==='win32'?base.toLowerCase():base).slice(0,12),authority=new URL(publicOrigin).host;
   for(const origin of [brokerOrigin,publicOrigin]){const url=new URL(origin);if(!['http:','https:'].includes(url.protocol)||url.username||url.password||url.search||url.hash||/[\r\n\0]/.test(origin))throw new Error('Invalid personal runtime configuration.');}
@@ -148,7 +162,7 @@ export function createPersonalRuntimePool({runtimeRoot,image,brokerOrigin,public
       await prepare('volume',home,key);await prepare('volume',work,key);state.networkId=(await prepare('network',network,key,lease.nonce)).Id;
       const envPath=privateFiles(directory,lease.nonce).env;
       await writeFile(envPath,`METAONTOOS_BROKER_ORIGIN=${brokerOrigin}\nMETAONTOOS_BROKER_CAPABILITY=${owner.capability}\nMETAONTOOS_PUBLIC_ORIGIN=${new URL(publicOrigin).origin}\nMETAONTOOS_DSH_ADMINISTRATION=${owner.administration===true?'1':'0'}\nMETAONTOOS_ACCOUNT_ID=${owner.accountId}\nMETAONTOOS_WORKSPACE_ID=${owner.workspaceId}\nMETAONTOOS_OWNER_KEY=${key}\n`,{mode:0o600,flag:'wx'});
-      try{await run(['run','--detach','--name',id,...labelArgs(key,lease.nonce,'native'),'--network',network,...(process.platform==='win32'?[]:['--add-host','host.docker.internal:host-gateway']),'--read-only','--init','--cap-drop=ALL','--security-opt=no-new-privileges','--cpus=1','--memory=1g','--memory-swap=1g','--pids-limit=128','--tmpfs','/tmp:rw,exec,nosuid,nodev,size=128m,mode=1777','--tmpfs','/run/dsh:rw,nosuid,nodev,noexec,size=16m,uid=1000,gid=1000,mode=0700','--log-driver=json-file','--log-opt=max-size=5m','--log-opt=max-file=2','--publish','127.0.0.1::3080','--mount',`type=volume,source=${home},target=/home/dsh`,'--mount',`type=volume,source=${work},target=/workspace`,'--env-file',envPath,imageId]);}catch{/* Read back an uncertain native create before deciding whether cleanup is ours. */}
+      try{await run(['run','--detach','--name',id,...labelArgs(key,lease.nonce,'native'),'--network',network,...(process.platform==='win32'?[]:['--add-host','host.docker.internal:host-gateway']),'--read-only','--init','--cap-drop=ALL','--security-opt=no-new-privileges',...resourceLimitArgs,'--tmpfs','/tmp:rw,exec,nosuid,nodev,size=128m,mode=1777','--tmpfs','/run/dsh:rw,nosuid,nodev,noexec,size=16m,uid=1000,gid=1000,mode=0700','--log-driver=json-file','--log-opt=max-size=5m','--log-opt=max-file=2','--publish','127.0.0.1::3080','--mount',`type=volume,source=${home},target=/home/dsh`,'--mount',`type=volume,source=${work},target=/workspace`,'--env-file',envPath,imageId]);}catch(error){console.error('metaontoos-personal-runtime-launch-create',launchDiagnostic(error,owner.capability));/* Read back an uncertain native create before deciding whether cleanup is ours. */}
       const created=await inspect('container',id);if(!owned(created,key,lease.nonce,'native')||!created.Id)throw new Error('native activation not created');state.containerId=created.Id;
       const deadline=Date.now()+readinessTimeoutMs;let entryUrl,port;
       while(Date.now()<deadline){
@@ -167,7 +181,7 @@ export function createPersonalRuntimePool({runtimeRoot,image,brokerOrigin,public
       await writeFile(privateFiles(directory,lease.nonce).receipt,JSON.stringify({id,origin,authority,startedAt:new Date().toISOString()}),{mode:0o600,flag:'wx'});
       await rm(envPath,{force:true});return state.result;
     }catch(error){
-      console.error('metaontoos-personal-runtime-launch',error instanceof Error?error.message:'unknown');
+      console.error('metaontoos-personal-runtime-launch',error instanceof Error?launchDiagnostic(error,owner.capability):'unknown');
       await release(state,key).catch(releaseError=>console.error('metaontoos-personal-runtime-release',releaseError instanceof Error?releaseError.message:'unknown'));
       throw new Error('Personal runtime unavailable.');
     }

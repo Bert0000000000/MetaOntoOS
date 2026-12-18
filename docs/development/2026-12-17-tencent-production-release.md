@@ -54,3 +54,9 @@
 - 自托管 Runner 位于生产宿主特权容器内，属于私有仓库设施，不能开放给不可信 PR；具体隔离与资源边界见 `docs/operations/2026-12-17-self-hosted-ci-runner.md` ↗。
 - 本次转移采用大归档并发下载，耗时仍受 Runner 到 GitHub 的网络影响。后续若改用其它源码入站缓存，仍须受发布租约、过期清理与精确 SHA/摘要校验约束。
 - 生产当前运行 `75e97196`，而活动分支后续包含该提交之外的发布记录和总览交互修复；只有后续提交再次通过完整 CI 并按受控流程部署后，才能升级“当前生产版本”的描述。
+
+## 2026-12-18：自托管 Runner 原生验收的 cgroup 适配
+
+- `02de5287` 的 CI run `50188830090` 中 `Source tests and builds`、六个原型/官网浏览器 job 与质量门禁均通过；`Browser (website and official dsh)` 在个人运行时验收首先启动原生容器处失败。归档的 `report.json`（`verification/tencent-release-20261217/ci-50188830090/`）显示 Docker `run` 返回 125，native 容器异常退出 128 且停在 `created`，最后已清理容器、网络、卷与测试库。结合 `infra/ci-runner/README.md` 的内层 `cgroupfs` 限制，定位为验收此前固定传入的单容器 cgroup 限额在嵌套 Runner 不受支持；该失败版本没有上传或发布。
+- 代码修复保持严格默认：`createPersonalRuntimePool` 的 `resourceLimits` 默认 `per-runtime`，安全隔离参数不变；新增显式 `parent-aggregate` 策略只供外层已有聚合上限的 CI 验收使用，并由验收脚本在 `CI=true` 且工作流显式设置环境变量时选择，非 CI 强制保持默认。未知策略在任何 Docker 操作前拒绝。回归测试同时验证默认四个限额仍在、聚合策略仅移除四个 cgroup 限额且其余隔离参数完整、未知策略 fail-closed。
+- 该阶段的验证是本地单元/服务回归与静态核对；嵌套 Runner 的真实通过结果须以修复提交的新 CI run 与其 personal-runtime `report.json` 的 `resourceLimits` 为准，不把本地回归写成生产已发布。

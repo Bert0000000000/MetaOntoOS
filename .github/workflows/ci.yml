@@ -250,6 +250,8 @@ jobs:
         env:
           METAONTOOS_CI_DATABASE_URL: postgres://postgres:metaontoos_ci_ephemeral@127.0.0.1:56422/postgres
           METAONTOOS_PLAYWRIGHT_PACKAGE: ${{ github.workspace }}/.github/ci/package.json
+          # Nested runner cgroups cannot apply per-runtime limits; its outer container enforces 3 CPU / 10 GiB / 4096 PID aggregate.
+          METAONTOOS_PERSONAL_RUNTIME_RESOURCE_LIMITS: parent-aggregate
         run: node backend/node_modules/tsx/dist/cli.mjs --tsconfig backend/tsconfig.json backend/scripts/verify-personal-runtime.ts
       - name: Verify agent-centered AI UI and persisted digital employees in the official workbench
         env:

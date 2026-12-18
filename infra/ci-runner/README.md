@@ -66,3 +66,8 @@ Runner 容器内为 git 设置了 `http.version=HTTP/1.1`，**不设置低速超
 - 已通过：`Merge quality gate`、`Workflow validation`、`Browser (prototype-application)`、`Browser (prototype-data-shared)`、`Browser (prototype-ontology)`、`Browser (prototype-ai)`。
 - 仍需业务侧处理：`Source tests and builds` 的后端类型检查和 661 项普通测试通过（651 pass / 10 skipped），但真库套件 242 项中 6 项失败（232 pass / 4 skipped），集中在图表语义契约、手工绑定读取、只读账号权限、受控查询、当前操作者字段范围、平台状态原子更新/RLS 等断言；`Browser (website and official dsh)` 在官网嵌入路由、工作台“新建本体”入口、会话输入区、设置接口超时及星图粒子命中测试上失败。汇总 job `CI` 因上述真实失败按规则转红；这些失败不是 Runner 启动或夹具缺失。
 - 分支同时修正了两处基础设施适配：后端一个测试文件中的类型收窄使 `typecheck` 通过；工作流 checkout 保留原型回归直接读取的历史夹具（见上），其余验证目录仍不下载。
+
+## 验证记录（2026-12-18）
+
+- `02de5287` 的 [run 50188830090](https://github.com/Bert0000000000/MetaOntoOS/actions/runs/50188830090) 中 Source tests and builds、六个原型/官网浏览器检查、质量门禁与工作流校验已通过，只有 `Browser (website and official dsh)` 的个人运行时原生验收失败。artifact `report.json` 记录：隔离 Docker 的 `run` 退出 125，native 容器停在 `state=created, ExitCode=128`，随后清理成功；这与上面的内层 `cgroupfs` 无法应用单容器 cgroup 限额一致。
+- 修复没有删除生产环境的资源限制，而是把选择显式化：个人运行时池默认仍传 `--cpus=1 --memory=1g --memory-swap=1g --pids-limit=128`；只有验收脚本在 `CI=true` 且工作流显式设置 `METAONTOOS_PERSONAL_RUNTIME_RESOURCE_LIMITS=parent-aggregate` 时省略这四个参数，仍保留只读根文件系统、capability 清空、no-new-privileges、独立卷/网络与私网监听。`report.json` 写入 `resourceLimits` 以便区分验证口径。本地池回归 23/23 与个人运行时关联网关/服务测试 64/64 通过；`parent-aggregate` 只验证外层的 3 CPU / 10 GiB / 4096 PID 聚合边界，不声明测得了单运行时限额，后者仍由默认生产路径与本地回归覆盖。新 CI 的嵌套 Docker 实际结果以对应新 run 的 artifact 为准。

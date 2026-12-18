@@ -30,7 +30,7 @@ test('image recreate preserves volumes, updates future ensures and rolls back on
  let failOnce=false;const failing=await fixture(t,{intercept:async args=>{if(args[0]==='run'&&failOnce){failOnce=false;throw new Error('new image failed');}}});await failing.pool.ensure(owner);failOnce=true;
  await assert.rejects(failing.pool.recreate(owner,next),/Personal runtime unavailable/);assert.equal(failing.pool.imageId(),'fixture:locked');assert.ok((await failing.pool.ensure(owner)).id);
 });
-async function fixture(t,{fail=false,intercept,afterInspect,afterCreate,healthyForMs,processProbe}={}) {
+async function fixture(t,{fail=false,intercept,afterInspect,afterCreate,healthyForMs,processProbe,resourceLimits}={}) {
   const runtimeRoot=await mkdtemp(join(tmpdir(),'personal-pool-'));t.after(()=>rm(runtimeRoot,{recursive:true,force:true}));
   const calls=[],objects=new Map();let counter=0;
   const objectFor=name=>objects.get(name)??[...objects.values()].find(value=>value.Id===name);
@@ -59,7 +59,7 @@ async function fixture(t,{fail=false,intercept,afterInspect,afterCreate,healthyF
     return '';
   };
   const fetch=async(url,init)=>{assert.match(url,/^http:\/\/127\.0\.0\.1:42001\/\?token=private-token$/);assert.equal(init.headers.Host,'127.0.0.1:3103');return new Response(null,{status:303,headers:{'set-cookie':'dsh-auth-fixture=private-cookie; HttpOnly; Path=/'}});};
-  const pool=createPersonalRuntimePool({runtimeRoot,image:'fixture:locked',brokerOrigin:'http://host.docker.internal:42000/private',publicOrigin:'http://127.0.0.1:3103',prefix:'test-personal',run,fetch,readinessTimeoutMs:100,...(healthyForMs===undefined?{}:{healthyForMs}),...(processProbe?{processProbe}:{})});
+  const pool=createPersonalRuntimePool({runtimeRoot,image:'fixture:locked',brokerOrigin:'http://host.docker.internal:42000/private',publicOrigin:'http://127.0.0.1:3103',prefix:'test-personal',run,fetch,readinessTimeoutMs:100,...(healthyForMs===undefined?{}:{healthyForMs}),...(processProbe?{processProbe}:{}),...(resourceLimits===undefined?{}:{resourceLimits})});
   t.after(()=>pool.close());
   const secondPool=()=>{const result=createPersonalRuntimePool({runtimeRoot,image:'fixture:locked',brokerOrigin:'http://broker.test/private',publicOrigin:'http://127.0.0.1:3103',prefix:'test-personal',run,fetch,readinessTimeoutMs:100});t.after(()=>result.close());return result;};
   const key=createHash('sha256').update(JSON.stringify([owner.workspaceId,owner.accountId])).digest('hex'),namespace=createHash('sha256').update(process.platform==='win32'?resolve(runtimeRoot).toLowerCase():resolve(runtimeRoot)).digest('hex').slice(0,12);
@@ -76,6 +76,18 @@ test('same owner concurrent ensures launch once with fixed safe resources and pr
  assert.equal(args.includes('host.docker.internal:host-gateway'),process.platform!=='win32');
  assert.ok(!JSON.stringify(args).includes('capability-a'));assert.ok(!args.some(a=>a.includes('type=bind')||a.includes('docker.sock')||a==='--privileged'));
  assert.equal(results[0].cookie,'dsh-auth-fixture=private-cookie');assert.equal(results[0].authority,'127.0.0.1:3103');
+});
+test('parent-aggregate policy omits only per-container cgroup flags and keeps process isolation',async t=>{
+ const {pool,calls}=await fixture(t,{resourceLimits:'parent-aggregate'});await pool.ensure(owner);
+ const args=calls.find(a=>a[0]==='run');
+ for(const flag of ['--cpus','--memory','--memory-swap','--pids-limit'])assert.ok(!args.some(value=>value===flag||value.startsWith(flag+'=')),flag);
+ for(const value of ['--read-only','--init','--cap-drop=ALL','--security-opt=no-new-privileges','--tmpfs','--mount','127.0.0.1::3080'])assert.ok(args.includes(value),value);
+ assert.ok(!args.some(value=>value.includes('type=bind')||value.includes('docker.sock')||value==='--privileged'));
+ assert.equal(args.filter(value=>value==='--mount').length,2);
+});
+test('unknown runtime resource limits policy fails closed before any Docker command',async t=>{
+ const {runtimeRoot,run,fetch}=await fixture(t);
+ assert.throws(()=>createPersonalRuntimePool({runtimeRoot,image:'fixture:locked',brokerOrigin:'http://host.docker.internal:42000/private',publicOrigin:'http://127.0.0.1:3103',run,fetch,resourceLimits:'automatic'}),/Invalid personal runtime resource limits policy/);
 });
 test('healthy ensures reuse the activation without Docker CLI work until invalidated',async t=>{
  const f=await fixture(t);const first=await f.pool.ensure(owner),before=f.calls.length;
