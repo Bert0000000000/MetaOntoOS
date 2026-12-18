@@ -96,6 +96,21 @@ export async function selectNativeModel(page,channel) {
  await modelMenu.waitFor({state:'hidden'});
  await page.getByRole('button',{name:'选择模型，当前 '+channel.model,exact:true}).waitFor();
 }
+export async function waitForNativeImageReady(page,attachment,uploadResponse){
+ const response=await uploadResponse;
+ const result=await response.json().catch(()=>null);
+ assert.equal(response.status(),200,'Official image upload must return HTTP 200');
+ assert.equal(result?.ok,true,'Official image upload must return an accepted receipt');
+ // The official attachment rail mounts the preview (and its remove button)
+ // while the upload is still in flight. The preview button carries aria-busy
+ // until the official upload runtime has committed the accepted receipt;
+ // pressing Enter before that point is silently ignored by the composer.
+ const preview=page.getByRole('button',{name:attachment.name,exact:true});
+ await preview.waitFor({timeout:30000});
+ await preview.and(page.locator('[aria-busy="true"]')).waitFor({state:'detached',timeout:30000});
+ await preview.waitFor({state:'visible',timeout:30000});
+ return result.value;
+}
 export async function nativeChat(page,owner,{channel=owner.channels[0],newSession=true,marker='NATIVE_ACCEPTANCE:'+randomUUID(),attachment}={}) {
  if(newSession){
   // Cold workspace initialization may itself create a blank session. Wait for
@@ -116,7 +131,12 @@ export async function nativeChat(page,owner,{channel=owner.channels[0],newSessio
  }
  await dismissNativeSetup(page,500);
  await selectNativeModel(page,channel);
- if(attachment){await page.locator('input[type="file"]').first().setInputFiles(attachment);await page.getByRole('button',{name:'移除图片 '+attachment.name,exact:true}).waitFor();}
+ if(attachment){
+  const upload=page.waitForResponse(response=>new URL(response.url()).pathname==='/api/session/uploadFileBinary'&&response.request().method()==='POST',{timeout:30000});
+  await page.locator('input[type="file"]').first().setInputFiles(attachment);
+  await page.getByRole('button',{name:'移除图片 '+attachment.name,exact:true}).waitFor();
+  await waitForNativeImageReady(page,attachment,upload);
+ }
  const composer=page.locator('[contenteditable="true"][role="textbox"],textarea').filter({visible:true}).first();
  await composer.fill(marker+' Return the controlled acceptance answer for my selected channel.');
  const sent=page.waitForRequest(request=>new URL(request.url()).pathname==='/api/session/prompt'&&request.method()==='POST'&&JSON.stringify(request.postDataJSON()?.payload?.args?.request?.content).includes(marker));

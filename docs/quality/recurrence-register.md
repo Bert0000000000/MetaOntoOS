@@ -77,6 +77,8 @@
 
 | DSH-CARRIER-IMAGE-UPLOAD | P1 官方宿主兼容 | 个人工作台向会话添加图片后上传返回 400，附件停在“重试上传”，验收的 A 页面无法发送并发模型请求；官方客户端使用带 `mediaType=image%2Fpng` 的同一条 `uploadFileBinary` 路由 | 网关只允许 `sessionId` 与 `name` 查询参数，把官方客户端的可选 `mediaType` 当作未知参数拒绝；单测此前仅覆盖无 `mediaType` 的普通附件，未覆盖浏览器附件输入 | 已修复（本地 main，待提交）：网关仅放行官方路由约定的 `sessionId`、`name`、可选 `mediaType`，其他查询参数仍拒绝；原生处理器继续负责内容与图片类型校验。先红后绿回归覆盖图片上传转发、媒体类型保留与未知参数拒绝；宿主 `personal-runtime-gateway.test.mjs` 40/40、`typecheck` 通过，待 CI 真实浏览器与生产验证 | `node --test integrations/dsh-workbench/test/personal-runtime-gateway.test.mjs` | Lead | 已修复待生产验证 | 2026-12-18 |
 
+| CI-PERSONAL-RUNTIME-UPLOAD-READY | P1 验收工具 | 图片上传已返回 200 且官方 UI 出现本地预览，但验收的 A 页面没有发出 `/api/session/prompt`，并发模型 fixture 收不到 A 请求而超时 | `nativeChat` 看到附件移除按钮就按 Enter，而官方附件预览在仍上传时也渲染移除按钮；真正可发送要等上传响应的 `ok:true` 且预览按钮退出 `aria-busy="true"` | 已修复（本地 main，待提交）：驱动先等待并校验 uploadFileBinary 的 HTTP 200 与 JSON ok:true，再等待官方同名预览按钮的 aria-busy 脱离，之后按 Enter；不修改产品流程或模型请求断言。新增假上传状态机回归，旧路径必然在就绪前按 Enter 并失败，修复后只发送一次；证据回归 4/4、typecheck 0，待 CI 真实浏览器与生产验证 | `node --test integrations/dsh-workbench/test/personal-runtime-browser-evidence.test.mjs` | Lead | 已修复待生产验证 | 2026-12-18 |
+
 ## 每轮验收必须复跑的回归集
 
 ```bash

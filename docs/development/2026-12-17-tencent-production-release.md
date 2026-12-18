@@ -67,3 +67,23 @@
 - 本轮真实失败点为个人运行时验收的首页登录就绪检查：`loginOwner` 等待官方工作台会话节点出现后再调用 `networkidle`，30 秒超时；归档报告（`verification/tencent-release-20261217/ci-50195977439/`）的页面抓取显示 A 用户已经进入完整的 `/workbench`，而 B 用户尚未登录。另有两条 `POST /api/remoteConnection/loginUrl` 的 403 被旧逻辑全部记作未预期拒绝；该请求是官方壳层的静态探测，按已有策略不应转发，不能读取能力或业务数据。
 - 修复未放宽安全断言：`loginOwner` 改用显式工作台就绪屏障（会话节点 + `document.readyState === 'complete'`），不再要求官方 SPA 达到 `networkidle`。只有精确的 `POST /api/remoteConnection/loginUrl` 且状态 403 才进入单独的 `knownOfficialShellDenied` 证据；其他拒绝仍按既有 `expectedDenied` / 生命周期分类并保留 `unexpectedDenied` 为空断言。新增 `integrations/dsh-workbench/test/personal-runtime-browser-evidence.test.mjs` 回归覆盖分类边界、就绪调用顺序及不调用 `networkidle`。
 - 本地验证：新增浏览器证据回归 3/3 通过（exit 0），`npm run typecheck --prefix backend` 通过（exit 0），`git diff --check` 通过（exit 0）。这些是修复提交前的本地验证；真实结果仍以推送后的新 CI run 与其 `report.json` 是否到达后续凭据/原生模型验收为准，不写成 CI 已全绿或生产已更新。
+
+## 2026-12-18：自托管 Runner 验收的数字员工绑定与隔离图
+
+- `2f4ea55a` 后的 run `50211667560` 进入数字员工阶段并在目录读取返回 403；`4cc61f5e` 修复验收入口：员工角色按真实产品权限边界同时授予 AI、ontology、data 三类资源，验收 fixture 通过公共内核命令幂等发布规范类型，并在页面保存前选择精确 `本体版本`、校验草稿/发布/只读回读的绑定一致。没有放宽后端鉴权，也没有用内存或 mock 替换公共内核。相关 fixture 回归与宿主类型检查本地通过。
+- run `50218221937`（head `debdd262`）中 `Source tests and builds`、其余原型/官网浏览器 job、`Workflow validation`、`Merge quality gate` 通过；`Browser (website and official dsh)` 的真实浏览器已通过 A/B 登录、官方模型设置 UI 的凭据写入、作者/读者权限与员工目录绑定，不再停在 503 `SEMANTIC_UNCONFIGURED`。
+- `debdd262` 在 `.github/workflows/ci.yml` 的 `platform-browser` job 增加仅对该 job 可用的隔离 Neo4j `2026.10.0` 服务，固定镜像 digest、使用一次性凭据和 256/384/128 MB 容器内存上限；`backend/scripts/verify-personal-runtime.ts` 仅在显式 CI 模式把该 loopback 端点传给个人运行时验收，本地默认路径保持不变。`ci-runtime-config.mjs` 与 `ci-runtime-config.test.mjs` 校验“缺参/非 loopback 拒绝”以及工作流服务范围、env、脚本接线；本地回归与质量门禁 29/29 通过。
+
+## 2026-12-18：官方图片附件 `mediaType` 网关拒绝
+
+- run `50218221937` 的归档平台产物中，个人运行时 `report.json` 显示并发真实模型检查失败：B 页面的自动标题请求到达 fixture，但 B 的主请求在 barrier 等待 A；A 页面仍显示 `重试上传 private-a.png` 与操作员尚未发送的草稿，未发出 `/api/session/prompt`。`unexpectedDenied` 精确记录 A 的 `POST /api/session/uploadFileBinary` 返回 400 `PERSONAL_RUNTIME_UNAVAILABLE`，因此 barrier 双方未到齐，fixture 返回 504，根因是图片上传先失败，不应删除附件或放宽模型验收断言。
+- 检查已安装的官方 `@deepseek-ai/dsh-client-file-upload` 客户端：普通附件用 `upload` 发送 `{sessionId,name?}`，图片用 `uploadImage` 发送 `{sessionId,mediaType,name?}`，两者同为 `POST /api/session/uploadFileBinary`，content-type 为 `application/octet-stream`；官方服务端按可选 `mediaType` 选择图片处理。`integrations/dsh-workbench/src/personal-runtime-gateway.mjs` 的裸字节路由白名单只允许 `sessionId` 与 `name`，因此错误拒绝了官方图片请求，且现有网关回归只覆盖普通附件。
+- `9e3de94d` 只把官方文档化的可选 `mediaType` 加入白名单；其余未知查询参数、非 POST、非 `application/octet-stream` 仍拒绝，字节内容与图片类型继续由原生处理器校验和暂存。新增 `personal-runtime-gateway.test.mjs` 回归先真实失败（预置错误 header 为 415，修正测试请求后为 400），修复后检查 `mediaType=image%2Fpng` 原样转发、8 字节 PNG 负载到达原生服务、带额外 `redirect` 查询仍返回 400 且不触达原生服务。该文件 40/40、相邻 52/52、`npm run typecheck --prefix integrations/dsh-workbench` 与质量门禁 29/29 退出码 0。
+- run `50224758595`（head `9e3de94d`）验证了 `mediaType` 修复后的真实链路：个人运行时 `report.json` 记录上传接口已返回 200，且 A 页面出现了带 44 字节 PNG 的 `private-a.png` 附件；但并发模型阶段仍超时，没有宣称该 run 通过。归档产物在 `verification/tencent-release-20261217/ci-50224758595/`。
+- 本轮归档的 `failure-0.png` 与 `progress.json` 把剩余失败定位在验收驱动与官方附件 UI 的就绪竞争：A 页面的草稿文本仍在输入框内、附件尚在浏览器本地预览，服务端未收到 `/api/session/prompt`，B 页面也没有请求到达模型 fixture。网关传回成功回执不等于浏览器已把附件挂到可发送的会话草稿；之前的驱动只要看到移除按钮就按 Enter，可能落在附件组件仍 `aria-busy="true"` 的时间窗。
+
+## 2026-12-18：等待官方附件上传完成后再发送图片消息
+
+- 检查本机官方客户端源码：`ComposerAttachments.tsx` 在附件上传期间渲染带 `aria-busy="true"` 的同名预览按钮；上传响应成功且收据被官方解析器接受后，按钮才退出忙碌态。`uploadImage` 返回 `{ok:true,value:{receiptId,image,...}}`，不是仅以 HTTP 200 判定成功。
+- `nativeChat` 的附件分支先注册 `/api/session/uploadFileBinary` POST 的响应等待，再输入文件；收到响应后校验 HTTP 200 与 JSON `ok:true`，等待官方预览按钮可见且其 `[aria-busy="true"]` 状态脱离，之后才按 Enter 并等待 `/api/session/prompt`。这一修改只加强验收驱动，不修改产品上传、草稿或模型服务逻辑，也不删除任何“模型必须真实收到请求”的断言。
+- 新增 `personal-runtime-browser-evidence.test.mjs` 回归 `native image chat waits for the official upload-ready state before pressing Enter`：假页面在预览刚出现时仍处于忙碌态，若驱动抢先按 Enter，假 composer 会忽略发送并让等待请求超时；修复后的驱动在响应与官方就绪屏障都完成后发送一次。该文件 4/4、host `typecheck` exit 0、`npm run typecheck --prefix integrations/dsh-workbench` exit 0。`npm test --prefix integrations/dsh-workbench` 的本地全量结果为 669 通过、3 失败、1 跳过：两个构建可复现性测试因 Windows 临时目录 esbuild 产物 `Access is denied` 失败，一个语义验收超时失败；均未修改断言、未记为通过。CI 真实浏览器与生产仍待新提交的 run 确认。
