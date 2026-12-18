@@ -73,6 +73,8 @@
 
 | CI-PERSONAL-RUNTIME-EMPLOYEE-BINDING | P1 验收工具 | 自托管 Runner 个人运行时验收的数字员工阶段持续失败：新建员工读取目录返回 403，发布时报 `ONTOLOGY_BINDING_REQUIRED` | 验收角色只授 AI 与 ontology read，平台权限要求 AI、ontology、data 三类资源均允许；验收创建规范员工却未先发布并绑定 active 本体，也未在页面选择 `本体版本` | 已修复（本地，待提交）：验收 fixture 通过公共内核命令幂等创建并发布规范类型，员工角色按产品授权边界同时授 AI/ontology/data；页面在保存草稿前选择精确版本，断言草稿、发布版本与只读回读绑定一致；新增 fixture 回归，不弱化鉴权或验收断言 | `node --test integrations/dsh-workbench/test/employee-catalog-fixture.test.mjs` | Lead | 已修复待生产验证 | 2026-12-18 |
 
+| CI-PERSONAL-RUNTIME-GRAPH | P1 CI 环境 | 自托管 Runner 个人运行时验收在读取本体目录时返回 503 `SEMANTIC_UNCONFIGURED`，尚未进入数字员工 UI/绑定断言 | CI 上的 `.local/runtime-config.json` 只有 PostgreSQL 等配置，未提供 `ontologyKernel`；验收走真实公共内核命令，不能回退内存或 mock | 已修复（待提交/CI）：platform-browser 增加隔离的已固定 digest Neo4j 2026.10.0 服务；仅 CI 验收脚本把显式 loopback 测试端点组装进配置，本地路径不变；纯函数校验缺参/非隔离 origin，静态回归锁住 service、env 与脚本接线 | `node --test integrations/dsh-workbench/test/ci-runtime-config.test.mjs` | Lead | 待 CI 验证 | 2026-12-18 |
+
 ## 每轮验收必须复跑的回归集
 
 ```bash

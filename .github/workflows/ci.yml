@@ -196,6 +196,18 @@ jobs:
           POSTGRES_PASSWORD: metaontoos_ci_ephemeral
         ports: ['56422:5432']
         options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+      neo4j:
+        # Same immutable graph image as the production release. Personal-runtime
+        # acceptance creates a canonical type through the public kernel API and binds
+        # an employee to its published version; it must not fake that boundary.
+        image: neo4j:2026.10.0@sha256:388c0e5c6d4543e3d0e6cee3d1e751c05ad9314aa73342cc63cd0ea0946e38bb
+        env:
+          NEO4J_AUTH: neo4j/metaontoos_ci_ephemeral
+          NEO4J_server_memory_heap_initial__size: 256m
+          NEO4J_server_memory_heap_max__size: 384m
+          NEO4J_server_memory_pagecache_size: 128m
+        ports: ['56643:7474']
+        options: --health-cmd "cypher-shell -u neo4j -p metaontoos_ci_ephemeral 'RETURN 1'" --health-interval 5s --health-timeout 5s --health-retries 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -249,6 +261,8 @@ jobs:
       - name: Verify personal native runtime through PostgreSQL, Docker and official UI
         env:
           METAONTOOS_CI_DATABASE_URL: postgres://postgres:metaontoos_ci_ephemeral@127.0.0.1:56422/postgres
+          METAONTOOS_CI_NEO4J_ORIGIN: http://127.0.0.1:56643
+          METAONTOOS_CI_NEO4J_PASSWORD: metaontoos_ci_ephemeral
           METAONTOOS_PLAYWRIGHT_PACKAGE: ${{ github.workspace }}/.github/ci/package.json
           # Nested runner cgroups cannot apply per-runtime limits; its outer container enforces 3 CPU / 10 GiB / 4096 PID aggregate.
           METAONTOOS_PERSONAL_RUNTIME_RESOURCE_LIMITS: parent-aggregate

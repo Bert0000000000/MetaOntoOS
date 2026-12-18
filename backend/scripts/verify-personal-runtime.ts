@@ -35,11 +35,14 @@ import {overlappingOwnerRequests,terminalTurnFor,findUploadedImage} from '../../
 import {verifyEmployeeNativeCatalog} from '../../integrations/dsh-workbench/verification/ai-service/employees/native-catalog.mjs';
 // @ts-ignore employee catalog ontology fixture
 import {seedEmployeeCatalogOntology} from '../../integrations/dsh-workbench/verification/ai-service/employees/catalog-fixture.mjs';
+// @ts-ignore explicit disposable CI graph fixture
+import {explicitCiOntologyKernel} from '../../integrations/dsh-workbench/verification/personal-runtime/ci-runtime-config.mjs';
 
 const root=fileURLToPath(new URL('../../',import.meta.url)),output=resolve(root,'integrations/dsh-workbench/verification/personal-runtime');
 const base=await readConfig(),database=new URL(base.databaseUrl).pathname.slice(1),ci=process.env.CI==='true';
 const resourceLimits=ci?(process.env.METAONTOOS_PERSONAL_RUNTIME_RESOURCE_LIMITS??'per-runtime'):'per-runtime';
 assert.ok(['per-runtime','parent-aggregate'].includes(resourceLimits),'Unknown personal runtime resource limits policy');
+const ciOntologyKernel=ci?explicitCiOntologyKernel({origin:process.env.METAONTOOS_CI_NEO4J_ORIGIN,password:process.env.METAONTOOS_CI_NEO4J_PASSWORD}):undefined;
 if(ci)assert.ok(process.env.METAONTOOS_CI_DATABASE_URL&&database==='postgres','Explicit disposable CI database required');
 else assert.ok(process.env.NODE_ENV==='test'&&process.env.METAONTOOS_ACCEPTANCE_MUTATIONS==='true'&&database==='metaontoos_personal_ai_928cde4c85'&&new URL(base.databaseUrl).port==='56422'&&database===process.env.METAONTOOS_TEST_DATABASE_NAME,'Exact dedicated test database required before any mutation');
 const adminUrl=JSON.parse(await readFile(new URL('../.local/migration-admin.json',import.meta.url),'utf8')).databaseUrl;
@@ -128,7 +131,7 @@ try {
  // No schema creation against an unspecified database. Missing migrations fail with a clear gate.
  assert.equal((await admin`select to_regclass('metaontoos_personal_ai.native_credentials') is not null as ready`)[0].ready,true,'Apply additive native credentials migration to the dedicated fixture first');
  const port=await freePort();assert.ok(![3103,3104].includes(port));const origin='http://127.0.0.1:'+port;
- const config={...base,workspaceId,webOrigin:origin,auth:{url:provider.url,anonKey:'fixture-anon-key',serviceRoleKey:'fixture-service-key',bootstrapEmail:'admin@example.test',bootstrapTokenHash:createHash('sha256').update(bootstrapToken).digest('hex')}};
+  const config={...base,...(ciOntologyKernel?{ontologyKernel:ciOntologyKernel}:{}),workspaceId,webOrigin:origin,auth:{url:provider.url,anonKey:'fixture-anon-key',serviceRoleKey:'fixture-service-key',bootstrapEmail:'admin@example.test',bootstrapTokenHash:createHash('sha256').update(bootstrapToken).digest('hex')}};
  app=await createApp(config);await app.listen(0,'127.0.0.1');const apiOrigin=await app.getUrl();
  const setup=async(cookie:string|undefined,path:string,payload?:unknown)=>{
   const response=await fetch(apiOrigin+path,{method:payload===undefined?'GET':'POST',headers:{Authorization:'Bearer '+config.apiToken,Origin:origin,...cookie?{Cookie:cookie}:{},...payload===undefined?{}:{'Content-Type':'application/json'}},...payload===undefined?{}:{body:JSON.stringify(payload)}});
