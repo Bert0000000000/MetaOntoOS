@@ -87,6 +87,9 @@
 
 | CI-RUNNER-DISK-LEAK | P1 自托管 Runner 基础设施 | CI 在平台浏览器 job 的依赖构建阶段失败，Job 日志上传 404；后续 job 排队、Runner 离线，GitHub 报 `No space left on device : '/data/runner/_diag/...'` 且可用空间 0 MB | 工作流只在每个 job 开始清 npm/pip 与 dangling 镜像，没有回收前序 job 已停止服务容器持有的匿名卷；私有内层 Docker 累积 81 个卷、6.4 GiB 残留及构建缓存。内层目录删除后，宿主稀疏 ext4 loop 文件也不会自动归还已释放块，最终写满 14 GiB `/data` 并耗尽共享宿主盘 | 修复（待新 run 验证）：`reclaim-runner-disk.sh` 在每个 job 开头按序清理已停容器、未使用匿名卷、非活跃网络、悬空镜像与 builder 缓存，随后对 `/data` 执行 `fstrim` 将空闲块归还宿主稀疏文件；只作用于 Runner 私有内层 Docker，不带 `--all/--volumes` 强删镜像或卷，不触碰运行中服务容器与宿主生产 Docker。2026-12-18 运维在维护容器内对隔离 daemon 执行过一次性清理并 `fstrim` 9.4 GiB，确认生产容器未受影响；新增静态回归与 `bash -n` | `node --test scripts/tests/ci-runner-reclaim.test.mjs` | Lead | 已修复待生产验证 | 2026-12-18 |
 
+| CI-PERSONAL-RUNTIME-EMPLOYEE-ACCOUNT | P1 验收工具 | 数字员工验收使用无认证预览，走不到真实账号权限/本体绑定分支；迁移到账号模式并注入真实 active 本体后，才暴露出 390px 下的版本下拉溢出 | 旧验收脚本以 `进入本地预览` 打开工作台，身份层未启用、员工角色也无真实登录主体，且没有已发布本体供“本体版本”选择器渲染。仅以开发预览通过会漏掉真实产品的授权和控件布局 | 修复（本地，待提交）：`scripts/ai-acceptance.mjs --employees` 启动自有 loopback Supabase 兼容身份夹具，经真实 `/api/auth/initialize` 和页面登录创建账号；通过公共内核命令幂等 seed 并绑定已发布本体；`test-ai-employee-browser.mjs` 强制真实 `/login` 账户会话并断言 `authMode=account`，无预览回退。新增夹具协议/拒绝路径与验收防回退回归 | `node --test scripts/tests/ai-identity-fixture.test.mjs` | Lead | 已修复待生产验证 | 2026-12-18 |
+
+| AI-EMPLOYEE-MOBILE-SELECT-OVERFLOW | P1 界面布局 | 员工编辑页在 390px 账号+绑定模式横向溢出：详情 `scrollWidth=509 > clientWidth=364`；页面与 AI 前端均被版本下拉长 option 撑开 | 原生 `select[aria-label="本体版本"]` 在 `appearance:base-select` 下被长文本 `modelId@1.0（当前 active · digest…）` 撑至 478px；字段容器/fieldset 只按普通块定宽，未限制最小宽度与原生选择框内部宽度 | 修复（本地，待提交）：`employee.css` 为 `.moo-employee-fields`、其 `.moo-object-field` 和 `select` 增加 `min-width:0`/`max-width:100%` 约束，选择框单行省略；浏览器验收保留逐主题溢出诊断并断言详情与 `ai-frontend` 均不溢出。在真实账号+seed 模式实跑 16/16、390px 深浅主题无横向溢出；待新 CI 与生产验证 | `node scripts/ai-acceptance.mjs --employees`（真实账号+已发布本体路径）；静态防回退 `node --test scripts/tests/ai-identity-fixture.test.mjs` | Lead | 已修复待生产验证 | 2026-12-18 |
 ## 每轮验收必须复跑的回归集
 
 ```bash

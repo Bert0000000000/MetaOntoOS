@@ -269,6 +269,8 @@ jobs:
         run: node backend/node_modules/tsx/dist/cli.mjs --tsconfig backend/tsconfig.json backend/scripts/verify-personal-runtime.ts
       - name: Verify agent-centered AI UI and persisted digital employees in the official workbench
         env:
+          METAONTOOS_CI_NEO4J_ORIGIN: http://127.0.0.1:56643
+          METAONTOOS_CI_NEO4J_PASSWORD: metaontoos_ci_ephemeral
           METAONTOOS_ACCEPTANCE_MUTATIONS: 'true'
           METAONTOOS_PLAYWRIGHT_PACKAGE: ${{ github.workspace }}/.github/ci/package.json
         run: node scripts/ai-acceptance.mjs --employees

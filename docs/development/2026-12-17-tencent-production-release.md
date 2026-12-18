@@ -100,3 +100,13 @@
 - 已安装官方协议中该 unary Remote 入参仅允许 `{sessionId, action}`：`action` 为 `{type:'unread'}` 或 `{type:'read'|'acknowledge', throughTurn: 非负安全整数}`。它只更新 owner 自己的已读/提醒记录，不写模型历史，也不是管理能力。
 - 修复在 `integrations/dsh-workbench/src/personal-runtime-policy.mjs` 的 `permitNativeRpc` 内为该 endpoint 单独做窄形状校验，仍经原有账号 cookie/runtime 选择与跨账号 409 边界。没有改验收拒绝分类、模型历史、权限规则或其他原生命令。
 - 新增 `personal-runtime-policy.test.mjs` 与 `personal-runtime-gateway.test.mjs` 两项独立回归，覆盖三种合法动作、额外字段、错误类型/`throughTurn`、原型键、自有实例传输与跨账号拒绝。两项测试文件合计 52/52（exit 0），宿主 typecheck exit 0；`npm test --prefix integrations/dsh-workbench` 为 673 通过、3 个既有本机基线失败（两个构建字节复现 Access denied、一个语义 envelope 测试连接重置）、1 跳过。在无竞争负载下重跑本地原生验收，仍停在第一个工作台就绪等待（早于本修复的 mark 阶段），故不把该次本地运行记为通过；等待推送后的新 CI run 的 `report.json` 与生产发布验证。
+
+## 2026-12-18：数字员工验收改用真实账号并覆盖移动端绑定布局
+
+- run `50282299525`（head `7affd2a4`）已通过第 12 步个人原生运行时完整验收（`Verify personal native runtime through PostgreSQL, Docker and official UI`），其余源码、原型浏览器、官网浏览器及质量门禁此前均已通过；该 run 仅在第 13 步数字员工验收失败，因此仍不计整套 CI 绿。
+- 根因是历史员工验收走 `进入本地预览`，未经过真实账号身份层，也没有已发布本体供“本体版本”选择器渲染；在补上真实账号和已发布本体 seed 后，390px 详情页横向溢出：`scrollWidth=509 > clientWidth=364`。真实账号的完整页面流程还会暴露权限撤销等预览不能证明的产品路径，故不能把无认证预览通过继续当作员工验收路径。
+- `scripts/ai-acceptance.mjs --employees` 现启动自有 loopback Supabase 兼容身份夹具（`scripts/ai-identity-fixture.mjs`），经真实 `/api/auth/initialize` 初始化并登录；它通过公共内核命令幂等 seed、发布并绑定 active 本体（`seedEmployeeCatalogOntology`），再把账号凭据仅注入该次验收的浏览器进程，日志/报告对凭据做脱敏。`test-ai-employee-browser.mjs` 强制断言已建立真实 `/login` 会话、模型表单选择精确 `本体版本` 且只读回读一致，不允许回退到预览模式。
+- 布局修复仅在员工页作用域约束字段、`select` 和原生选择框宽度并单行省略（`frontend/packages/workbench/src/features/ai/employees/employee.css`）；版本选择器保留完整 option 值。浏览器验收在 390px 深浅主题中输出溢出元素诊断并断言员工详情与 `ai-frontend` 均无横向溢出。
+- 新增 `scripts/tests/ai-identity-fixture.test.mjs`，覆盖夹具账号创建/错误 key 拒绝、单次刷新令牌轮换、注销失效及员工验收必须保留真实账号和已发布本体的静态契约。与 `employee-catalog-fixture.test.mjs` 共 4/4 通过，退出码 0。
+- 本地实跑 `node scripts/ai-acceptance.mjs --employees` 为 16/16 检查通过、`errors=[]`、`modelRequests=[]`、`authMode=account`、`servedClientMatches=true`；仅使用本地隔离验收服务和自有 loopback 身份夹具，无外部身份/模型调用，不宣称员工已实际执行任务。更新后的截图与报告位于 `integrations/dsh-workbench/verification/ai-service/employees/`。
+- 本地对员工账号验收前的失败有真实诊断证据（`scrollWidth=509/clientWidth=364`，首个撑宽元素为 `SELECT` 本体版本）并修复后通过；新的 main 推送、整套 CI 与腾讯云生产发布仍待完成，未把本次本地通过写成生产通过。

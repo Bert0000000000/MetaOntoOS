@@ -5,12 +5,15 @@ import {createServer} from 'node:net';
 import {readFile,writeFile,mkdir,unlink} from 'node:fs/promises';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
-import {randomUUID,randomBytes} from 'node:crypto';
+import {createHash,randomUUID,randomBytes} from 'node:crypto';
 import {setTimeout as delay} from 'node:timers/promises';
 import {assertAiAcceptanceScope,assertAiDatabaseTarget} from './ai-acceptance-scope.mjs';
 import {verifyActiveSnapshot} from '../integrations/dsh-workbench/src/snapshot.mjs';
 import {dshRuntimePatch} from '../integrations/dsh-workbench/src/dsh-runtime-patch.mjs';
 import {startModelProviderFixture} from './ai-model-provider-fixture.mjs';
+import {startIdentityProviderFixture} from './ai-identity-fixture.mjs';
+import {explicitCiOntologyKernel} from '../integrations/dsh-workbench/verification/personal-runtime/ci-runtime-config.mjs';
+import {seedEmployeeCatalogOntology} from '../integrations/dsh-workbench/verification/ai-service/employees/catalog-fixture.mjs';
 
 const mode=process.argv[2];
 if(process.argv.length!==3||!['--browser','--employees','--models','--model-execution','--floating','--interactive'].includes(mode))throw Error('Choose --browser, --employees, --models, --model-execution, --floating or --interactive explicitly.');
@@ -25,13 +28,15 @@ const out=process.env.METAONTOOS_AI_OUTPUT||resolve(integration,'verification/ai
 const source=JSON.parse(await readFile(process.env.METAONTOOS_API_CONFIG||resolve(root,'backend/.local/runtime-config.json'),'utf8'));
 const adminConfig=JSON.parse(await readFile(resolve(root,'backend/.local/migration-admin.json'),'utf8'));
 assertAiDatabaseTarget({applicationUrl:source.databaseUrl,adminUrl:adminConfig.databaseUrl});
-const config={databaseUrl:source.databaseUrl,apiToken:randomBytes(32).toString('hex'),vaultKey:randomBytes(32).toString('base64url'),workspaceId,operatorId:'ai-acceptance-operator',port:apiPort,webOrigin:origin};
+const ontologyKernel=mode==='--employees'?explicitCiOntologyKernel({origin:process.env.METAONTOOS_CI_NEO4J_ORIGIN,password:process.env.METAONTOOS_CI_NEO4J_PASSWORD}):undefined;
+const config={databaseUrl:source.databaseUrl,apiToken:randomBytes(32).toString('hex'),vaultKey:randomBytes(32).toString('base64url'),workspaceId,operatorId:'ai-acceptance-operator',port:apiPort,webOrigin:origin,...(ontologyKernel?{ontologyKernel}:{})};
 const sql=createRequire(resolve(root,'backend/package.json'))('postgres')(adminConfig.databaseUrl,{max:1,onnotice:()=>{}});
 const children=[],abort=new AbortController(),report={at:new Date().toISOString(),origin,workspaceId,checks:[],mode};
-let privateLogs='',inventoryBefore,api,providerFixture;const fixtureToken=randomBytes(32).toString('hex');
+let privateLogs='',inventoryBefore,api,providerFixture,identityFixture;const fixtureToken=randomBytes(32).toString('hex');
+const ownerEmail='employee-acceptance@example.test',ownerPassword='Employee-Acceptance-Password-729!',bootstrapToken=randomBytes(32).toString('base64url');
 const interrupted=()=>abort.abort();
 process.on('SIGINT',interrupted);process.on('SIGTERM',interrupted);
-const redact=value=>String(value).split(config.apiToken).join('[REDACTED]').split(fixtureToken).join('[fixture control]').replace(/([?&](?:token|secret|key|password|auth)[^=\s]*=)[^&\s"'<>]+/gi,'$1[REDACTED]');
+const redact=value=>String(value).split(config.apiToken).join('[REDACTED]').split(fixtureToken).join('[fixture control]').split(bootstrapToken).join('[bootstrap redacted]').split(ownerPassword).join('[password redacted]').replace(/([?&](?:token|secret|key|password|auth)[^=\s]*=)[^&\s"'<>]+/gi,'$1[REDACTED]');
 
 async function free(port){await new Promise((ok,no)=>{const listener=createServer();listener.once('error',()=>no(Error('Acceptance port occupied; existing process preserved.')));listener.listen(port,'127.0.0.1',()=>listener.close(ok));});}
 function launch(args,cwd,env,ipc=false){
@@ -105,6 +110,7 @@ try{
   inventoryBefore=await inventory();
   report.inventoryCoverage={schemas:[...new Set(inventoryBefore.map(row=>row.table.split('.')[0]))],tables:inventoryBefore.map(row=>row.table),tableCount:inventoryBefore.length};
   if(modelExecution){providerFixture=await startModelProviderFixture(fixtureToken);config.modelNetwork={allowedOrigins:[{origin:providerFixture.origin,addresses:['127.0.0.1']}]};config.acceptanceFixture={origin:providerFixture.origin,token:fixtureToken};report.providerFixture={kind:'owned loopback HTTP protocol fixture',origin:providerFixture.origin,actualExternalProviderCalls:0};}
+  if(mode==='--employees'){identityFixture=await startIdentityProviderFixture();config.auth={url:identityFixture.url,anonKey:'fixture-anon-key-employee-acceptance',serviceRoleKey:'fixture-service-role-key-employee-acceptance',bootstrapEmail:ownerEmail,bootstrapTokenHash:createHash('sha256').update(bootstrapToken).digest('hex')};report.identityFixture={kind:'owned loopback Supabase-compatible fixture',actualExternalIdentityCalls:0};}
   await mkdir(home,{recursive:true});await mkdir(out,{recursive:true});
   await writeFile(configFile,JSON.stringify(config),{mode:0o600});
   const snapshot=await verifyActiveSnapshot({localRoot:resolve(integration,'.local')});
@@ -116,6 +122,25 @@ try{
   const apiArgs=['--require',resolve(root,'backend/node_modules/tsx/dist/preflight.cjs'),'--import',pathToFileURL(resolve(root,'backend/node_modules/tsx/dist/loader.mjs')).href,resolve(root,'backend/src/main.ts')];
   api=launch(apiArgs,resolve(root,'backend'),env);
   await ready(async()=>{const response=await fetch(`http://127.0.0.1:${apiPort}/health`,{signal:AbortSignal.timeout(1000)});return response.ok&&(await response.json()).ready===true;});
+  if(mode==='--employees'){
+    const initialized=await fetch(`http://127.0.0.1:${apiPort}/api/auth/initialize`,{method:'POST',headers:{Authorization:'Bearer '+config.apiToken,Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({email:ownerEmail,password:ownerPassword,bootstrapToken}),signal:AbortSignal.timeout(10000)});
+    if(!initialized.ok)throw Error('Owned employee identity initialization failed with HTTP '+initialized.status);
+    const account=(await initialized.json()).user,adminCookie=initialized.headers.get('set-cookie')?.split(';')[0];
+    if(!account?.id||!account?.principalId||!adminCookie)throw Error('Owned employee identity initialization returned no verified account');
+    report.employeeIdentity={mode:'account',email:ownerEmail,principalId:account.principalId,matchingOperator:account.principalId===config.operatorId};
+    const kernel=async(path,payload)=>{
+      const response=await fetch(`http://127.0.0.1:${apiPort}${path}`,{method:payload===undefined?'GET':'POST',headers:{Authorization:'Bearer '+config.apiToken,Origin:origin,Cookie:adminCookie,...payload===undefined?{}:{'Content-Type':'application/json'}},...payload===undefined?{}:{body:JSON.stringify(payload)},signal:AbortSignal.timeout(10000)});
+      if(!response.ok)throw Error('Owned employee ontology fixture '+path+' failed with HTTP '+response.status);
+      return response.json();
+    };
+    const ontology=await seedEmployeeCatalogOntology({
+      listModels:()=>kernel('/api/ontology/kernel/models?page=1&pageSize=50'),
+      command:(kind,payload,expectedRevision)=>kernel('/api/ontology/kernel/commands',{operationId:'employee-catalog-seed-'+randomUUID(),kind,payload,expectedRevision}),
+    });
+    report.employeeOntologyBinding=ontology;
+    env.METAONTOOS_EMPLOYEE_ONTOLOGY=JSON.stringify(ontology);
+    env.METAONTOOS_EMPLOYEE_ACCOUNT=JSON.stringify({email:ownerEmail,password:ownerPassword,accountId:account.id});
+  }
   const patch=resolve(home,'workbench.patch.yml');
   await writeFile(patch,`${dshRuntimePatch()}- id: web-runtime\n  config:\n    openBrowser: false\n    printUrl: false\n    surfaceContext: false\n- insert:\n    - id: metaontoos-workbench\n      name: ${JSON.stringify(pathToFileURL(resolve(integration,'.local/platform/plugin/host.mjs')).href)}\n`);
   const dsh=launch([resolve(integration,'.local/node_modules/@deepseek-ai/dsh/lib/bin.js'),'--profile','web','--patch',patch,'--host','127.0.0.1','--port','3143','--no-open'],root,env);
@@ -140,6 +165,7 @@ finally{
   const failures=[];
   for(const child of [...children].reverse())try{await stop(child);}catch(error){failures.push(redact(error.message));}
   if(providerFixture)try{await providerFixture.close();}catch(error){failures.push(redact(error.message));}
+  if(identityFixture)try{await identityFixture.close();}catch(error){failures.push(redact(error.message));}
   if(api&&children.every(child=>!child.pid||child.exitCode!==null||child.signalCode!==null))try{await cleanup();}catch(error){failures.push(redact(error.message));}
   else if(api)failures.push('Owned service is still alive; cleanup was withheld.');
   if(inventoryBefore)try{const after=await inventory();const differences=after.flatMap(row=>{const previous=inventoryBefore.find(item=>item.table===row.table);return !previous||previous.count!==row.count||previous.hash!==row.hash?[{table:row.table,before:previous??null,after:row}]:[];});for(const row of inventoryBefore)if(!after.some(item=>item.table===row.table))differences.push({table:row.table,before:row,after:null});if(differences.length)report.inventoryDifferences=differences;assert.deepEqual(after,inventoryBefore,'Existing database rows changed during acceptance.');report.existingDataPreserved=true;}catch(error){failures.push(redact(error.message));}
