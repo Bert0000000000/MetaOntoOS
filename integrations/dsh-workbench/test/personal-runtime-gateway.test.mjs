@@ -200,6 +200,23 @@ test('official plugin market Remote methods cross the account gateway',async t=>
  const forwarded=f.hits.native.length;
  for(const method of ['pluginMarket/entry','pluginMarket/install','pluginMarket/unknown'])assert.equal((await call(method,{})).status,403,method);
  for(const args of [null,[],JSON.parse('{"__proto__":{}}'),{text:'x'.repeat(256*1024)}])assert.equal((await call('pluginMarket/search',args)).status,403);
+  assert.equal(f.hits.native.length,forwarded);
+});
+
+test('official session-status reading marks cross the account gateway only with a strict shape',async t=>{
+ const f=await boundaryFixture(t);
+ const call=(args,match='a')=>fetch(f.origin+'/api/sessionStatus/mark',{method:'POST',headers:{Cookie:'metaontoos_session=a',Origin:f.origin,'Content-Type':'application/json','X-MetaOntoOS-Account-Match':match},body:JSON.stringify({type:'client-request',rpcId:'reading-mark',method:'sessionStatus/mark',payload:{args}})});
+ for(const args of [{sessionId:'session-a',action:{type:'unread'}},{sessionId:'session-a',action:{type:'read',throughTurn:2}},{sessionId:'session-a',action:{type:'acknowledge',throughTurn:2}}]){
+  assert.equal((await call(args)).status,200);
+  assert.equal(f.hits.native.at(-1).url,'/api/sessionStatus/mark');
+  assert.equal(f.hits.native.at(-1).cookie,'synthetic_native=a; metaontoos_session=a');
+  assert.deepEqual(JSON.parse(f.hits.native.at(-1).raw).payload.args,args);
+ }
+ const forwarded=f.hits.native.length;
+ assert.equal((await call({sessionId:'session-a',action:{type:'unread'}},'b')).status,409);
+ for(const args of [null,{}, {sessionId:'session-a'}, {sessionId:'',action:{type:'unread'}}, {sessionId:'session-a',action:{type:'read'}}, {sessionId:'session-a',action:{type:'read',throughTurn:-1}}, {sessionId:'session-a',action:{type:'unread',extra:true}}, {sessionId:'session-a',action:{type:'unread'},extra:true}]){
+  assert.equal((await call(args)).status,403,JSON.stringify(args));
+ }
  assert.equal(f.hits.native.length,forwarded);
 });
 

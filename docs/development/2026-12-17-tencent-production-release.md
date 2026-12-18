@@ -93,3 +93,10 @@
 - run `50248139448`（head `8f707382`）的真实浏览器已越过图片上传与发送，原生模型 fixture 收到请求并发出回复，随后停在附件持久化回读断言。失败并非网关拒绝图片上传或跨用户数据泄漏，而是验收脚本调用 `session/attachment` 时把 `attachmentId` 平铺在 `request` 根上；官方 typert 边界按 `additionalProperties:false` 拒绝，返回 `gateway/input-invalid`（`wire field "request" failed boundary validation`）。
 - 官方 `session/attachment` 的请求结构是 `{request:{sessionId,attachment:{attachmentId,mediaType,bytes,width,height,name?,originalDimensions?}}}`，该 RPC 是已持久化图片的回读，不是上传接口。修复仅在 `integrations/dsh-workbench/verification/personal-runtime/assertions.mjs` 新增 `imageAttachmentReadRequest` 构造并校验官方嵌套形状；`backend/scripts/verify-personal-runtime.ts` 的三处回读（A 自读两次、B 访问 A 会话、B 在本会话引用 A 的附件）都改用同一 helper，仍保留原始字节、像素、名称及跨用户拒绝与不泄漏断言，不改生产网关、权限或附件实现。
 - 新增 `integrations/dsh-workbench/test/personal-runtime-attachment-wire.test.mjs`：锁定嵌套 `request.attachment`、拒绝平铺根字段、只转发官方允许字段、不修改输入、缺失/非法参数报错。与相邻浏览器证据回归共 5/5 通过；`npm run typecheck --prefix backend`、`npm run typecheck --prefix integrations/dsh-workbench` 与 `git diff --check` 退出码均为 0。真实 `report.json` 完整通过及生产发布仍待推送后的新 CI run，不写成已验证。
+
+## 2026-12-18：官方会话状态确认标记 `sessionStatus/mark`
+
+- run `50271893719`（head `b9e64077`）的归档 `report.json` 已走到个人运行时验收最后一项；`unexpectedDenied` 精确列出 8 个 `POST /api/sessionStatus/mark` 403，官方客户端报 `Reading acknowledgement could not be confirmed`。这是官方工作台真实调用的 owner 读取确认路径，不是测试页面噪声，不能加入拒绝豁免。
+- 已安装官方协议中该 unary Remote 入参仅允许 `{sessionId, action}`：`action` 为 `{type:'unread'}` 或 `{type:'read'|'acknowledge', throughTurn: 非负安全整数}`。它只更新 owner 自己的已读/提醒记录，不写模型历史，也不是管理能力。
+- 修复在 `integrations/dsh-workbench/src/personal-runtime-policy.mjs` 的 `permitNativeRpc` 内为该 endpoint 单独做窄形状校验，仍经原有账号 cookie/runtime 选择与跨账号 409 边界。没有改验收拒绝分类、模型历史、权限规则或其他原生命令。
+- 新增 `personal-runtime-policy.test.mjs` 与 `personal-runtime-gateway.test.mjs` 两项独立回归，覆盖三种合法动作、额外字段、错误类型/`throughTurn`、原型键、自有实例传输与跨账号拒绝。两项测试文件合计 52/52（exit 0），宿主 typecheck exit 0；`npm test --prefix integrations/dsh-workbench` 为 673 通过、3 个既有本机基线失败（两个构建字节复现 Access denied、一个语义 envelope 测试连接重置）、1 跳过。在无竞争负载下重跑本地原生验收，仍停在第一个工作台就绪等待（早于本修复的 mark 阶段），故不把该次本地运行记为通过；等待推送后的新 CI run 的 `report.json` 与生产发布验证。

@@ -66,7 +66,8 @@ const unary=new Set([
 // conversation mounts. They carry no caller authority and must not retire the
 // shared mux connection on every session switch.
 // sessionStatus/follow is the host-side reading stream behind the session-status
-// panel and its reminder acknowledgement. Without it the official client logs
+// panel and its reminder acknowledgement. Its unary acknowledgement mark is
+// validated below. Without the stream the official client logs
 // "该会话流未获准访问" on every boot (GitHub #92 D1).
 export const nativeStreams=new Set(['$events','session/control','session/follow','workspace/follow','speech/follow','job/list','sessionStatus/follow']);
 export function permitNativeRpc(endpoint,payload,context){
@@ -93,6 +94,14 @@ export function permitNativeRpc(endpoint,payload,context){
   if(endpoint==='schedule/catalog')return Object.keys(args).length===0;
   const request=args.request;
   return Object.keys(args).length===1&&Object.hasOwn(args,'request')&&!!request&&typeof request==='object'&&!Array.isArray(request)&&Object.keys(request).length===1&&Object.hasOwn(request,'sessionId')&&typeof request.sessionId==='string'&&request.sessionId.length>0;
+ }
+ if(endpoint==='sessionStatus/mark'){
+  // The official shell acknowledges its own completed turns. This only updates
+  // owner reading metadata; it never writes model history or caller authority.
+  if(!record(args)||Object.keys(args).length!==2||!text(args.sessionId)||!record(args.action)||!safeJson(args))return false;
+  const action=args.action,keys=Object.keys(action);
+  if(action.type==='unread')return keys.length===1;
+  return ['read','acknowledge'].includes(action.type)&&keys.length===2&&Number.isSafeInteger(action.throughTurn)&&action.throughTurn>=0;
  }
  if(endpoint==='session/create'){
   const request=payload?.args?.request;

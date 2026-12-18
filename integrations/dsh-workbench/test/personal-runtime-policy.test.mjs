@@ -131,6 +131,28 @@ test('official shell boot probes and the session-status stream stay open to the 
  for(const endpoint of ['pluginManager/install','settings/replace','credentials/resolve'])assert.equal(mod.nativeStreams.has(endpoint),false,endpoint);
 });
 
+test('session-status reading marks accept only the strict owner acknowledgement shapes',()=>{
+  for(const action of [{type:'unread'},{type:'read',throughTurn:0},{type:'acknowledge',throughTurn:9}]){
+   assert.equal(permit('sessionStatus/mark',{args:{sessionId:'session-a',action}}),true,JSON.stringify(action));
+  }
+  for(const payload of [
+   undefined,null,{},[],{args:null},{args:[]},{args:{}},{args:{sessionId:'session-a'}},{args:{action:{type:'unread'}}},
+   {args:{sessionId:'session-a',action:{type:'unread'},extra:true}},
+   {args:{sessionId:'',action:{type:'unread'}}},
+   {args:{sessionId:'session\\a',action:{type:'unread'}}},
+   {args:{sessionId:'session-a',action:null}},
+   {args:{sessionId:'session-a',action:[]}},
+   {args:{sessionId:'session-a',action:{type:'forged'}}},
+   {args:{sessionId:'session-a',action:{type:'unread',throughTurn:1}}},
+   {args:{sessionId:'session-a',action:{type:'read'}}},
+   {args:{sessionId:'session-a',action:{type:'read',throughTurn:-1}}},
+   {args:{sessionId:'session-a',action:{type:'read',throughTurn:1.5}}},
+   {args:{sessionId:'session-a',action:{type:'read',throughTurn:'1'}}},
+   {args:{sessionId:'session-a',action:{type:'acknowledge',throughTurn:1,extra:true}}},
+   JSON.parse('{"args":{"sessionId":"session-a","action":{"type":"read","throughTurn":1, "__proto__": {}}}}')
+  ])assert.equal(permit('sessionStatus/mark',payload),false,JSON.stringify(payload));
+});
+
 test('browser bootstrap binds stale page writes and websocket upgrades to the account that loaded it',async()=>{
  const storage=new Map(),calls=[];let responseStatus=200,checkSession;
  const nativeStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k),clear:()=>storage.clear(),key:i=>[...storage.keys()][i]??null,get length(){return storage.size;}};
