@@ -100,6 +100,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/release-src"
           tar -xzf "$dst" -C "$RUNNER_TEMP/release-src"
           stat -c 'normalized source bytes: %s' "$dst"
+      - name: Reclaim runner disk before production install
+        run: bash "$RUNNER_TEMP/release-src/.github/ci/reclaim-runner-disk.sh"
       - name: Test deployment trust boundaries
         working-directory: ${{ runner.temp }}/release-src
         run: python3 -m unittest discover -s infra/tencent/tests -p 'test_cicd.py' -v

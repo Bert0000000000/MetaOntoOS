@@ -84,6 +84,19 @@ class ReleaseCheckoutTests(unittest.TestCase):
                          'test "$(stat -c %s "$dst")" = "$total"'):
             self.assertIn(required, text)
 
+    def test_emergency_release_reclaims_runner_disk_before_controller_install(self):
+        workflow = KIT.parent.parent / ".github" / "workflows" / "tencent-manual-deploy.yml"
+        text = workflow.read_text(encoding="utf-8")
+        cleanup = text.find('bash "$RUNNER_TEMP/release-src/.github/ci/reclaim-runner-disk.sh"')
+        install = text.find("python3 infra/tencent/ci_client.py --operation deploy")
+        self.assertGreaterEqual(cleanup, 0, "manual deploy must reclaim inner runner Docker/cache space")
+        self.assertGreater(install, cleanup, "disk cleanup must finish before production install")
+        helper = KIT.parent.parent / ".github" / "ci" / "reclaim-runner-disk.sh"
+        helper_text = helper.read_text(encoding="utf-8")
+        for required in ("set -euo pipefail", "docker container prune", "docker volume prune",
+                         "docker builder prune", "fstrim"):
+            self.assertIn(required, helper_text)
+
 
 class GateTests(unittest.TestCase):
     def event(self):

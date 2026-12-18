@@ -110,3 +110,11 @@
 - 新增 `scripts/tests/ai-identity-fixture.test.mjs`，覆盖夹具账号创建/错误 key 拒绝、单次刷新令牌轮换、注销失效及员工验收必须保留真实账号和已发布本体的静态契约。与 `employee-catalog-fixture.test.mjs` 共 4/4 通过，退出码 0。
 - 本地实跑 `node scripts/ai-acceptance.mjs --employees` 为 16/16 检查通过、`errors=[]`、`modelRequests=[]`、`authMode=account`、`servedClientMatches=true`；仅使用本地隔离验收服务和自有 loopback 身份夹具，无外部身份/模型调用，不宣称员工已实际执行任务。更新后的截图与报告位于 `integrations/dsh-workbench/verification/ai-service/employees/`。
 - 本地对员工账号验收前的失败有真实诊断证据（`scrollWidth=509/clientWidth=364`，首个撑宽元素为 `SELECT` 本体版本）并修复后通过；新的 main 推送、整套 CI 与腾讯云生产发布仍待完成，未把本次本地通过写成生产通过。
+
+
+## 2026-12-18：新版生产发布遭遇共享磁盘耗尽与手工通道清理缺口
+
+- `87ae7cb5` 对应的完整 CI run `50299578494` 已达到全绿；随后发布进入生产控制器，`87ae7cb5` 本身已包含真实账号员工验收、原生图片上传/发送修复及 CI 可复现性修复，本次未改变任何业务验收门槛。
+- 手工发布 `50314582915` 在 Fetch 阶段以 curl 28/92 失败；重试 `50318816277` 下载成功、29 项信任边界测试通过，但控制器安装失败并回滚到 `75e97196`：日志为 `npm ci --prefix integrations/dsh-workbench` 的 `TAR_ENTRY_ERROR ENOSPC`，发布回执 `release_failed_or_revision_mismatch`。公开版本仍为 `75e97196`，未把带 diagnostic 的失败回执当作成功。
+- 宿主根盘当时仅余 111 MB；Runner 内层 `/data` 占 7.0 GiB（其中停止服务残留的匿名卷、悬空镜像与构建缓存可回收），且宿主稀疏 `data.img` 未归还已释放块。确认维护 run 已取消、Runner `busy=false` 后，仅清理 Runner 私有 daemon 的停止容器/未用卷/未用镜像/构建缓存并 `fstrim /data`，释放约 11.5 GiB；再清理可重建 npm 缓存。未停止或删除宿主生产容器、数据库卷、当前/previous 发布。宿主空闲空间恢复到 9.6 GiB，生产仍由旧版服务。
+- 再次调度 `50322435785` 时，控制器对同一 SHA 返回既有失败回执（按设计去重，不会因外部磁盘恢复而重新开始）。因此需要新提交触发新的受控发布；修复为手工工作流在解包后、控制器安装前运行既有 `reclaim-runner-disk.sh`，并新增静态防回退测试。后续发布结果另记，当前仍待新提交的完整 CI 与生产成功回执。
