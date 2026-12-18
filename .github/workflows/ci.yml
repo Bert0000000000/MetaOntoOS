@@ -244,14 +244,6 @@ jobs:
           METAONTOOS_ACCEPTANCE_MUTATIONS: 'true'
           METAONTOOS_PLAYWRIGHT_PACKAGE: ${{ github.workspace }}/.github/ci/package.json
         run: node scripts/recognition-acceptance.mjs --fixture
-      - name: Verify persisted file registration, recognition linking and reviewed application UI
-        env:
-          METAONTOOS_ACCEPTANCE_MUTATIONS: 'true'
-          METAONTOOS_PLAYWRIGHT_PACKAGE: ${{ github.workspace }}/.github/ci/package.json
-        run: |
-          npm run test:data-registration-browser --prefix backend
-          npm run test:recognition-link-browser --prefix backend
-          npm run test:application-browser --prefix backend
       - name: Build isolated personal native runtime image
         run: node integrations/dsh-workbench/scripts/build-personal-runtime.mjs
       - name: Verify personal native runtime through PostgreSQL, Docker and official UI

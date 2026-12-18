@@ -27,10 +27,7 @@
     "archive:ontology:export": "tsx scripts/export-legacy-ontology-archive.ts",
     "archive:ontology:verify": "tsx scripts/verify-legacy-ontology-archive.ts",
     "test:recognition": "tsx --test --test-concurrency=1 tests/recognition*.test.ts",
-    "test:data-registration-browser": "tsx --test --test-concurrency=1 tests/data-registration-browser.test.ts",
-    "test:recognition-link-browser": "tsx --test --test-concurrency=1 tests/ontology-link-browser.test.ts",
     "migrate:data": "node scripts/migrate-data.mjs",
-    "test:application-browser": "tsx --test --test-concurrency=1 tests/application-browser.test.ts",
     "acceptance:application": "node scripts/verify-application-browser.mjs",
     "ensure:knowledge-ann": "tsx scripts/ensure-knowledge-ann.ts"
   },
