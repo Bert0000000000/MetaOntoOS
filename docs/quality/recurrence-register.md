@@ -71,6 +71,8 @@
 
 | CI-PERSONAL-RUNTIME-SHELL-READY | P1 验收工具 | 自托管 Runner 的个人运行时验收在原生容器已启动且官方工作台完整出现后仍超时；同时把壳层 403 探测误记为业务拒绝 | `loginOwner` 等待官方 SPA 达到 `networkidle`，而后台启动请求使等待必达 30 秒超时；`/api/` 拒绝收集未区分官方壳层的 `POST /api/remoteConnection/loginUrl` 403 探测 | 已修复（本地，待提交）：工作台登录改用会话节点 + `document.readyState === 'complete'` 的显式就绪屏障；仅精确的壳层探测 403 单列 `knownOfficialShellDenied`，其他拒绝仍保留既有分类和 `unexpectedDenied=[]` 断言；新增分类/调用顺序回归 | `node --test integrations/dsh-workbench/test/personal-runtime-browser-evidence.test.mjs` | Lead | 已修复待生产验证 | 2026-12-18 |
 
+| CI-PERSONAL-RUNTIME-EMPLOYEE-BINDING | P1 验收工具 | 自托管 Runner 个人运行时验收的数字员工阶段持续失败：新建员工读取目录返回 403，发布时报 `ONTOLOGY_BINDING_REQUIRED` | 验收角色只授 AI 与 ontology read，平台权限要求 AI、ontology、data 三类资源均允许；验收创建规范员工却未先发布并绑定 active 本体，也未在页面选择 `本体版本` | 已修复（本地，待提交）：验收 fixture 通过公共内核命令幂等创建并发布规范类型，员工角色按产品授权边界同时授 AI/ontology/data；页面在保存草稿前选择精确版本，断言草稿、发布版本与只读回读绑定一致；新增 fixture 回归，不弱化鉴权或验收断言 | `node --test integrations/dsh-workbench/test/employee-catalog-fixture.test.mjs` | Lead | 已修复待生产验证 | 2026-12-18 |
+
 ## 每轮验收必须复跑的回归集
 
 ```bash

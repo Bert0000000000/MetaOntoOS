@@ -33,6 +33,8 @@ import {verifyStreamIsolation,connectStream} from '../../integrations/dsh-workbe
 import {overlappingOwnerRequests,terminalTurnFor,findUploadedImage} from '../../integrations/dsh-workbench/verification/personal-runtime/assertions.mjs';
 // @ts-ignore actual employee UI and personal native Remote boundary
 import {verifyEmployeeNativeCatalog} from '../../integrations/dsh-workbench/verification/ai-service/employees/native-catalog.mjs';
+// @ts-ignore employee catalog ontology fixture
+import {seedEmployeeCatalogOntology} from '../../integrations/dsh-workbench/verification/ai-service/employees/catalog-fixture.mjs';
 
 const root=fileURLToPath(new URL('../../',import.meta.url)),output=resolve(root,'integrations/dsh-workbench/verification/personal-runtime');
 const base=await readConfig(),database=new URL(base.databaseUrl).pathname.slice(1),ci=process.env.CI==='true';
@@ -195,7 +197,12 @@ try {
  });
  await check('employee UI consumes the real own native catalog and enforces author versus reader permissions',async()=>{
   const command=async(action:string,payload:unknown)=>{const state=(await setup(adminCookie,'/api/shared/state')).body.state;return setup(adminCookie,'/api/shared/commands',{revision:state.revision,action,payload});};
-  await verifyEmployeeNativeCatalog({pages,owners,origin,command,admin,workspaceId,output,secrets:privateValues,report});
+  const ontology=await seedEmployeeCatalogOntology({
+   listModels:async()=>(await setup(adminCookie,'/api/ontology/kernel/models?page=1&pageSize=50')).body,
+   command:async(kind:string,payload:unknown,expectedRevision:number)=>(await setup(adminCookie,'/api/ontology/kernel/commands',{operationId:'employee-catalog-seed-'+randomUUID(),kind,payload,expectedRevision})).body,
+  });
+  report.employeeNativeCatalogOntology={modelId:ontology.modelId,version:ontology.version};
+  await verifyEmployeeNativeCatalog({pages,owners,origin,command,admin,workspaceId,output,secrets:privateValues,report,ontology});
  });
  await check('actual concurrent native composer calls consume own provider/model/key and stream distinct answers',async()=>{
   const markers=Object.fromEntries(owners.map(owner=>[owner.id,'NATIVE_ACCEPTANCE:'+randomUUID()]));
