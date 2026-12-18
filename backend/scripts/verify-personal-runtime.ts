@@ -30,7 +30,7 @@ import {loginOwner,openOwnerWorkbench,configureProviders,nativeChat,captureTheme
 // @ts-ignore native WS acceptance
 import {verifyStreamIsolation,connectStream} from '../../integrations/dsh-workbench/verification/personal-runtime/streams.mjs';
 // @ts-ignore meaningful native proof assertions
-import {overlappingOwnerRequests,terminalTurnFor,findUploadedImage} from '../../integrations/dsh-workbench/verification/personal-runtime/assertions.mjs';
+import {overlappingOwnerRequests,terminalTurnFor,findUploadedImage,imageAttachmentReadRequest} from '../../integrations/dsh-workbench/verification/personal-runtime/assertions.mjs';
 // @ts-ignore actual employee UI and personal native Remote boundary
 import {verifyEmployeeNativeCatalog} from '../../integrations/dsh-workbench/verification/ai-service/employees/native-catalog.mjs';
 // @ts-ignore employee catalog ontology fixture
@@ -224,12 +224,12 @@ try {
  await check('real official image upload has an owner readback baseline and B cannot reuse its exact reference',async()=>{
   const [a,b]=owners,page=await history(a);
   const reference=findUploadedImage(page,attachment.name);assert.ok(reference,'Official uploaded image must be durably referenced by A session');
-  const own=await rpc(a,'session/attachment',{request:{sessionId:a.sessionId,attachmentId:reference.attachmentId}}),bytes=Buffer.from(own.data,'base64');
+  const own=await rpc(a,'session/attachment',imageAttachmentReadRequest(a.sessionId,reference)),bytes=Buffer.from(own.data,'base64');
   assert.equal(own.attachment.attachmentId,reference.attachmentId);assert.equal(own.attachment.name,attachment.name);assert.equal(own.attachment.mediaType,reference.mediaType);assert.equal(bytes.length,reference.bytes);assert.equal(bytes.length,own.attachment.bytes);assert.ok(bytes.length>0);assert.equal(own.attachment.width,1);assert.equal(own.attachment.height,1);
   const decoded=await pages[0].evaluate(async(images:any[])=>Promise.all(images.map(async image=>{const bitmap=await createImageBitmap(new Blob([Uint8Array.from(atob(image.data),char=>char.charCodeAt(0))],{type:image.mediaType})),canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;const context=canvas.getContext('2d')!;context.drawImage(bitmap,0,0);const value={width:bitmap.width,height:bitmap.height,pixels:[...context.getImageData(0,0,bitmap.width,bitmap.height).data]};bitmap.close();return value;})),[{data:attachment.buffer.toString('base64'),mediaType:attachment.mimeType},{data:own.data,mediaType:reference.mediaType}]);
   assert.equal(decoded[1].width,1);assert.equal(decoded[1].height,1);assert.equal(decoded[0].pixels.length,decoded[1].pixels.length);assert.ok(decoded[0].pixels.every((value:number,index:number)=>Math.abs(value-decoded[1].pixels[index])<=4),'Decoded durable image must retain expected input pixels after official transcoding');
-  assert.equal((await rpc(a,'session/attachment',{request:{sessionId:a.sessionId,attachmentId:reference.attachmentId}})).data,own.data,'A must read exact same persisted bytes');
-  for(const sessionId of [a.sessionId,b.sessionId]){const denied=await rpcRaw(b,'session/attachment',{request:{sessionId,attachmentId:reference.attachmentId}});assert.equal(denied.status,200);assert.equal(denied.value.result?.ok,false);assert.equal(denied.value.result.error.code,sessionId===a.sessionId?'session/not-found':'session/attachment-invalid');const serialized=JSON.stringify(denied.value);for(const secret of [own.data,attachment.name,reference.mediaType])assert.equal(serialized.includes(secret),false,'Cross-owner attachment bytes and metadata must not leak');}
+  assert.equal((await rpc(a,'session/attachment',imageAttachmentReadRequest(a.sessionId,reference))).data,own.data,'A must read exact same persisted bytes');
+  for(const sessionId of [a.sessionId,b.sessionId]){const denied=await rpcRaw(b,'session/attachment',imageAttachmentReadRequest(sessionId,reference));assert.equal(denied.status,200);assert.equal(denied.value.result?.ok,false);assert.equal(denied.value.result.error.code,sessionId===a.sessionId?'session/not-found':'session/attachment-invalid');const serialized=JSON.stringify(denied.value);for(const secret of [own.data,attachment.name,reference.mediaType])assert.equal(serialized.includes(secret),false,'Cross-owner attachment bytes and metadata must not leak');}
   report.attachmentProof={ownerReadTwice:true,decodedImageMatches:true,bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex'),foreignSessionDenied:true,foreignReferenceInOwnSessionDenied:true};
  });
  await check('refresh and relogin preserve own provider catalog and own history',async()=>{

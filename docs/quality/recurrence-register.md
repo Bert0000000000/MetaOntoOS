@@ -79,6 +79,8 @@
 
 | CI-PERSONAL-RUNTIME-UPLOAD-READY | P1 验收工具 | 图片上传已返回 200 且官方 UI 出现本地预览，但验收的 A 页面没有发出 `/api/session/prompt`，并发模型 fixture 收不到 A 请求而超时 | `nativeChat` 看到附件移除按钮就按 Enter，而官方附件预览在仍上传时也渲染移除按钮；真正可发送要等上传响应的 `ok:true` 且预览按钮退出 `aria-busy="true"` | 已修复（本地 main，待提交）：驱动先等待并校验 uploadFileBinary 的 HTTP 200 与 JSON ok:true，再等待官方同名预览按钮的 aria-busy 脱离，之后按 Enter；不修改产品流程或模型请求断言。新增假上传状态机回归，旧路径必然在就绪前按 Enter 并失败，修复后只发送一次；证据回归 4/4、typecheck 0，待 CI 真实浏览器与生产验证 | `node --test integrations/dsh-workbench/test/personal-runtime-browser-evidence.test.mjs` | Lead | 已修复待生产验证 | 2026-12-18 |
 
+| CI-PERSONAL-RUNTIME-ATTACHMENT-READ-WIRE | P1 验收工具 | 自托管 Runner 的原生模型验收在图片持久化回读处收到 `gateway/input-invalid`：`wire field "request" failed boundary validation`，此前上传与模型收发已通过 | 验收脚本把已持久化图片的读取请求错误构造成 `{request:{sessionId,attachmentId}}`；官方 `session/attachment` 严格线协议要求 `{request:{sessionId,attachment:{attachmentId,mediaType,bytes,width,height,name?,originalDimensions?}}}`，`attachmentId` 不允许平铺在根上 | 本地修复（待提交）：新增 `imageAttachmentReadRequest` 验证并构造官方嵌套形状、白名单可选字段且不修改输入，A 自读和 B 跨会话/跨引用拒绝断言三处统一使用；不修改生产网关、权限、附件实现或预期拒绝。新增协议回归与相邻浏览器证据回归 5/5、两个 typecheck 与 diff check 退出 0；待新 CI run 的真实回读结果与生产验证 | `node --test integrations/dsh-workbench/test/personal-runtime-attachment-wire.test.mjs integrations/dsh-workbench/test/personal-runtime-browser-evidence.test.mjs` | Lead | 已修复待生产验证 | 2026-12-18 |
+
 ## 每轮验收必须复跑的回归集
 
 ```bash
