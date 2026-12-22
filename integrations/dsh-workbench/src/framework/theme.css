@@ -1,32 +1,37 @@
-/* White-gold and black-gold palettes, projected through the native dsh theme service. */
+/* Warm-paper and warm-charcoal palettes, projected through the native dsh theme service. */
 body {
-  --moo-color-canvas: var(--dsw-alias-bg-module-platform, #f5f4f0);
-  --moo-color-shell: var(--dsw-alias-bg-base, #fbfaf7);
+  --moo-color-canvas: var(--dsw-alias-bg-module-platform, #f5f4ef);
+  --moo-color-shell: var(--dsw-alias-bg-base, #faf9f6);
   --moo-color-surface: var(--dsw-alias-bg-layer-1, #fff);
-  --moo-color-surface-soft: var(--dsw-alias-interactive-bg-hover-solid, #f1eee7);
-  --moo-color-hover: var(--dsw-alias-interactive-bg-hover-solid, #f1eee7);
-  --moo-color-text: var(--dsw-alias-label-primary, #302b22);
-  --moo-color-text-secondary: var(--dsw-alias-label-secondary, #585247);
-  --moo-color-muted: var(--dsw-alias-label-tertiary, #736b5d);
-  --moo-color-dim: var(--dsw-alias-label-caption, #736b5d);
-  --moo-color-border: var(--dsw-alias-border-l2, #e3dfd5);
-  --moo-color-border-strong: var(--dsw-alias-border-l4, #9b917f);
-  --moo-color-accent: var(--dsw-alias-state-business-primary, #8a641e);
-  --moo-color-accent-hover: var(--dsw-alias-button-primary-hover, #705014);
-  --moo-color-accent-soft: var(--dsw-alias-state-business-tertiary, #f6f0e2);
-  --moo-color-accent-line: color-mix(in srgb, var(--moo-color-accent) 28%, var(--moo-color-surface));
+  --moo-color-surface-soft: var(--dsw-alias-interactive-bg-hover-solid, #efede8);
+  --moo-color-hover: var(--dsw-alias-interactive-bg-hover-solid, #efede8);
+  --moo-color-text: var(--dsw-alias-label-primary, #24231f);
+  --moo-color-text-secondary: var(--dsw-alias-label-secondary, #56534c);
+  --moo-color-muted: var(--dsw-alias-label-tertiary, #6e695f);
+  --moo-color-dim: var(--dsw-alias-label-caption, #6e695f);
+  --moo-color-border: var(--dsw-alias-border-l2, #e8e5de);
+  --moo-color-border-strong: var(--dsw-alias-border-l4, #a09a8f);
+  --moo-color-accent: var(--dsw-alias-state-business-primary, #24231f);
+  --moo-color-accent-hover: var(--dsw-alias-button-primary-hover, #11110f);
+  --moo-color-accent-soft: var(--dsw-alias-state-business-tertiary, #efede8);
+  --moo-color-accent-line: color-mix(in srgb, var(--moo-color-accent) 18%, var(--moo-color-surface));
   --moo-color-on-accent: var(--dsw-alias-label-primary-foreground, #fff);
-  --moo-color-success: var(--dsw-alias-state-success-primary, #2b6e62);
+  --moo-color-success: var(--dsw-alias-state-success-primary, #177550);
   --moo-color-success-soft: color-mix(in srgb, var(--moo-color-success) 10%, var(--moo-color-surface));
-  --moo-color-warning: var(--dsw-alias-state-warn-primary, #b65700);
+  --moo-color-warning: var(--dsw-alias-state-warn-primary, #98560d);
   --moo-color-warning-soft: color-mix(in srgb, var(--moo-color-warning) 10%, var(--moo-color-surface));
-  --moo-color-danger: var(--dsw-alias-state-error-primary, #a6423a);
+  --moo-color-danger: var(--dsw-alias-state-error-primary, #b83a42);
   --moo-color-danger-soft: color-mix(in srgb, var(--moo-color-danger) 10%, var(--moo-color-surface));
   --moo-color-mask: var(--dsw-alias-bg-mask-1, #0000003d);
-  --moo-color-story: #f1eee7;
-  --moo-color-story-text: #302b22;
-  --moo-color-story-muted: #736b5d;
-  --moo-color-story-dim: #736b5d;
+  --moo-color-story: #efede8;
+  --moo-color-story-text: #24231f;
+  --moo-color-story-muted: #56534c;
+  --moo-color-story-dim: #6e695f;
+  /* Local elevation and radius tokens. These do not target the DSH host shell. */
+  --moo-radius-card: 16px;
+  --moo-radius-control: 10px;
+  --moo-shadow-card: 0 1px 2px rgba(36, 35, 31, .035), 0 8px 24px rgba(36, 35, 31, .035);
+  --moo-shadow-float: 0 16px 44px rgba(36, 35, 31, .12), 0 2px 8px rgba(36, 35, 31, .05);
 }
 
 body[data-ds-dark-theme] {

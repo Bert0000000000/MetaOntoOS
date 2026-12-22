@@ -107,7 +107,7 @@ function UnavailableMain({ center }) {
       h('div', { className: 'metaontoos-module-unavailable-content', role: 'status' }, h(PlatformIcon, { name: center.icon, size: 32 }), h('h1', null, center.name), h('p', null, '此功能暂未开放。'))));
 }
 
-export function apply(ctx, { mainPages = {}, prototypeMode = true } = {}) {
+export function apply(ctx, { mainPages = {}, prototypeMode = true, framePage = /** @type {((center: string, Page: any) => any) | null} */ (null) } = {}) {
   const frames = new Map();
   registerConversationDock(ctx);
   ctx.effect(() => {
@@ -127,11 +127,17 @@ export function apply(ctx, { mainPages = {}, prototypeMode = true } = {}) {
       yield ctx.slots.register({ name: 'main', key: panelId, children: { [pageSlot]: { kind: 'single', scope: 'session-maybe' } } }, ({ renderSlot }) => renderSlot(pageSlot, {}));
       yield ctx.slots.register({ name: pageSlot }, ({ sessionId }) => {
         const props = { sessionId, center, selectConversation: () => ctx.layout.selectPanel(null) };
-        const Page = mainPages[center.id];
+        const RawPage = mainPages[center.id];
+        const Page = RawPage && framePage ? framePage(center.id, RawPage) : RawPage;
         return Page ? h(Page, { key: sessionId || 'workspace', sessionId }) : h(prototypeMode ? ModuleMain : UnavailableMain, props);
       });
     }));
-    ctx.effect(() => ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id: panelId, label: center.name, order: -50 + index }, () => h('span', { 'data-testid': panelId, style: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 18, height: 18 } }, h(PlatformIcon, { name: center.icon, size: 18 })))));
+    // Production MetaOntoOS owns its top switcher (PlatformNavigation).
+    // Re-listing the same five centers in the host sidebar duplicates navigation;
+    // prototype mode retains the legacy entries for its embedded shell tests.
+    if (prototypeMode) {
+      ctx.effect(() => ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id: panelId, label: center.name, order: -50 + index }, () => h('span', { 'data-testid': panelId, style: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 18, height: 18 } }, h(PlatformIcon, { name: center.icon, size: 18 })))));
+    }
     ctx.effect(() => ctx.sidebarRightTabs.register({ id, kind, keepMounted: true, title: () => center.name, guide: [{ id: center.id, order: 100, title: () => center.name, description: () => prototypeMode ? '打开 HuntianOS 模块原型' : `打开${center.name}` }] }));
     function Page({ sessionId, useTabInfo }) {
       const { tab } = useTabInfo();

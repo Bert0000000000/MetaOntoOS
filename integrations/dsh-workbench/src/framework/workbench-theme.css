@@ -1,0 +1,292 @@
+/*
+ * MetaOntoOS workbench skin — warm paper, quiet ink and restrained elevation.
+ *
+ * Scope: only MetaOntoOS-owned pages and containers ([data-metaontoos-main] / .moo-*).
+ * The DSH shell, native sidebar, composer and menus are never selected here. They receive
+ * the same palette exclusively through the public theme tokens in theme.ts.
+ */
+
+:where(body) {
+  --moo-font-sans: "Inter", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Noto Sans SC", system-ui, sans-serif;
+  --moo-radius-card: 16px;
+  --moo-radius-control: 10px;
+  --moo-shadow-card: 0 1px 2px rgb(36 35 31 / .035), 0 8px 24px rgb(36 35 31 / .035);
+  --moo-shadow-float: 0 16px 44px rgb(36 35 31 / .12), 0 2px 8px rgb(36 35 31 / .05);
+  --moo-ease-out: cubic-bezier(.2, .7, .2, 1);
+}
+
+body[data-ds-dark-theme] {
+  --moo-shadow-card: 0 1px 2px rgb(0 0 0 / .18), 0 10px 28px rgb(0 0 0 / .16);
+  --moo-shadow-float: 0 18px 48px rgb(0 0 0 / .42), 0 2px 8px rgb(0 0 0 / .24);
+}
+
+/* Typography and a stable reading rhythm on every owned center. */
+:where([data-metaontoos-main]) {
+  font-family: var(--moo-font-sans);
+  color: var(--moo-color-text);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+:where([data-metaontoos-main]) :where(h1) {
+  font-family: inherit;
+  font-weight: 700;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+
+:where([data-metaontoos-main]) :where(h2, h3) {
+  font-family: inherit;
+  letter-spacing: -.015em;
+}
+
+:where([data-metaontoos-main]) :where(button, input, select, textarea) {
+  font-family: inherit;
+}
+
+/* Shared controls inside owned pages: generous targets, warm outlines, quiet hover. */
+:where([data-metaontoos-main]) :where(button) {
+  border-radius: var(--moo-radius-control);
+  transition: background-color .18s var(--moo-ease-out), border-color .18s var(--moo-ease-out), color .18s var(--moo-ease-out), box-shadow .18s var(--moo-ease-out), transform .18s var(--moo-ease-out);
+}
+
+:where([data-metaontoos-main]) :where(button:not(:disabled):active) {
+  transform: translateY(1px);
+}
+
+:where([data-metaontoos-main]) :where(button, a, input, select, textarea):focus-visible {
+  outline-color: var(--moo-color-accent);
+  outline-offset: 2px;
+}
+
+:where([data-metaontoos-main]) :where(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  min-height: 38px;
+  border-color: var(--moo-color-border);
+  border-radius: var(--moo-radius-control);
+  background-color: var(--moo-color-surface);
+  color: var(--moo-color-text);
+  transition: border-color .18s var(--moo-ease-out), box-shadow .18s var(--moo-ease-out), background-color .18s var(--moo-ease-out);
+}
+
+:where([data-metaontoos-main]) :where(input:not([type="checkbox"], [type="radio"], :disabled), select:not(:disabled), textarea:not(:disabled)):hover {
+  border-color: var(--moo-color-border-strong);
+}
+
+:where([data-metaontoos-main]) :where(input:not([type="checkbox"], [type="radio"]), select, textarea):focus {
+  border-color: var(--moo-color-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--moo-color-accent) 12%, transparent);
+  outline: none;
+}
+
+:where([data-metaontoos-main]) ::placeholder {
+  color: var(--moo-color-dim);
+  opacity: 1;
+}
+
+/* Application center: clean white operational cards on the warm canvas. */
+.moo-application {
+  background: transparent;
+}
+
+.moo-application-content {
+  width: 100%;
+  max-width: 1400px;
+  margin-inline: auto;
+}
+
+.moo-application header > p:first-child,
+.moo-application header > h1 + p {
+  color: var(--moo-color-muted);
+}
+
+.moo-application :is(.moo-app-compose, .moo-app-detail, .moo-app-workspace > aside) {
+  border: 1px solid var(--moo-color-border);
+  border-radius: var(--moo-radius-card);
+  background: var(--moo-color-surface);
+  box-shadow: var(--moo-shadow-card);
+}
+
+.moo-application :is(select, input) {
+  min-height: 40px;
+  padding: 9px 12px;
+  border-color: var(--moo-color-border);
+  border-radius: var(--moo-radius-control);
+  background: var(--moo-color-surface);
+  color: var(--moo-color-text);
+}
+
+body[data-ds-dark-theme] .moo-application :is(select, input) {
+  background: var(--moo-color-surface);
+  color: var(--moo-color-text);
+}
+
+.moo-application button {
+  min-height: 36px;
+  padding: 8px 13px;
+  border-color: var(--moo-color-border);
+  border-radius: var(--moo-radius-control);
+  background: var(--moo-color-surface);
+  color: var(--moo-color-text);
+  font-weight: 550;
+  transition: background-color .18s var(--moo-ease-out), border-color .18s var(--moo-ease-out), color .18s var(--moo-ease-out), box-shadow .18s var(--moo-ease-out);
+}
+
+.moo-application button:not(:disabled):hover {
+  border-color: var(--moo-color-accent-line);
+  background: var(--moo-color-surface-soft);
+}
+
+.moo-application button[aria-pressed="true"]:not(:disabled) {
+  border-color: var(--moo-color-accent);
+  background: var(--moo-color-accent);
+  color: var(--moo-color-on-accent);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--moo-color-accent) 18%, transparent);
+}
+
+.moo-app-actions {
+  gap: 8px;
+  align-items: center;
+}
+
+.moo-app-actions button:last-child:not(:disabled) {
+  border-color: var(--moo-color-accent);
+  background: var(--moo-color-accent);
+  color: var(--moo-color-on-accent);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--moo-color-accent) 16%, transparent);
+}
+
+.moo-app-actions button:last-child:not(:disabled):hover {
+  border-color: var(--moo-color-accent-hover);
+  background: var(--moo-color-accent-hover);
+  color: var(--moo-color-on-accent);
+}
+
+.moo-application :is(.moo-app-list-item, .moo-app-capability) {
+  border-radius: 14px;
+}
+
+.moo-application .moo-app-list-item:not([aria-pressed="true"]) {
+  background: var(--moo-color-surface);
+}
+
+.moo-application .moo-app-list-item:not(:disabled):hover {
+  border-color: var(--moo-color-accent-line);
+  background: var(--moo-color-surface);
+  box-shadow: var(--moo-shadow-card);
+}
+
+.moo-application .moo-app-list-item[aria-pressed="true"] {
+  border-color: var(--moo-color-accent);
+  background: var(--moo-color-accent-soft);
+  box-shadow: inset 3px 0 0 var(--moo-color-accent);
+}
+
+.moo-app-compose h2,
+.moo-app-detail h2,
+.moo-app-workspace h2 {
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.moo-app-capability {
+  padding: 13px 16px;
+  border-color: var(--moo-color-border);
+  border-left: 3px solid var(--moo-color-accent);
+  background: var(--moo-color-surface);
+}
+
+.moo-app-capability--attention {
+  background: color-mix(in srgb, var(--moo-color-warning) 5%, var(--moo-color-surface));
+}
+
+.moo-app-capability--blocked {
+  background: color-mix(in srgb, var(--moo-color-danger) 4%, var(--moo-color-surface));
+}
+
+/* Data, AI and shared configuration use their existing information architecture;
+   the skin unifies panel radius, borders, shadows and spacing without hiding controls. */
+.moo-data-page,
+.moo-data-workspace,
+.moo-ai-page,
+.moo-shared-page {
+  background: transparent;
+}
+
+.moo-ai-page {
+  font-family: var(--moo-font-sans);
+  color: var(--moo-color-text);
+}
+
+.moo-ai-page :is(.moo-ai-catalog, .moo-ai-detail),
+.moo-shared-panel,
+.moo-employee-page :is(.moo-builtin-employee, .moo-run-detail-card) {
+  border-color: var(--moo-color-border);
+  border-radius: var(--moo-radius-card);
+  background: var(--moo-color-surface);
+  box-shadow: var(--moo-shadow-card);
+}
+
+.moo-shared-panel-head,
+.moo-run-detail-card {
+  border-color: var(--moo-color-border);
+}
+
+.moo-ai-catalog li > button[aria-current="true"],
+.moo-ai-catalog li > button[aria-pressed="true"] {
+  border-color: var(--moo-color-accent-line);
+  background: var(--moo-color-accent-soft);
+}
+
+/* Keep the primary surfaces above neutral, including in explicit dark mode. */
+body[data-ds-dark-theme] :is(.moo-ai-catalog, .moo-ai-detail, .moo-shared-panel, .moo-app-compose, .moo-app-detail, .moo-app-workspace > aside) {
+  background: var(--moo-color-surface);
+}
+
+/* Home and login chrome owned by the platform. DSH's own nav/composer are untouched. */
+body .moo-home__header {
+  border-bottom-color: var(--moo-color-border);
+  background: color-mix(in srgb, var(--moo-color-shell) 94%, transparent);
+}
+
+body .moo-home__center,
+body .moo-home__panel,
+body .moo-home__theme {
+  border-color: var(--moo-color-border);
+  border-radius: var(--moo-radius-card);
+  background: var(--moo-color-surface);
+  box-shadow: var(--moo-shadow-card);
+}
+
+body .moo-home__account-panel {
+  border-color: var(--moo-color-border);
+  border-radius: 14px;
+  background: var(--moo-color-surface);
+  box-shadow: var(--moo-shadow-float);
+}
+
+body .mp-login-submit {
+  border-radius: var(--moo-radius-control);
+  font-weight: 650;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--moo-color-accent) 16%, transparent);
+}
+
+body .mp-login input {
+  border-radius: var(--moo-radius-control);
+}
+
+/* Mobile: keep cards edge-comfortable and avoid cramped controls. */
+@media (max-width: 768px) {
+  .moo-application :is(.moo-app-compose, .moo-app-detail, .moo-app-workspace > aside) {
+    border-radius: 14px;
+  }
+
+  :where([data-metaontoos-main]) :where(button) {
+    min-height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where([data-metaontoos-main]) :where(button, input, select, textarea) {
+    transition: none;
+  }
+}

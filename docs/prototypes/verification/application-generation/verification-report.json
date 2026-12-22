@@ -1,0 +1,169 @@
+{
+  "prototype": "MetaOntoOS 应用交付原型（FDE 交付目录 / DSH 原工作区交接 / 应用中心有界独立运行窗口）",
+  "revision": "2026-12-22-approved-bounded-ui-polish",
+  "generatedAt": "2026-12-22T14:33:36.427Z",
+  "result": {
+    "total": 20,
+    "passed": 20,
+    "failed": 0
+  },
+  "boundary": "离线、单文件、仅内存状态的交互原型；不启动真实 DSH，不调用模型，不写入真实业务库。",
+  "artifact": {
+    "path": "docs/prototypes/application-generation-demo.html",
+    "bytes": 292103,
+    "sha256": "ec1ce84fd692cfbbba4a4977d42e9e6547755760a3e96df304be9cf932231a81",
+    "sourceSha256": {
+      "app": "55ef7711ed7fb92e9109a5d12ad2efd7af6303abf168f8ae4e575d9fb0101551",
+      "styles": "2cb3b476e733cb21bef6372d1d70f4508d0376041b5e2cf00e2e959997b36d89",
+      "template": "06db616bcd751dbd87ee527e30c4f758589eb44205c3e77554ed115ae3675b0e"
+    }
+  },
+  "browser": {
+    "executable": "Chrome/156.0.8078.4",
+    "viewports": [
+      "1440x1000",
+      "1024x768",
+      "390x844"
+    ]
+  },
+  "screenshots": [
+    "screenshots/01-fde-projects-desktop.png",
+    "screenshots/02-fde-filter-acceptance-desktop.png",
+    "screenshots/03-dsh-handoff-modal-desktop.png",
+    "screenshots/04-new-project-modal-desktop.png",
+    "screenshots/05-fde-created-project-desktop.png",
+    "screenshots/06-application-center-desktop.png",
+    "screenshots/07-application-center-empty.png",
+    "screenshots/08-runtime-business-desktop.png",
+    "screenshots/09-candidate-preview-desktop.png",
+    "screenshots/10-publish-confirm-modal-desktop.png",
+    "screenshots/11-application-center-published-desktop.png",
+    "screenshots/12-update-confirm-modal-desktop.png",
+    "screenshots/13-runtime-admin-overview-desktop.png",
+    "screenshots/14-runtime-admin-members-desktop.png",
+    "screenshots/15-runtime-admin-agent-desktop.png",
+    "screenshots/16-runtime-admin-data-desktop.png",
+    "screenshots/17-runtime-admin-audit-desktop.png",
+    "screenshots/18-pause-confirm-modal-desktop.png",
+    "screenshots/19-runtime-admin-paused-desktop.png",
+    "screenshots/20-runtime-business-paused-desktop.png",
+    "screenshots/21-runtime-admin-audit-after-control-desktop.png",
+    "screenshots/22-runtime-agent-drawer-desktop.png",
+    "screenshots/23-runtime-agent-draft-desktop.png",
+    "screenshots/24-runtime-agent-receipt-desktop.png",
+    "screenshots/25-runtime-admin-agent-desktop.png",
+    "screenshots/26-runtime-agent-config-saved.png",
+    "screenshots/27-mobile-fde.png",
+    "screenshots/28-mobile-application-center.png",
+    "screenshots/29-mobile-runtime-business.png",
+    "screenshots/30-mobile-runtime-admin.png",
+    "screenshots/31-mobile-runtime-agent.png",
+    "screenshots/32-mobile-dsh-handoff.png",
+    "screenshots/33-mobile-new-project-modal.png",
+    "screenshots/34-fde-1024.png",
+    "screenshots/35-application-center-1024.png",
+    "screenshots/36-runtime-admin-1024-reachable.png"
+  ],
+  "checks": [
+    {
+      "id": 1,
+      "title": "构建产物自包含、离线、无宿主写入，并同步包含有界覆盖层样式",
+      "status": "passed"
+    },
+    {
+      "id": 2,
+      "title": "FDE 工作台是有界交付目录：六项目、六个唯一 DSH 工作区、无嵌套会话框架",
+      "status": "passed"
+    },
+    {
+      "id": 3,
+      "title": "FDE 项目状态筛选、关键词搜索、空态与清除筛选",
+      "status": "passed"
+    },
+    {
+      "id": 4,
+      "title": "DSH 交接须显式确认：弹窗带工作区与上下文，确认只交接不跳转、不创建会话",
+      "status": "passed"
+    },
+    {
+      "id": 5,
+      "title": "新建交付项目校验、唯一工作区分配、未交付前不进入应用中心",
+      "status": "passed"
+    },
+    {
+      "id": 6,
+      "title": "应用中心只展示四个已交付可运行版本，筛选与搜索真实联动",
+      "status": "passed"
+    },
+    {
+      "id": 7,
+      "title": "进入应用为独立有界运行窗口：默认业务前台，不出现 FDE、DSH 或全局导航；退出保留筛选",
+      "status": "passed"
+    },
+    {
+      "id": 8,
+      "title": "候选验收独立于应用中心：可试办、不改变应用中心，退出返还焦点",
+      "status": "passed"
+    },
+    {
+      "id": 9,
+      "title": "候选发布必须人工确认与命名校验；新应用以试运行进入中心",
+      "status": "passed"
+    },
+    {
+      "id": 10,
+      "title": "已有应用的候选升级需要确认，名称只读，发布后中心版本更新",
+      "status": "passed"
+    },
+    {
+      "id": 11,
+      "title": "应用内运行管理可达全部五个页签，且运行态回项目仍走显式 DSH 交接",
+      "status": "passed"
+    },
+    {
+      "id": 12,
+      "title": "暂停/恢复对外服务须显式确认、阻断业务动作并写入审计",
+      "status": "passed"
+    },
+    {
+      "id": 13,
+      "title": "应用内 Agent 隔离在运行态：覆盖层不出运行窗口，先草稿、取消不留痕、确认才回执",
+      "status": "passed"
+    },
+    {
+      "id": 14,
+      "title": "应用 Agent 配置校验、保存生效且只影响当前应用",
+      "status": "passed"
+    },
+    {
+      "id": 15,
+      "title": "桌面原型无未命名控件，弹窗焦点可预测，重置恢复初始业务数据",
+      "status": "passed"
+    },
+    {
+      "id": 16,
+      "title": "390×844 移动端 FDE 与导航：无横向溢出，工作区交接替代旧会话栏",
+      "status": "passed"
+    },
+    {
+      "id": 17,
+      "title": "390×844 移动端进入独立运行窗口：默认业务前台，五管理页签可达且无横向溢出",
+      "status": "passed"
+    },
+    {
+      "id": 18,
+      "title": "390×844 移动端交接弹窗与新建交付项目表单不溢出、操作按钮在视口内",
+      "status": "passed"
+    },
+    {
+      "id": 19,
+      "title": "1024×768 FDE 有界窗口、应用中心与运行管理保持可用，管理操作可滚动抵达",
+      "status": "passed"
+    },
+    {
+      "id": 20,
+      "title": "全流程浏览器控制台零 error、零未捕获异常",
+      "status": "passed"
+    }
+  ]
+}

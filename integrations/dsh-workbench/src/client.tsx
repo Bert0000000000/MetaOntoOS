@@ -26,10 +26,13 @@ import { panelFromWorkbenchSearch,aiAreaFromWorkbenchSearch } from './workbench-
 import { AuthGate } from './framework/AuthGate';
 import type { PlatformConfig, PlatformIdentity } from './framework/auth';
 import { HomePage } from './framework/HomePage';
+import { PlatformCenterFrame, type PlatformCenterId } from './framework/PlatformNavigation';
 import { WebsitePanel } from './framework/WebsitePanel';
 import { useLoginBarrier } from './framework/use-login-barrier';
 import frameworkStyles from './framework/login.css';
 import homeStyles from './framework/home.css';
+import workbenchThemeStyles from './framework/workbench-theme.css';
+import platformNavigationStyles from './framework/platform-navigation.css';
 import ontologyGraphStyles from './framework/ontology-graph/ontology-graph.css';
 import brandStyles from './framework/brand.css';
 import websitePanelStyles from './framework/website-panel.css';
@@ -221,7 +224,7 @@ export function apply(ctx: Context) {
   registerPlatformTheme(ctx);
   const style = document.createElement('style');
   style.dataset.metaontoosFramework = 'true';
-  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + ontologyGraphStyles + '\n' + brandStyles + '\n' + websitePanelStyles + '\n' + panelMenuStyles + '\n' + ontologyStyles + '\n' + modelWorkspaceStyles + '\n' + lifecycleStudioStyles + '\n' + kernelStudioStyles + '\n' + ontologyFullscreenStyles + '\n' + schemaGraphStyles + '\n' + sharedStyles + '\n' + recognitionStyles + '\n' + aiStyles + '\n' + employeeStyles + '\n' + chartStyles + '\n' + semanticDataStyles + '\n' + mappingDataStyles + '\n' + dataStyles + '\n' + bindingStyles + '\n' + applicationStyles;
+  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + ontologyGraphStyles + '\n' + brandStyles + '\n' + websitePanelStyles + '\n' + panelMenuStyles + '\n' + ontologyStyles + '\n' + modelWorkspaceStyles + '\n' + lifecycleStudioStyles + '\n' + kernelStudioStyles + '\n' + ontologyFullscreenStyles + '\n' + schemaGraphStyles + '\n' + sharedStyles + '\n' + recognitionStyles + '\n' + aiStyles + '\n' + employeeStyles + '\n' + chartStyles + '\n' + semanticDataStyles + '\n' + mappingDataStyles + '\n' + dataStyles + '\n' + bindingStyles + '\n' + applicationStyles + '\n' + workbenchThemeStyles + '\n' + platformNavigationStyles;
   ctx.effect(() => { document.head.appendChild(style); return () => style.remove(); });
 
   const initialAiArea = typeof window === 'undefined' ? undefined : aiAreaFromWorkbenchSearch(window.location.search) ?? undefined;
@@ -415,7 +418,12 @@ export function apply(ctx: Context) {
     if (!user) return <div aria-busy="true" />;
     return <HomePage key={platformIdentityKey(user)} identityLabel={user?.label || '正在准备…'} isPreview={user?.isPreview ?? false}
       onOpenCenter={id => ctx.layout.selectPanel(`metaontoos-center-${id}` as MainPanelId)}
+      onSelectCenter={selectCenter}
       onOpenConversation={() => ctx.layout.selectPanel(null)} onSignOut={() => { void signOut(); }} />;
+  }
+  function selectCenter(id: PlatformCenterId) {
+    if (id === 'HOME') { ctx.layout.selectPanel(HOME); return; }
+    ctx.layout.selectPanel(`metaontoos-center-${id}` as MainPanelId);
   }
   function PlatformOntology({ sessionId }: { sessionId?: string }) {
     const user = useIdentity();
@@ -430,7 +438,13 @@ export function apply(ctx: Context) {
   function PlatformApplication(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <AppPage key={platformIdentityKey(user)} service={currentServices.application} query={currentServices.query} kernel={currentServices.kernel} onOpenCenter={center=>{if(center==='SHARED'){try{window.location.hash='shared-policies';}catch{/* Hash deep links are optional. */}}ctx.layout.selectPanel(`metaontoos-center-${center}` as MainPanelId);}}/>;}
   function PlatformShared(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><SharedPage key={platformIdentityKey(user)} service={sharedService} authMode={accountMode?'account':undefined}/></WorkbenchUIProvider>;}
   function PlatformWebsite(){const user=useIdentity();return user?<WebsitePanel onOpenWorkbench={()=>ctx.layout.selectPanel(HOME)}/>:null;}
-  applyWorkbench(ctx, { mainPages: { ONTO: PlatformOntology,SHARED:PlatformShared,AI:PlatformAi,DATA:PlatformData,APP:PlatformApplication }, prototypeMode: false });
+  function framedCenter(center: Exclude<PlatformCenterId, 'HOME'>, Page: React.ComponentType<{ sessionId?: string }>) {
+    return function FramedPlatformCenter(props: { sessionId?: string }) {
+      return <PlatformCenterFrame center={center} onSelectCenter={selectCenter}><Page {...props} /></PlatformCenterFrame>;
+    };
+  }
+  applyWorkbench(ctx, { mainPages: { ONTO: PlatformOntology,SHARED:PlatformShared,AI:PlatformAi,DATA:PlatformData,APP:PlatformApplication }, prototypeMode: false,
+    framePage: (center: string, Page: React.ComponentType<{ sessionId?: string }>) => framedCenter(center as Exclude<PlatformCenterId, 'HOME'>, Page) });
   ctx.effect(() => {
     if (typeof window === 'undefined') return () => {};
     let timer = 0;

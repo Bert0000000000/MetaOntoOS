@@ -5,54 +5,57 @@ import nativeSelectStyles from '../../../../frontend/packages/workbench/src/ui/n
 import { installNativeSelectBoundary } from '../../../../frontend/packages/workbench/src/ui/native-select-boundary';
 
 const modes = (light: string, dark: string) => ({ light, dark });
-// White and warm-gray surfaces pair with readable gold; dark keeps champagne gold.
-const accent = modes('#8a641e', '#d8b871');
-const accentHover = modes('#705014', '#e6cb8d');
-const accentSoft = modes('#f6f0e2', 'rgba(216,184,113,.12)');
-const onAccent = modes('#ffffff', '#16120a');
-const wash = modes('#fbfaf7', '#0b0b0c');
-const surface = modes('#ffffff', '#171614');
-const card = modes('#f1eee7', '#211f1a');
-const border = modes('#e3dfd5', '#353127');
+// The approved application-delivery prototype uses warm neutral paper surfaces
+// with charcoal actions. Dark mode mirrors that hierarchy with warm ivory ink.
+const accent = modes('#24231f', '#ece5d8');
+const accentHover = modes('#11110f', '#faf4e9');
+const accentSoft = modes('#efede8', 'rgba(236,229,216,.10)');
+const onAccent = modes('#ffffff', '#1b1915');
+const wash = modes('#f5f4ef', '#111110');
+const shell = modes('#faf9f6', '#151412');
+const surface = modes('#ffffff', '#1b1a18');
+const card = modes('#efede8', '#26231f');
+const border = modes('#e8e5de', '#322f29');
 
 // Official theme layers compose with the selected palette and remove cleanly.
 const overrides: ThemeTokenOverrides = {
   '--dsw-alias-bg-base': wash,
   '--dsw-alias-bg-layer-1': surface,
-  '--dsw-alias-bg-layer-2': modes('#ffffff', '#1c1a17'),
-  '--dsw-alias-bg-layer-3': modes('#ffffff', '#25221c'),
-  '--dsw-alias-bg-module-platform': modes('#f5f4f0', '#10100f'),
-  '--dsw-alias-bg-overlay': modes('#e9e4d9', '#2c2820'),
+  '--dsw-alias-bg-layer-2': modes('#fdfcf9', '#201e1b'),
+  '--dsw-alias-bg-layer-3': modes('#ffffff', '#292621'),
+  '--dsw-alias-bg-module-platform': modes('#f5f4ef', '#111110'),
+  '--dsw-alias-bg-overlay': modes('#ebe8e0', '#302d27'),
   '--dsw-alias-bg-skeleton': border,
   '--dsw-alias-bg-document-preview': card,
   '--dsw-alias-bg-multi-select': accentSoft,
-  '--dsw-alias-label-primary': modes('#302b22', '#f5f1e8'),
-  '--dsw-alias-label-secondary': modes('#585247', '#d1c9b9'),
-  '--dsw-alias-label-tertiary': modes('#736b5d', '#aaa293'),
-  '--dsw-alias-label-caption': modes('#736b5d', '#aaa293'),
-  '--dsw-alias-label-dimmed': modes('#736b5d', '#7d776c'),
-  '--dsw-alias-brand-primary': modes('#302b22', '#f5f1e8'),
+  '--dsw-alias-label-primary': modes('#24231f', '#f4f1e9'),
+  '--dsw-alias-label-secondary': modes('#56534c', '#d0cabd'),
+  // Slightly deeper than the static mock so small tertiary labels clear 4.5:1 on paper.
+  '--dsw-alias-label-tertiary': modes('#6e695f', '#a8a295'),
+  '--dsw-alias-label-caption': modes('#6e695f', '#a8a295'),
+  '--dsw-alias-label-dimmed': modes('#8f8a80', '#817b70'),
+  '--dsw-alias-brand-primary': modes('#24231f', '#f4f1e9'),
   '--dsw-alias-border-l1': border,
   '--dsw-alias-border-l2': border,
-  '--dsw-alias-border-l3': modes('#cec6b7', '#4b4436'),
-  '--dsw-alias-border-l4': modes('#9b917f', '#716650'),
-  '--dsw-alias-interactive-bg-hover': modes('#302b220a', '#f5f1e80a'),
+  '--dsw-alias-border-l3': modes('#d8d4ca', '#4a463d'),
+  '--dsw-alias-border-l4': modes('#a09a8f', '#716b60'),
+  '--dsw-alias-interactive-bg-hover': modes('#24231f0a', '#f4f1e90a'),
   '--dsw-alias-interactive-bg-hover-solid': card,
   '--dsw-alias-turn-trigger-bg': card,
-  '--dsw-alias-turn-trigger-bg-hover': modes('#e9e4d9', '#2c2820'),
+  '--dsw-alias-turn-trigger-bg-hover': modes('#e7e4dc', '#2d2923'),
   '--dsw-alias-button-floating-fill': surface,
-  '--dsw-alias-button-floating-hover': modes('#f1eee7', '#2c2820'),
+  '--dsw-alias-button-floating-hover': modes('#efede8', '#2d2923'),
   '--dsw-alias-button-elevated-fill': surface,
-  '--dsw-alias-button-primary-dimmed': modes('#e9e4d9', '#3b3528'),
-  '--dsw-specific-sidebar-fill': wash,
+  '--dsw-alias-button-primary-dimmed': modes('#d8d4ca', '#3a352d'),
+  '--dsw-specific-sidebar-fill': shell,
   '--dsw-specific-sidebar-nav-item-active': accentSoft,
   '--dsw-specific-sidebar-nav-item-hover': card,
   '--dsw-specific-input-major': surface,
-  '--dsw-specific-login-input': card,
-  '--dsw-specific-menu': modes('#fbfaf7f5', '#1c1a17f5'),
-  '--dsw-specific-selector': modes('#f1eee7', '#25221c'),
-  '--dsw-specific-bubble': modes('#f6f0e2', '#211f1a'),
-  '--dsw-alias-menu-group-header-fill': modes('#fbfaf7f5', '#1c1a17f5'),
+  '--dsw-specific-login-input': modes('#f2f0ea', '#23211e'),
+  '--dsw-specific-menu': modes('#faf9f6f5', '#1c1b19f5'),
+  '--dsw-specific-selector': card,
+  '--dsw-specific-bubble': modes('#f2f0ea', '#26231f'),
+  '--dsw-alias-menu-group-header-fill': modes('#faf9f6f5', '#1c1b19f5'),
   '--dsw-alias-button-primary-fill': accent,
   '--dsw-alias-button-primary-hover': accentHover,
   '--dsw-alias-button-info-fill': accent,
@@ -63,17 +66,17 @@ const overrides: ThemeTokenOverrides = {
   '--dsw-alias-state-business-tertiary': accentSoft,
   '--dsw-alias-interactive-bg-active': accentSoft,
   '--dsw-alias-button-ghost-active-fill': accentSoft,
-  '--dsw-alias-button-ghost-active-hover': modes('#f4eddb', '#3a3020'),
+  '--dsw-alias-button-ghost-active-hover': modes('#e7e4dc', '#342f29'),
   '--dsw-specific-sidebar-nav-item-active-accent': accentSoft,
-  '--dsw-alias-interactive-bg-hover-accent': modes('#8a641e14', '#d8b87124'),
-  '--dsw-alias-label-primary-bluish': modes('#705014', '#e6cb8d'),
-  '--dsw-alias-label-deep-diving': modes('#705014', '#d8b871'),
-  '--dsw-alias-label-deep-diving-shimmer': modes('#8a641e66', '#d8b87166'),
+  '--dsw-alias-interactive-bg-hover-accent': modes('#24231f0f', '#ece5d826'),
+  '--dsw-alias-label-primary-bluish': modes('#56534c', '#d0cabd'),
+  '--dsw-alias-label-deep-diving': modes('#56534c', '#d0cabd'),
+  '--dsw-alias-label-deep-diving-shimmer': modes('#24231f66', '#ece5d866'),
   '--dsw-alias-onboarding-accent': accent,
-  '--dsw-alias-state-success-primary': modes('#2b6e62', '#82c8a2'),
-  '--dsw-alias-state-warn-primary': modes('#b65700', '#f0a86a'),
-  '--dsw-alias-state-warn-label': modes('#b65700', '#f0a86a'),
-  '--dsw-alias-state-error-primary': modes('#a6423a', '#ed938a'),
+  '--dsw-alias-state-success-primary': modes('#177550', '#7cc8a3'),
+  '--dsw-alias-state-warn-primary': modes('#98560d', '#e6ae6d'),
+  '--dsw-alias-state-warn-label': modes('#98560d', '#e6ae6d'),
+  '--dsw-alias-state-error-primary': modes('#b83a42', '#f09aa1'),
 };
 
 const roles = ['canvas', 'shell', 'surface', 'surface-soft', 'hover', 'text', 'text-secondary', 'muted', 'dim', 'border', 'border-strong', 'accent', 'accent-hover', 'accent-soft', 'accent-line', 'on-accent', 'success', 'success-soft', 'warning', 'warning-soft', 'danger', 'danger-soft', 'mask'];
