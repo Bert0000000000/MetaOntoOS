@@ -1,71 +1,88 @@
 {
-  "at": "2026-10-15T10:07:33.892Z",
-  "origin": "http://127.0.0.1:3106",
-  "pid": 107660,
-  "prototypeDigest": "f7d32cdbc0b72f1a9da85b6484457fa656f0095d53c5ad8913bad5a5e7950ce5",
-  "clientSha256": "07528608817c7df503fd5c57b472e1fd3af8e7f2b35efeec53f1bae85f32934c",
+  "at": "2026-12-21T11:44:10.490Z",
+  "origin": "http://127.0.0.1:3101",
+  "pid": 109432,
+  "prototypeDigest": "7c59da4419cbe0af585b1e53d64a032d4f778febddbd0a472a46c2646d1059c9",
+  "clientSha256": "d614b837e3923b294a72a7a3462d155334034f1c82ad75225943807aa03a7080",
   "checks": [
     {
-      "name": "隔离HTTP模型fixture展示3个初始对象、2条关系和9个属性",
+      "name": "加载中显示明确中文状态，随后仅通过 active-overview 实时数据渲染真实对象类型与关系",
       "ok": true
     },
     {
-      "name": "跨文档保存的模型更新到首页，未采用固定24对象示例",
+      "name": "鼠标滚轮缩放、拖拽平移与重置视图均作用于图谱画布",
       "ok": true
     },
     {
-      "name": "按当前模型搜索、下钻和父级直接返回",
+      "name": "点击节点打开侧边详情，展示名称、标识、属性、关系与生命周期并可切换关联对象",
       "ok": true
     },
     {
-      "name": "首页2D/3D开关保留选中的模型路径",
+      "name": "已发布模型更新与重命名实时进入图谱，刷新页面后从接口重新读取且不保留旧选择",
       "ok": true
     },
     {
-      "name": "保存更新保留选择、搜索和视图状态",
+      "name": "空模型显示中文空态与零统计，不显示假数据，重新加载后恢复",
       "ok": true
     },
     {
-      "name": "模型脚本慢加载时刷新仍保留对象、搜索和视图",
+      "name": "接口不可用时显示中文错误态且清空旧数据，点击重新加载后恢复",
       "ok": true
     },
     {
-      "name": "详情管理入口进入真实对象目录，正式工作台没有原型跳转",
+      "name": "包含脚本或事件属性的模型名称只按文本显示，不执行 HTML",
       "ok": true
     },
     {
-      "name": "官方对话输入与搜索框保持可见且不重叠",
+      "name": "既有 header 身份/退出入口、新建对话、本体中心入口与底部 dock 均可用且不重叠",
       "ok": true
     },
     {
-      "name": "有效空模型显示0，删除选中对象后返回总览",
+      "name": "390px 手机视图无横向溢出、图谱与 dock 分离，节点详情可开关",
       "ok": true
     },
     {
-      "name": "损坏保存显示暂无数据，恢复后正常读取",
-      "ok": true
-    },
-    {
-      "name": "包含标记的名称按文本显示，不执行HTML",
-      "ok": true
-    },
-    {
-      "name": "手机首页搜索、统计与抽屉仍可用，无横向溢出",
-      "ok": true
-    },
-    {
-      "name": "账户入口、既有中心导航及服务快照保持可用",
+      "name": "测试未修改运行实例或客户端构建，且无非预期资源失败",
       "ok": true
     }
   ],
   "errors": [],
   "resourceErrors": [
     {
-      "path": "/metaontoos-platform/ontology-api/model",
+      "path": "/metaontoos-platform/brand",
+      "status": 401
+    },
+    {
+      "path": "/metaontoos-platform/shared-api/state",
+      "status": 401
+    },
+    {
+      "path": "/metaontoos-platform/brand",
+      "status": 401
+    },
+    {
+      "path": "/metaontoos-platform/shared-api/state",
+      "status": 401
+    },
+    {
+      "path": "/metaontoos-platform/ontology-kernel-api/models/active-overview",
+      "status": 503
+    },
+    {
+      "path": "/metaontoos-platform/ontology-kernel-api/models",
+      "status": 503
+    },
+    {
+      "path": "/metaontoos-platform/ontology-kernel-api/models",
+      "status": 503
+    },
+    {
+      "path": "/metaontoos-platform/ontology-kernel-api/models/active",
       "status": 503
     }
   ],
-  "source": "isolated browser; explicit read-only HTTP model fixture for home presentation; no database mutation or LLM calls",
-  "passed": 13,
+  "overviewRequests": 12,
+  "source": "isolated browser; explicit read-only same-origin active-overview HTTP fixture for deterministic graph home states; no database mutation or LLM calls",
+  "passed": 10,
   "failed": 0
 }

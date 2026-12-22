@@ -77,7 +77,7 @@ const overrides: ThemeTokenOverrides = {
 };
 
 const roles = ['canvas', 'shell', 'surface', 'surface-soft', 'hover', 'text', 'text-secondary', 'muted', 'dim', 'border', 'border-strong', 'accent', 'accent-hover', 'accent-soft', 'accent-line', 'on-accent', 'success', 'success-soft', 'warning', 'warning-soft', 'danger', 'danger-soft', 'mask'];
-const frameSelector = '[data-metaontoos-main] iframe, [data-metaontoos-page] iframe';
+const frameSelector = '[data-metaontoos-main] iframe, [data-metaontoos-page] iframe, iframe[name="metaontoos:ontology-studio"]';
 
 // Presentation adapter for owned legacy pages until they become React pages.
 // Higher selector specificity also covers older immutable stylesheet snapshots.
@@ -149,7 +149,7 @@ export function registerPlatformTheme(ctx: Context) {
     style.dataset.metaontoosPlatformTheme = '';
     style.textContent = `${themeStyles}\n${nativeSelectStyles}`;
     document.head.appendChild(style);
-    const frames = new Map<HTMLIFrameElement, { load: () => void; disposeDocument?: () => void; doc?: Document; style?: HTMLStyleElement }>();
+    const frames = new Map<HTMLIFrameElement, { load: () => void; disposeDocument?: () => void; doc?: Document; style?: HTMLStyleElement; kind?: 'studio' | 'orbit' | 'page' }>();
     let pending = 0;
     const schedule = () => { if (!pending) pending = requestAnimationFrame(sync); };
     const bind = (frame: HTMLIFrameElement) => {
@@ -161,7 +161,10 @@ export function registerPlatformTheme(ctx: Context) {
         // The owned home uses srcdoc (about:srcdoc), whose location does not
         // have a /metaontoos path. Its document is still same-origin accessible.
         const orbit = frame.name === 'metaontoos:platform-home-orbit' && frame.hasAttribute('srcdoc');
-        if (!orbit && (doc.location.origin !== location.origin || !doc.location.pathname.startsWith('/metaontoos/'))) return;
+        // The formal ontology studio is another srcdoc workbench: it opts in with
+        // a stable name and consumes the same --moo-color-* roles in its own CSS.
+        const studio = frame.name === 'metaontoos:ontology-studio' && frame.hasAttribute('srcdoc');
+        if (!orbit && !studio && (doc.location.origin !== location.origin || !doc.location.pathname.startsWith('/metaontoos/'))) return;
       }
       catch { return; }
       if (record.doc === doc) return;
@@ -173,6 +176,7 @@ export function registerPlatformTheme(ctx: Context) {
       doc.head.appendChild(frameStyle);
       record.doc = doc;
       record.style = frameStyle;
+      record.kind = frame.name === 'metaontoos:ontology-studio' ? 'studio' : frame.name === 'metaontoos:platform-home-orbit' ? 'orbit' : 'page';
       const stopFrameSelectBoundary = installNativeSelectBoundary(doc);
       record.disposeDocument = () => {
         stopFrameSelectBoundary();
@@ -204,7 +208,13 @@ export function registerPlatformTheme(ctx: Context) {
         record.doc.documentElement.setAttribute('data-metaontoos-theme', scheme);
         // The owned graph already styles its material, controls and drawer.
         // Generic legacy-page rules otherwise overwrite its footer and inputs.
-        const frameCss = record.doc.documentElement.dataset.metaontoosPlatformOrbit === 'true' ? css : `${css}\n${moduleStyles}\n${nativeSelectStyles}`;
+        // The formal studio likewise carries its own complete tokenized stylesheet;
+        // injecting legacy module rules there would restyle its v4 controls.
+        const frameCss = record.kind === 'studio'
+          ? `${css}\n:root[data-metaontoos-theme]{--metaontoos-platform-theme:1}`
+          : record.kind === 'orbit' || record.doc.documentElement.dataset.metaontoosPlatformOrbit === 'true'
+            ? css
+            : `${css}\n${moduleStyles}\n${nativeSelectStyles}`;
         if (record.style.textContent !== frameCss) record.style.textContent = frameCss;
       }
     }

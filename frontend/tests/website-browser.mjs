@@ -134,7 +134,10 @@ try {
     // select the platform home panel explicitly (it is not the default panel).
     await onboarding();await openPlatformHome(page);
     assert.equal(new URL(page.url()).pathname,'/workbench');assert.equal(new URL(page.url()).search,'');assert.equal(new URL(page.url()).hash,'');
-    await page.frameLocator('[data-testid="platform-home-orbit"]').locator('#stat-objects').waitFor();
+    // The formal workbench home is now the ontology graph itself, not the legacy
+    // iframe/star-map panel. Wait for its settled state in this unconfigured runtime.
+    await page.getByTestId('ontology-graph-home').waitFor();
+    await page.locator('[data-testid="ontology-graph-viewport"], [data-testid="ontology-graph-empty"], [data-testid="ontology-graph-error"]').first().waitFor();
     await page.screenshot({path:resolve(output,'workbench-home.png')});
   });
   await check('平台中心、主区官网保留会话草稿与退出返回正式登录均可用', async () => {

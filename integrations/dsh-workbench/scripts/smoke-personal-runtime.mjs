@@ -10,6 +10,9 @@ import {createPersonalRuntimePool,dockerRun} from '../src/personal-runtime-pool.
 import {verifyPersonalClientResources} from './personal-client-proof.mjs';
 const root=fileURLToPath(new URL('../../../',import.meta.url));
 const pinnedDshVersion=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8')).dependencies['@deepseek-ai/dsh'];
+// rc.4 moved the owner's model catalog from session/* to models/*; keep the
+// smoke usable with the old pinned runtime image as well.
+const modelCatalogRpc=pinnedDshVersion.startsWith('0.3.')?'models/catalog':'session/modelCatalog';
 const runId=`smoke-${randomUUID().slice(0,8)}`,runtimeRoot=resolve(root,'.local',runId),owners=['a','b'].map(accountId=>({workspaceId:runId,accountId,capability:randomUUID()}));
 const stores=new Map(owners.map(owner=>[owner.capability,{refs:{},records:{},version:0}]));
 await mkdir(runtimeRoot,{recursive:true});
@@ -56,7 +59,7 @@ try{
   await rpc(instance,'credentials/set',{ref:'PERSONAL_SMOKE_KEY',value:`fixture-${i}`});
   const config=description.namespaces.find(ns=>ns.ns==='llm-pi-ai');
   await rpc(instance,'settings/mutate',{ns:'llm-pi-ai',ops:[{op:'set',path:['providers','smoke-route'],value:{displayName:`Owner ${i}`,apiKeyEnv:'PERSONAL_SMOKE_KEY',api:'openai-completions',baseURL:'https://example.invalid/v1',models:[{id:`smoke-model-${i}`,name:`Smoke ${i}`}]}}],expectedRevision:config.revision});
-  const catalog=await rpc(instance,'session/modelCatalog');assert.ok(JSON.stringify(catalog).includes(`smoke-model-${i}`));assert.ok(!JSON.stringify(catalog).includes(`smoke-model-${1-i}`));
+  const catalog=await rpc(instance,modelCatalogRpc);assert.ok(JSON.stringify(catalog).includes(`smoke-model-${i}`));assert.ok(!JSON.stringify(catalog).includes(`smoke-model-${1-i}`));
  }
  report.checks.push('authenticated native HTML includes the official boot graph and serves every directly enumerated local JavaScript resource','readonly rootfs, bounded resources, unique home/work volumes, absent host/other-owner mounts','native official settings and composer catalogs see separate same-named provider routes','write-only native credential RPC durably reaches only own controlled broker store');
  assert.equal(stores.get(owners[0].capability).refs.PERSONAL_SMOKE_KEY,'fixture-0');assert.equal(stores.get(owners[1].capability).refs.PERSONAL_SMOKE_KEY,'fixture-1');
@@ -64,7 +67,7 @@ try{
  assert.ok((await rpc(a,'session/list',{_request:{}})).items.some(item=>item.sessionId===session.sessionId));
  assert.ok(!(await rpc(b,'session/list',{_request:{}})).items.some(item=>item.sessionId===session.sessionId));
  await pool.stop(owners[0]);const restored=await pool.ensure(owners[0]);instances[0]=restored;
- assert.ok(JSON.stringify(await rpc(restored,'session/modelCatalog')).includes('smoke-model-0'));
+ assert.ok(JSON.stringify(await rpc(restored,modelCatalogRpc)).includes('smoke-model-0'));
  assert.ok((await rpc(restored,'session/list',{_request:{}})).items.some(item=>item.sessionId===session.sessionId));
  await dockerRun(['exec',restored.id,'node','-e',"if(require('fs').readFileSync('/workspace/owner-0','utf8')!=='marker-0')process.exit(2)"]);
  report.checks.push('cold restart restores native model configuration, own workspace and own persisted session history');

@@ -91,10 +91,14 @@ test('cold ordinary-account registry retains its own Creator and custom defaults
  await writeFile(join(profile,'package.json'),JSON.stringify({name:'preset-demotion-test',private:true,dsh:{profile:{bundles:['fixture-presets']}}}));
  await writeFile(join(bundle,'package.json'),JSON.stringify({name:'fixture-presets',version:'1.0.0',dsh:{bundle:{patch:'./base.yml'}}}));
  const module=name=>pathToFileURL(official.require.resolve('@deepseek-ai/'+name)).href;
- // 0.2.3 agent-preset-registry injects 'agents'; this focused preset fixture only needs the service to exist.
+ // 0.2.3 agent-preset-registry injects 'agents'; 0.3.0-rc.4 adds a sessionData
+ // dependency to the official projection/registry chain. Keep this focused
+ // fixture bootable on both runtimes without changing the behavior under test.
  const agentsModule=join(bundle,'agents-fixture.mjs');
  await writeFile(agentsModule,"export function apply(ctx){ctx.provide('agents',{})}\n");
- await writeFile(join(bundle,'base.yml'),JSON.stringify([{insert:[{id:'agents-fixture',name:pathToFileURL(agentsModule).href},{id:'config-editor',name:module('dsh-config-editor')},{id:'settings',name:module('dsh-settings')},{id:'session-projections',name:module('dsh-session-projection')},{id:'agent-preset-registry',name:module('dsh-agent-preset-registry'),config:{default:'standard'}},...['standard','cordis','custom'].map(id=>({id:'preset-'+id,name:module('dsh-agent-preset'),config:{id,plugins:[]}}))]}]));
+ let sessionData;
+ try{sessionData={id:'session-data-persisted',name:module('dsh-session-data-persisted')};}catch{}
+ await writeFile(join(bundle,'base.yml'),JSON.stringify([{insert:[{id:'agents-fixture',name:pathToFileURL(agentsModule).href},...(sessionData?[sessionData]:[]),{id:'config-editor',name:module('dsh-config-editor')},{id:'settings',name:module('dsh-settings')},{id:'session-projections',name:module('dsh-session-projection')},{id:'agent-preset-registry',name:module('dsh-agent-preset-registry'),config:{default:'standard'}},...['standard','cordis','custom'].map(id=>({id:'preset-'+id,name:module('dsh-agent-preset'),config:{id,plugins:[]}}))]}]));
  const patchPath=join(profile,'cordis.patch.yml'),configPath=join(profile,'cordis.yml');await writeFile(configPath,'[]\n');await writeFile(patchPath,'[]\n');
  const overlayPath=join(directory,'personal.overlay.yml');
  await writeFile(overlayPath,official.yaml.dump(official.yaml.load(personalPatch('http://127.0.0.1:3103')).filter(row=>!row.insert))+'\n');

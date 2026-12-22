@@ -1,6 +1,7 @@
 import {networkInterfaces} from 'node:os';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {fileURLToPath,pathToFileURL} from 'node:url';
+import {migratePersonalProfile} from './profile-migration.mjs';
 export function personalEnvironment(source=process.env){
  const env={PATH:'/usr/local/bin:/usr/bin:/bin',HOME:'/home/dsh',DSH_HOME:'/home/dsh/.dsh',DSH_AGENTS_HOME:'/home/dsh/.agents',NODE_ENV:'production',LANG:'C.UTF-8',TERM:'xterm-256color'};
  for(const key of ['METAONTOOS_BROKER_ORIGIN','METAONTOOS_BROKER_CAPABILITY','METAONTOOS_PUBLIC_ORIGIN']){const value=source[key];if(typeof value!=='string'||!value.length||/[\r\n\0]/.test(value))throw new Error('Personal runtime configuration required.');env[key]=value;}
@@ -86,6 +87,9 @@ export async function main(){
  process.chdir('/workspace');
  await mkdir(env.DSH_HOME,{recursive:true,mode:0o700});await mkdir(env.DSH_AGENTS_HOME,{recursive:true,mode:0o700});
  await ensureWorkspaceMarker(env);
+ // rc.4 renamed two built-in plugin packages; rewrite only saved canonical
+ // legacy rows before the official loader reads the profile snapshot.
+ await migratePersonalProfile(env);
  // Use the unchanged official profile boot entry with a deliberately empty credential environment.
  // The CLI wrapper's automatic .env loading is inappropriate for a vault-backed personal instance.
  const [{runProfile,prepareProfile,INSTALL_ANCHOR},{createLaunchEnvironmentSnapshot}]=await Promise.all([import('/opt/dsh/node_modules/@deepseek-ai/dsh/lib/profile-boot.js'),import('@deepseek-ai/dsh-launch-environment')]);

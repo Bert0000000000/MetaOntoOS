@@ -4,6 +4,7 @@ import {resolve} from 'node:path';
 import {readRequestBody,closeIncompleteRequest} from './recognition-body.mjs';
 import recognitionPolicy from '../../../frontend/packages/workbench/src/contracts/recognition-policy.json' with {type:'json'};
 import {inferenceSourceTask,bindInferenceSources} from './recognition-sources.mjs';
+import {visibleToolNames} from '../host/tool-inventory.mjs';
 export const inferencePath='/metaontoos-platform/recognition-inference';
 export const hash=value=>createHash('sha256').update(typeof value==='string'?value:JSON.stringify(value)).digest('hex');
 export function failure(code,message=code,status=503){return Object.assign(new Error(message),{code,status});}
@@ -74,7 +75,7 @@ export async function createDshInference(ctx,{packageRoot,receiptRoot,createUser
     // executor row (dsh-tool-executor-native / -ptc), and the agent inherits the
     // composed executor, so only the older host still exposes this selector.
     if(typeof agentCtx.tools.presentAs==='function')agentCtx.tools.presentAs('native');
-    const inherited=agentCtx.tools.schemas().map(tool=>tool.name).filter(name=>name!=='run_code');
+    const inherited=visibleToolNames(agentCtx.tools).filter(name=>name!=='run_code');
     if(inherited.length)agentCtx.tools.restrict({deny:inherited});
     agentCtx.tools.register({name:'ontology_recognition_load_skill',description:'Load the authoritative ontology recognition instructions. Call once before returning final JSON.',parameters:{type:'object',properties:{},additionalProperties:false},output:{schema:{type:'object',properties:{content:{type:'string'},version:{type:'string'}},required:['content','version']},render:(_args,value)=>[{type:'text',text:JSON.stringify(value)}]},execute:async(_args,exec)=>{const effective=await ctx.skills.get('ontology-recognition',{scope:exec.agent,signal:exec.signal});if(!effective||hash(effective.content)!==skill.version)throw failure('SKILL_SHADOWED');loaded=true;skillProvider=effective.provider;return {content:effective.content,version:skill.version};}});
     agentCtx.tools.guard(exec=>exec.name==='ontology_recognition_load_skill'?undefined:'This recognition Agent permits only its scoped instruction loader.');

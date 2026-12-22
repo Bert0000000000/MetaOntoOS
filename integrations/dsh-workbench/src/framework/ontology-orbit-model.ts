@@ -67,9 +67,14 @@ export function orbitModelFromActiveOverview(payload:unknown):OrbitModel {
  for(const item of root.models){
   const overview=entry(item),definition=entry(overview?.definition);
   if(!definition||!Array.isArray(definition.objectTypes)||!Array.isArray(definition.relationTypes))return invalid();
+  const declaredIds=new Set<string>();
   for(const value of definition.objectTypes){
    const type=entry(value),id=text(type?.id),name=text(type?.name)||id;
-   if(!type||!id||!name||byId.has(id)||!Array.isArray(type.properties))return invalid();
+   if(!type||!id||!name||declaredIds.has(id)||!Array.isArray(type.properties))return invalid();
+   declaredIds.add(id);
+   // Existing libraries can contain the same object type id in two active model records.
+   // Keep the first definition (models are ordered by modelId) so the whole home graph stays usable.
+   if(byId.has(id))continue;
    const properties:OrbitProperty[]=[],seenProperties=new Set<string>();
    for(const propertyValue of type.properties){
     const property=entry(propertyValue),propertyId=text(property?.id),propertyName=text(property?.name);

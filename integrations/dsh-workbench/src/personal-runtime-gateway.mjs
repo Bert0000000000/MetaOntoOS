@@ -13,7 +13,7 @@ import {createDataApiHandler} from './data-api-host.mjs';
 import {createSemanticApiHandler} from './semantic-api-host.mjs';
 import {createKnowledgeApiHandler} from './knowledge-api-host.mjs';
 import {createApplicationApiHandler,applicationApiPrefix} from './application-api-host.mjs';
-import {permitNativeRpc,filterNativeSettings,nativeStreams,accountBootstrapScript,personalBusinessApiPrefixes} from './personal-runtime-policy.mjs';
+import {permitNativeRpc,permitNativeStream,filterNativeSettings,accountBootstrapScript,personalBusinessApiPrefixes} from './personal-runtime-policy.mjs';
 import {boundFeatureForBundle,boundFeatureForPlugin,overlayBundleEnvelope,overlayPluginEnvelope,boundChangeEnvelope} from './dsh-native-sync.mjs';
 import recognitionPolicy from '../../../frontend/packages/workbench/src/contracts/recognition-policy.json' with {type:'json'};
 import {applySecurityHeaders,securityResponseHeaders} from './security-headers.mjs';
@@ -358,7 +358,7 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
        // A plugin's unsupported logical stream must not take the shared mux
        // (and every other session/event stream) down with it. Return its own
        // error frame so the official client can retire only that stream.
-       if(streams.size>=512||streams.has(frame.streamId)||!nativeStreams.has(frame.endpoint)){
+       if(streams.size>=512||streams.has(frame.streamId)||!permitNativeStream(frame.endpoint,frame.payload)){
         if(rejected.size>=512)throw fail(403);
         rejected.add(frame.streamId);
         ws.send(JSON.stringify({type:'error',streamId:frame.streamId,error:{code:'NATIVE_STREAM_FORBIDDEN',message:'该会话流未获准访问。',details:{}}}));return;

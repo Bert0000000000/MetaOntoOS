@@ -1,5 +1,6 @@
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
+import { visibleToolNames } from '../tool-inventory.mjs';
 
 const localRequire = createRequire(new URL('../../.local/package.json', import.meta.url));
 const sourceRequire = createRequire(import.meta.url);
@@ -86,7 +87,7 @@ export async function apply(ctx, config) {
   // service and older generations alive; restrict inheritance in this preset.
   const refreshPresetTerminals = () => {
     if (flags.shell) return;
-    const deny = ctx.tools.schemas(scopeParentOf(presetKey)).map(tool => tool.name)
+    const deny = visibleToolNames(ctx.tools, scopeParentOf(presetKey))
       .filter(name => TERMINAL_TOOLS.has(name) && !maskedTerminals.has(name));
     if (!deny.length) return;
     ctx.tools.restrict({ deny });
@@ -130,7 +131,7 @@ export async function apply(ctx, config) {
     // schemas() enumerates end capabilities even under PTC; wire assembly owns
     // the run_code collapse. Parent-only enumeration excludes the Agent's own
     // registrations, which the public restriction contract exempts.
-    const deny = agent.ctx.tools.schemas(scopeParentOf(agent)).map(tool => tool.name)
+    const deny = visibleToolNames(agent.ctx.tools, scopeParentOf(agent))
       .filter(name => !state.names.has(name) && disabledName(name, flags, teamEnabled));
     if (!deny.length) return;
     state.disposers.push(agent.ctx.tools.restrict({ deny }));

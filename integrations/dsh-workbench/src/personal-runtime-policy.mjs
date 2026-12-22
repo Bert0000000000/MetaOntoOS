@@ -53,6 +53,10 @@ const unary=new Set([
  'llm/listProviders','llm/listConfigurableProviders','llm/discoverModels',
  'commands/list','permissionPresets/catalog','agentPresets/list',
  'session/list','session/search','session/create','session/selectModel','session/initializeDefaultModel','session/modelCatalog',
+ // 0.2.3-alpha.2 served the catalog and default model from session/*; 0.3.0-rc.4
+ // moved both equivalent owner operations to the settings controller. Keep the
+ // legacy ids above for the pinned runtime and allow the two rc.4 replacements.
+ 'models/catalog','models/initializeDefaultModel',
  'session/rename','session/fork','session/prompt','session/attachment','session/updateQueue','session/cancel','session/page','session/projections','session/canOpenWorkspacePath',
  'skills/list','fileReferences/list','fileUploads/upload','workspace/initializeDefault','workspace/create','workspace/rename','workspace/insertBefore',
  'workspace/insertSessionBefore','workspace/archiveSession','workspace/unarchiveSession','workspace/pinSession','workspace/unpinSession','$events/result',
@@ -69,7 +73,27 @@ const unary=new Set([
 // panel and its reminder acknowledgement. Its unary acknowledgement mark is
 // validated below. Without the stream the official client logs
 // "该会话流未获准访问" on every boot (GitHub #92 D1).
-export const nativeStreams=new Set(['$events','session/control','session/follow','workspace/follow','speech/follow','job/list','sessionStatus/follow']);
+// The official web shell opens remoteAccess/follow and connectorAccounts/watch
+// on every boot (confirmed live on the platform's pinned 0.2.3-alpha.2 runtime
+// and in DSH 0.3.0-rc.4 client sources). They are read-only projections of the
+// owner's own runtime: remoteAccess/follow delivers a per-peer baseline (never
+// another peer's grant), and connectorAccounts/watch delivers credential-free
+// account display/status views. Refusing them broke the remote-connection and
+// connector-account UI;
+// loginUrl/create/cancel/decidePairing and connectorAccounts/start/cancel remain
+// denied below (loginUrl returns a reusable process launch credential).
+// The official Device Hub plugin also opens deviceHub/presence on boot and
+// reads deviceHub/list for its own device directory. Presence only holds this
+// peer's connection presence and yields hostId/recognition; list is a
+// credential-free owner read. The browser self-reports its own display fields
+// (reportBrowserDetails) and active recognition evidence (reportRecognition)
+// through the authenticated owner peer; those narrow self-only calls are
+// accepted below. Cross-device requestLogout stays denied.
+export const nativeStreams=new Set(['$events','session/control','session/follow','workspace/follow','speech/follow','job/list','sessionStatus/follow','remoteAccess/follow','connectorAccounts/watch','deviceHub/presence']);
+export function permitNativeStream(endpoint,payload){
+ if(endpoint==='deviceHub/presence')return record(payload)&&Object.keys(payload).length===1&&Object.hasOwn(payload,'args')&&record(payload.args)&&Object.keys(payload.args).length===0;
+ return nativeStreams.has(endpoint);
+}
 export function permitNativeRpc(endpoint,payload,context){
  const administration=context?.administration===true,args=payload?.args;
  if(administration&&endpoint==='agentPresets/read')return record(args)&&Object.keys(args).length===1&&text(args.agentPreset);
@@ -102,6 +126,48 @@ export function permitNativeRpc(endpoint,payload,context){
   const action=args.action,keys=Object.keys(action);
   if(action.type==='unread')return keys.length===1;
   return ['read','acknowledge'].includes(action.type)&&keys.length===2&&Number.isSafeInteger(action.throughTurn)&&action.throughTurn>=0;
+ }
+ if(endpoint==='models/catalog'||endpoint==='models/initializeDefaultModel'){
+  // 0.3.0-rc.4's settings controller exposes these two no-argument owner
+  // operations in place of session/modelCatalog and
+  // session/initializeDefaultModel. Forward only the exact official envelope.
+  return record(payload)&&Object.keys(payload).length===1&&Object.hasOwn(payload,'args')&&record(args)&&Object.keys(args).length===0;
+ }
+ if(endpoint==='deviceHub/list'){
+  // The official web shell reads its own device directory from this
+  // no-argument owner operation. Accept only the exact official envelope;
+  // deviceHub writes (browser details, recognition, logout) are never listed.
+  return record(payload)&&Object.keys(payload).length===1&&Object.hasOwn(payload,'args')&&record(args)&&Object.keys(args).length===0;
+ }
+ if(endpoint==='deviceHub/reportBrowserDetails'){
+  // The official client reports only display fields for its own active login.
+  // The host additionally requires an interactive, currently present peer.
+  if(!record(payload)||Object.keys(payload).length!==1||!Object.hasOwn(payload,'args')||!record(args)||Object.keys(args).length!==1||!Object.hasOwn(args,'details')||!record(args.details))return false;
+ const details=args.details,keys=Object.keys(details);
+  if(!keys.length||keys.some(key=>!['platform','platformVersion','model','browser','desktopModeIPad'].includes(key)))return false;
+  if(['platform','platformVersion','model'].some(key=>details[key]!==undefined&&(typeof details[key]!=='string'||details[key].length>256)))return false;
+  if(details.desktopModeIPad!==undefined&&typeof details.desktopModeIPad!=='boolean')return false;
+  if(details.browser!==undefined){
+   if(!record(details.browser))return false;
+   const browserKeys=Object.keys(details.browser);
+   if(!browserKeys.length||browserKeys.some(key=>!['name','version'].includes(key)))return false;
+   if(['name','version'].some(key=>details.browser[key]!==undefined&&(typeof details.browser[key]!=='string'||details.browser[key].length>256)))return false;
+  }
+  return safeJson(details)&&JSON.stringify(details).length<=8*1024;
+ }
+ if(endpoint==='deviceHub/reportRecognition'){
+  // Only the rc4 browser-profile verifier evidence is forwarded. The host
+  // validates the key against its own recognition policy for this same peer.
+  if(!record(payload)||Object.keys(payload).length!==1||!Object.hasOwn(payload,'args')||!record(args)||Object.keys(args).length!==2||!Object.hasOwn(args,'source')||!Object.hasOwn(args,'evidence'))return false;
+  return args.source==='browser-profile'&&typeof args.evidence==='string'&&args.evidence.length>0&&args.evidence.length<=256;
+ }
+ if(endpoint==='remoteConnection/pairingRequests'){
+  // The official shell calls this owner-only read when the remote-connection
+  // settings pane opens (confirmed live and in DSH 0.3.0-rc.4 sources). It
+  // returns pending pairing codes, never their collection credentials; this
+  // gateway never forwards decidePairing. Accept only the exact official
+  // argument shape so no caller-supplied field reaches the native runtime.
+  return administration&&record(payload)&&Object.keys(payload).length===1&&Object.hasOwn(payload,'args')&&record(args)&&Object.keys(args).length===0;
  }
  if(endpoint==='session/create'){
   const request=payload?.args?.request;

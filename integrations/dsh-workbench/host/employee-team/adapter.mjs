@@ -1,5 +1,6 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {createEmployeeConfigClient,createRunEventClient} from './config-client.mjs';
+import {visibleToolNames} from '../tool-inventory.mjs';
 
 /** Team coordination tools every employee member needs regardless of business tools. */
 export const TEAM_PROTOCOL_TOOLS=Object.freeze(['list_agents','send_message','interrupt_agent','wait_agent','team_task_create','team_task_get','team_task_list','team_task_update']);
@@ -266,7 +267,7 @@ export function createEmployeeTeamAdapter({fetch,origin,capability,agentTeams,su
   binding.applied=true;
   try{
    const employee=binding.employee;
-   const inherited=agent.ctx.tools.schemas(scopeParentOf(agent)).map(tool=>tool.name);
+   const inherited=visibleToolNames(agent.ctx.tools,scopeParentOf(agent));
    const unknown=employee.config.allowedTools.filter(name=>!TEAM_PROTOCOL_TOOLS.includes(name)&&!HELPER_CAPABILITIES.includes(name)&&!inherited.includes(name));
    if(unknown.length)fail(`数字员工 ${employee.name} 声明的工具不可用：${unknown.join(', ')}`,'EMPLOYEE_TOOL_UNAVAILABLE');
    binding.disposers.push(agent.ctx.systemPrompt.section({name:'employee:profile',order:agent.ctx.systemPrompt.getSectionOrder('DEPLOYMENT_PERSONA_PREFIX'),text:employeeProfileText(employee)}));

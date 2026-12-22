@@ -30,6 +30,7 @@ import { WebsitePanel } from './framework/WebsitePanel';
 import { useLoginBarrier } from './framework/use-login-barrier';
 import frameworkStyles from './framework/login.css';
 import homeStyles from './framework/home.css';
+import ontologyGraphStyles from './framework/ontology-graph/ontology-graph.css';
 import brandStyles from './framework/brand.css';
 import websitePanelStyles from './framework/website-panel.css';
 import panelMenuStyles from './framework/panel-menu.css';
@@ -45,6 +46,8 @@ import type {ModelDefinition} from '../../../frontend/packages/workbench/src/con
 import type {OntologySnapshot} from '../../../frontend/packages/workbench/src/contracts/ontology';
 import { ModelWorkspaceSession, bindModelWorkspaceReloadProtection } from '../../../frontend/packages/workbench/src/features/ontology/kernel/workspace-state';
 import modelWorkspaceStyles from '../../../frontend/packages/workbench/src/features/ontology/kernel/model-workspace.css';
+import lifecycleStudioStyles from '../../../frontend/packages/workbench/src/features/ontology/kernel/ontology-lifecycle-studio.css';
+import kernelStudioStyles from '../../../frontend/packages/workbench/src/features/ontology/kernel/ontology-kernel-studio.css';
 import { createHttpLegacyArchiveServices } from '../../../frontend/packages/workbench/src/services/http-ontology-service';
 import { clearLiveOntology, configureLiveOntology, publishLiveOntology } from './framework/ontology-live-source';
 import { orbitModelFromActiveOverview, type OrbitModel } from './framework/ontology-orbit-model';
@@ -81,6 +84,7 @@ import aiStyles from '../../../frontend/packages/workbench/src/features/ai/ai.cs
 import employeeStyles from '../../../frontend/packages/workbench/src/features/ai/employees/employee.css';
 import sharedStyles from '../../../frontend/packages/workbench/src/features/shared/shared.css';
 import {PERSONAL_WORKSPACE_PATH, PERSONAL_WORKSPACE_TITLE} from './personal-workspace.mjs';
+import {requestPersonalModelCatalog} from './personal-runtime-model-catalog.mjs';
 
 export const inject = [...new Set([...workbenchInject, 'theme','uiSession','workspaces','uiWorkspace','sessions','remote','remote.session','remote.agentPresets'])];
 const HOME = 'metaontoos-home' as MainPanelId;
@@ -216,7 +220,7 @@ export function apply(ctx: Context) {
   registerPlatformTheme(ctx);
   const style = document.createElement('style');
   style.dataset.metaontoosFramework = 'true';
-  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + brandStyles + '\n' + websitePanelStyles + '\n' + panelMenuStyles + '\n' + ontologyStyles + '\n' + modelWorkspaceStyles + '\n' + schemaGraphStyles + '\n' + sharedStyles + '\n' + recognitionStyles + '\n' + aiStyles + '\n' + employeeStyles + '\n' + chartStyles + '\n' + semanticDataStyles + '\n' + mappingDataStyles + '\n' + dataStyles + '\n' + bindingStyles + '\n' + applicationStyles;
+  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + ontologyGraphStyles + '\n' + brandStyles + '\n' + websitePanelStyles + '\n' + panelMenuStyles + '\n' + ontologyStyles + '\n' + modelWorkspaceStyles + '\n' + lifecycleStudioStyles + '\n' + kernelStudioStyles + '\n' + schemaGraphStyles + '\n' + sharedStyles + '\n' + recognitionStyles + '\n' + aiStyles + '\n' + employeeStyles + '\n' + chartStyles + '\n' + semanticDataStyles + '\n' + mappingDataStyles + '\n' + dataStyles + '\n' + bindingStyles + '\n' + applicationStyles;
   ctx.effect(() => { document.head.appendChild(style); return () => style.remove(); });
 
   const initialAiArea = typeof window === 'undefined' ? undefined : aiAreaFromWorkbenchSearch(window.location.search) ?? undefined;
@@ -299,7 +303,7 @@ export function apply(ctx: Context) {
     const fetch = createIdentityFetch(() => identity, globalThis.fetch.bind(globalThis), () => generation === current);
     const kernel=createHttpOntologyKernelService({fetch}),modelWorkspace=new ModelWorkspaceSession(kernel),application=createHttpApplicationService({fetch});
     const stopModelReloadProtection=bindModelWorkspaceReloadProtection(modelWorkspace,window);
-    return { kernel,modelWorkspace,application,dispose(){stopModelReloadProtection();modelWorkspace.dispose();application.dispose();},modelSnapshot:async(signal?:AbortSignal)=>loadActiveKernelSnapshot(fetch,signal),orbitModel:async(signal?:AbortSignal)=>{const model=await loadOrbitModel(fetch,signal);publishLiveOntology(model);return model;},loadObjectDetail:(input:{typeId:string;objectId:string},signal?:AbortSignal)=>loadObjectDetail(fetch,input,signal), query:createHttpObjectQueryService({fetch}), data:createHttpDataService({fetch}), semantic:createHttpSemanticDataService({fetch}), records:createHttpPlatformRecordsService({fetch}), dataMapping:createHttpDataMappingService({fetch}), dataIntegration:createHttpDataIntegrationService({fetch}), ai:createHttpAiService({fetch}),knowledge:createHttpKnowledgeService({fetch}), employeeRuntime:createEmployeeRuntimeDirectory({catalog:()=>ctx.remote.session.modelCatalog(),current:()=>generation===current,openWorkbench:()=>ctx.layout.selectPanel(HOME),presetCatalog:()=>ctx.remote.agentPresets.list(),presetStatus:async()=>{const response=await fetch('/metaontoos-platform/dsh-runtime',{credentials:'same-origin'});if(!response.ok)throw Error('预设状态不可用。');return response.json();},startPreset:()=>startMetaOntoOSConversation(ctx,{current:()=>generation===current})}), recognition:createHttpRecognitionService({fetch}),registrationContext:createHttpRegistrationContextService({fetch}), archive: createHttpLegacyArchiveServices({fetch}), shared: createHttpSharedService({ fetch }) };
+    return { kernel,modelWorkspace,application,dispose(){stopModelReloadProtection();modelWorkspace.dispose();application.dispose();},modelSnapshot:async(signal?:AbortSignal)=>loadActiveKernelSnapshot(fetch,signal),orbitModel:async(signal?:AbortSignal)=>{const model=await loadOrbitModel(fetch,signal);publishLiveOntology(model);return model;},loadObjectDetail:(input:{typeId:string;objectId:string},signal?:AbortSignal)=>loadObjectDetail(fetch,input,signal), query:createHttpObjectQueryService({fetch}), data:createHttpDataService({fetch}), semantic:createHttpSemanticDataService({fetch}), records:createHttpPlatformRecordsService({fetch}), dataMapping:createHttpDataMappingService({fetch}), dataIntegration:createHttpDataIntegrationService({fetch}), ai:createHttpAiService({fetch}),knowledge:createHttpKnowledgeService({fetch}), employeeRuntime:createEmployeeRuntimeDirectory({catalog:()=>requestPersonalModelCatalog(ctx.remote,name=>ctx.get(name)),current:()=>generation===current,openWorkbench:()=>ctx.layout.selectPanel(HOME),presetCatalog:()=>ctx.remote.agentPresets.list(),presetStatus:async()=>{const response=await fetch('/metaontoos-platform/dsh-runtime',{credentials:'same-origin'});if(!response.ok)throw Error('预设状态不可用。');return response.json();},startPreset:()=>startMetaOntoOSConversation(ctx,{current:()=>generation===current})}), recognition:createHttpRecognitionService({fetch}),registrationContext:createHttpRegistrationContextService({fetch}), archive: createHttpLegacyArchiveServices({fetch}), shared: createHttpSharedService({ fetch }) };
   }
   let currentServices = services();
   ctx.effect(()=>()=>currentServices.dispose());

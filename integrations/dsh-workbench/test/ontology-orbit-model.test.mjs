@@ -88,3 +88,18 @@ test('overview skips relations with absent endpoints, neutralizes stale parents,
  for(const bad of [null,{}, {models:[{definition:{objectTypes:'nope'}}]},{models:[{definition:{objectTypes:[{id:'x',name:'X',properties:'nope'}],relationTypes:[]}}]}])assert.equal(build(bad).status,'unavailable');
  assert.equal(build({models:[]}).status,'ready');
 });
+test('active overview tolerates the same object type id published by two active models and keeps the first definition',()=>{
+ const build=implementation.orbitModelFromActiveOverview??(()=>undefined);
+ const definition=(modelId,version,name,withRelation=false)=>({modelId,version,relationTypes:withRelation?[{id:'rel-self',name:'自关联',roles:[{id:'left',objectTypeIds:['mapped-order']},{id:'right',objectTypeIds:['mapped-order']}]}]:[],objectTypes:[{id:'mapped-order',name,properties:[{id:'id',name:'编号',type:'string'}]}]});
+ const overview={models:[
+  {model:{modelId:'ot-probe-a',version:'1.0'},revision:2,definition:definition('ot-probe-a','1.0','映射订单')},
+  {model:{modelId:'ot-probe-b',version:'1.1'},revision:2,definition:definition('ot-probe-b','1.1','映射订单（展示文案调整）',true)},
+ ]};
+ const graph=build(overview);
+ assert.equal(graph?.status,'ready');
+ assert.equal(graph.objects.length,1);
+ assert.equal(graph.objects[0].name,'映射订单');
+ assert.equal(graph.relations.length,1);
+ assert.deepEqual({a:graph.relations[0].a,b:graph.relations[0].b,name:graph.relations[0].name},{a:'mapped-order',b:'mapped-order',name:'自关联'});
+ assert.equal(build({models:[{definition:{objectTypes:[{id:'dup',name:'一',properties:[]},{id:'dup',name:'二',properties:[]}],relationTypes:[]}}]}).status,'unavailable');
+});
