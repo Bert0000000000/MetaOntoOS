@@ -6,14 +6,17 @@ const client = readFileSync(new URL('../src/client.tsx', import.meta.url), 'utf8
 const css = readFileSync(new URL('../src/framework/ontology-fullscreen.css', import.meta.url), 'utf8');
 const rule = selector => new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`, 's').exec(css)?.[1] ?? '';
 
-test('formal ontology center owns the viewport instead of the shell conversation band', () => {
+test('formal ontology center fills the host main panel without covering the shell navigation or composer', () => {
   const page = rule('.ontology-center-page');
-  assert.match(page, /position:\s*fixed\s*!important/);
-  assert.match(page, /inset:\s*0\s*!important/);
-  assert.match(page, /width:\s*100vw\s*!important/);
-  assert.match(page, /height:\s*100dvh\s*!important/);
-  assert.match(page, /padding:\s*0\s*!important/);
-  assert.match(page, /z-index:\s*9000/);
+  assert.match(page, /position:\s*relative\s*!important/);
+  assert.match(page, /inset:\s*auto\s*!important/);
+  assert.match(page, /z-index:\s*auto\s*!important/);
+  assert.match(page, /flex:\s*1 1 auto\s*!important/);
+  assert.match(page, /width:\s*auto\s*!important/);
+  assert.match(page, /height:\s*100%\s*!important/);
+  assert.match(page, /min-width:\s*0\s*!important/);
+  assert.match(page, /padding:\s*0 0 var\(--metaontoos-composer-clearance,\s*0px\)\s*!important/);
+  assert.doesNotMatch(page, /position:\s*fixed|inset:\s*0|100vw|100vh|100dvh|z-index:\s*9000/);
   const section = rule('.ontology-center-page > section:not([hidden])');
   assert.match(section, /flex:\s*1 1 auto\s*!important/);
   assert.match(section, /overflow:\s*hidden\s*!important/);

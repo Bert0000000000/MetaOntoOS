@@ -1,19 +1,20 @@
-/* The formal ontology studio is a workspace of its own.  The official shell
-   otherwise keeps its 280px conversation sidebar and 178px composer band around
-   the main panel, which leaves the nine-tab studio squeezed into a narrow strip.
-   While the ontology center is mounted, let it own the viewport; the host
-   navigation and account overlay remain one Escape-free reload away. */
+/* Keep the formal ontology studio inside the official shell's main panel.
+   It fills that panel, never the viewport: the DSH navigation stays visible
+   on the left, and the host composer keeps its reserved band at the bottom.
+   Do not use position:fixed, inset:0 or viewport units here. */
 .ontology-center-page {
-  position: fixed !important;
-  inset: 0 !important;
-  z-index: 9000;
-  width: 100vw !important;
-  height: 100vh !important;
-  height: 100dvh !important;
+  position: relative !important;
+  inset: auto !important;
+  z-index: auto !important;
+  flex: 1 1 auto !important;
+  width: auto !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
   max-width: none !important;
   max-height: none !important;
   margin: 0 !important;
-  padding: 0 !important;
+  padding: 0 0 var(--metaontoos-composer-clearance, 0px) !important;
   border: 0 !important;
   border-radius: 0 !important;
   overflow: hidden !important;
