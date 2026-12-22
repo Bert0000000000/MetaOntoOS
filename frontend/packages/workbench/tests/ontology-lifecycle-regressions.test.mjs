@@ -199,19 +199,29 @@ const createOntology = async (view, {name = '生命周期回归本体', modelId 
   await view.waitFor(() => !!firstData(view, 'workspace') && !!tabButton(view, 'objects'), {label: 'new ontology workspace opened'});
 };
 const openTab = (view, name) => { tabButton(view, name).props.onClick(); view.render(); };
-const addPropertyViaForm = (view, name, {required = false} = {}) => {
-  const nameInput = inputByAria(view, '新属性名称');
-  assert.ok(nameInput, 'object property form renders');
+const fieldById = (scope, id) => collect(scope, element => element.props?.id === id)[0];
+const propertyForm = (view, dataOl) => collect(view.tree, element => element.type === 'form' && element.props?.['data-ols'] === dataOl)[0];
+/** Add an object property through the real contract dialog. Since the modeling contract now requires
+ * an explicit identifier, the key is supplied by the caller; the legacy fallback-collision scenarios
+ * below use the same key values the old automatic fallback produced, so their business assertions stay intact. */
+const addPropertyViaForm = (view, name, {required = false, key} = {}) => {
+  firstData(view, 'add-property').props.onClick();
+  view.render();
+  assert.ok(dialogOf(view), 'object property dialog opens');
+  const nameInput = fieldById(dialogOf(view), 'add-property-new-name');
+  const keyInput = fieldById(dialogOf(view), 'add-property-new-key');
+  assert.ok(nameInput && keyInput, 'object property dialog renders the name and key fields');
   change(view, nameInput, name);
-  // The object properties inline form owns exactly one checkbox (必填) before interface checks exist.
-  let form = formWith(view, 'add-property');
-  const requiredBox = collect(form, element => element.type === 'input' && element.props?.type === 'checkbox')[0];
+  change(view, fieldById(dialogOf(view), 'add-property-new-key'), key);
+  // The object property dialog owns 必填 and 主键 checkboxes; the legacy scenarios only vary 必填.
+  const requiredBox = collect(dialogOf(view), element => element.type === 'input' && element.props?.type === 'checkbox')[0];
   assert.ok(requiredBox, 'property form exposes the 必填 checkbox');
-  if (!!requiredBox.props.checked !== required) { requiredBox.props.onChange({target: {checked: required}}); view.render(); form = formWith(view, 'add-property'); }
-  const submit = firstData(view, 'add-property');
-  assert.equal(submit.props.disabled, false, 'add property button is enabled');
+  if (!!requiredBox.props.checked !== required) { requiredBox.props.onChange({target: {checked: required}}); view.render(); }
+  const form = propertyForm(view, 'add-property');
+  assert.ok(form, 'object property contract form renders');
   form.props.onSubmit({preventDefault() {}});
   view.render();
+  assert.equal(dialogOf(view), undefined, 'a valid property closes the contract dialog');
 };
 const propertyRows = view => collect(view.tree, element => element.type === 'tr').map(row => dataText(row)).filter(text => text.trim().length > 0 && !text.startsWith('名称key类型'));
 
@@ -249,15 +259,15 @@ test('R2 implementing an interface inherits its Chinese-named property even when
     await createOntology(view);
     openTab(view, 'objects');
     assert.ok(inputByAria(view, '对象类型名称'), 'initial object is selected');
-    addPropertyViaForm(view, '项目编号', {required: true});
-    addPropertyViaForm(view, '项目预算');
-    addPropertyViaForm(view, '项目阶段', {required: true});
+    addPropertyViaForm(view, '项目编号', {required: true, key: 'property_1'});
+    addPropertyViaForm(view, '项目预算', {key: 'property_2'});
+    addPropertyViaForm(view, '项目阶段', {required: true, key: 'property_3'});
     let rows = propertyRows(view);
     assert.equal(rows.length, 3, 'three own properties are added: ' + JSON.stringify(rows));
     assert.match(rows[0], /property_1/);
     assert.match(rows[2], /property_3/);
 
-    // Interface with one Chinese-named property. Its fallback key is property_1 (first in the interface list).
+    // Interface with one Chinese-named property whose explicit key is property_1, colliding with the own property key.
     openTab(view, 'interfaces');
     firstData(view, 'add-interface').props.onClick(); view.render();
     const ifaceDialog = dialogOf(view);
@@ -268,18 +278,26 @@ test('R2 implementing an interface inherits its Chinese-named property even when
     change(view, ifaceName, '可评审');
     change(view, ifaceDesc, '可评审对象共享的评审属性约定。');
     formWith(view, 'create-interface-submit').props.onSubmit({preventDefault() {}});
-    await view.waitFor(() => !!inputByAria(view, '接口属性名称'), {label: 'new interface selected'});
-    change(view, inputByAria(view, '接口属性名称'), '评审状态');
-    formWith(view, 'add-interface-property').props.onSubmit({preventDefault() {}});
+    await view.waitFor(() => !!firstData(view, 'add-interface-property'), {label: 'new interface selected'});
+    firstData(view, 'add-interface-property').props.onClick(); view.render();
+    const interfacePropertyDialog = dialogOf(view);
+    assert.ok(interfacePropertyDialog, 'interface property dialog opens');
+    change(view, fieldById(interfacePropertyDialog, 'add-interface-property-new-name'), '评审状态');
+    change(view, fieldById(dialogOf(view), 'add-interface-property-new-key'), 'property_1');
+    const interfaceRequired = collect(dialogOf(view), element => element.type === 'input' && element.props?.type === 'checkbox')[0];
+    assert.ok(interfaceRequired, 'interface property dialog exposes 必填');
+    interfaceRequired.props.onChange({target: {checked: true}});
+    view.render();
+    propertyForm(view, 'add-interface-property').props.onSubmit({preventDefault() {}});
     view.render();
     assert.ok(propertyRows(view).some(row => row.includes('评审状态')), 'interface owns 评审状态');
 
     // Back to the object: tick “implement interface”.
     openTab(view, 'objects');
-    const ifaceLabel = collect(view.tree, element => element.props?.className === 'ols-interface-check')[0];
-    assert.ok(ifaceLabel, 'object detail lists the interface to implement');
-    assert.match(dataText(ifaceLabel), /可评审/);
-    const checkbox = collect(ifaceLabel, element => element.type === 'input' && element.props?.type === 'checkbox')[0];
+    const ifaceLabel = () => collect(view.tree, element => element.props?.className === 'ols-check' && dataText(element).includes('可评审'))[0];
+    assert.ok(ifaceLabel(), 'object detail lists the interface to implement');
+    assert.match(dataText(ifaceLabel()), /可评审/);
+    const checkbox = collect(ifaceLabel(), element => element.type === 'input' && element.props?.type === 'checkbox')[0];
     assert.equal(checkbox.props.checked, false, 'interface not yet implemented');
     checkbox.props.onChange({target: {checked: true}});
     view.render();
@@ -288,9 +306,9 @@ test('R2 implementing an interface inherits its Chinese-named property even when
     assert.equal(rows.length, 4, 'own 3 properties + 1 inherited property; before the fix the inherited row was silently dropped: ' + JSON.stringify(rows));
     const inherited = rows.find(row => row.includes('评审状态'));
     assert.ok(inherited, '评审状态 row is rendered');
-    assert.match(inherited, /接口继承/, 'inherited property is marked as interface-origin');
+    assert.match(inherited, /接口约定/, 'inherited property is marked as interface-origin');
     assert.match(inherited, /是/, 'inherited required flag comes from the interface');
-    const implemented = collect(view.tree, element => element.props?.className === 'ols-interface-check')[0];
+    const implemented = ifaceLabel();
     assert.equal(collect(implemented, element => element.type === 'input' && element.props?.type === 'checkbox')[0].props.checked, true, 'implements stays recorded');
 
     // Save and inspect the exact payload that would be sent to the kernel.
@@ -302,27 +320,39 @@ test('R2 implementing an interface inherits its Chinese-named property even when
       throw new Error(error.message + ' | sent=' + sent.length + ' | notice=' + (firstData(view, 'notice') ? dataText(firstData(view, 'notice')) : 'none') + ' | error=' + (err ? dataText(err) : 'none') + ' | saveDisabled=' + firstData(view, 'save').props.disabled + ' | status=' + (firstData(view, 'status') ? dataText(firstData(view, 'status')) : 'none'));
     }
     const object = sent[0].payload.sections.source.working.objects[0];
+    const iface = sent[0].payload.sections.source.working.interfaces[0];
     const keys = object.properties.map(property => property.key);
     assert.equal(new Set(keys).size, keys.length, 'object property keys must stay unique after inheritance: ' + JSON.stringify(keys));
     const savedInherited = object.properties.find(property => property.name === '评审状态');
     assert.ok(savedInherited, 'inherited property is part of the persisted working model');
-    assert.match(String(savedInherited.origin), /^interface:/, 'inherited origin is persisted');
+    assert.equal(savedInherited.origin, `interface:${iface.id}`, 'inherited origin is persisted with its owning interface so it remains removable after readback');
     assert.equal(savedInherited.key, 'property_1_2', 'colliding inherited key is derived deterministically instead of overwriting the own property key');
     assert.equal(savedInherited.type, 'string', 'inherited type comes from the interface');
     assert.equal(savedInherited.required, true, 'inherited required flag comes from the interface');
     const ownFirst = object.properties.find(property => property.name === '项目编号');
     assert.equal(ownFirst.key, 'property_1', 'existing own property key is preserved');
     assert.equal(ownFirst.type, 'string', 'own property type comes from the property form default');
-    const iface = sent[0].payload.sections.source.working.interfaces[0];
     assert.equal(iface.name, '可评审');
     assert.equal(iface.properties[0].key, 'property_1', 'interface keeps its own agreed key');
     assert.equal(iface.properties[0].name, '评审状态');
 
     // Un-ticking removes the inherited property but keeps own properties.
     openTab(view, 'objects');
-    const checkAgain = collect(view.tree, element => element.props?.className === 'ols-interface-check')[0];
-    collect(checkAgain, element => element.type === 'input' && element.props?.type === 'checkbox')[0].props.onChange({target: {checked: false}});
+    const checkAgain = () => collect(view.tree, element => element.props?.className === 'ols-check' && dataText(element).includes('可评审'))[0];
+    collect(checkAgain(), element => element.type === 'input' && element.props?.type === 'checkbox')[0].props.onChange({target: {checked: false}});
     view.render();
+    assert.ok(firstData(view, 'confirm-dialog'), 'removing interface implementations asks for confirmation');
+    firstData(view, 'confirm-cancel').props.onClick();
+    view.render();
+    assert.equal(collect(checkAgain(), element => element.type === 'input' && element.props?.type === 'checkbox')[0].props.checked, true, 'cancelling keeps the interface implemented');
+    rows = propertyRows(view);
+    assert.equal(rows.length, 4, 'cancelling keeps inherited properties: ' + JSON.stringify(rows));
+    collect(checkAgain(), element => element.type === 'input' && element.props?.type === 'checkbox')[0].props.onChange({target: {checked: false}});
+    view.render();
+    assert.ok(firstData(view, 'confirm-dialog'), 'second un-tick attempt asks for confirmation again');
+    firstData(view, 'confirm-accept').props.onClick();
+    view.render();
+    assert.equal(dialogOf(view), undefined, 'confirming closes the confirmation dialog');
     rows = propertyRows(view);
     assert.equal(rows.length, 3, 'un-implementing removes inherited rows only');
     assert.equal(rows.some(row => row.includes('评审状态')), false);
@@ -335,27 +365,40 @@ test('R3 adding a differently named property after removing a middle property is
   try {
     await createOntology(view, {modelId: 'ontology-lifecycle-regression-key'});
     openTab(view, 'objects');
-    addPropertyViaForm(view, '项目编号', {required: true});
-    addPropertyViaForm(view, '项目预算');
-    addPropertyViaForm(view, '项目阶段', {required: true});
+    addPropertyViaForm(view, '项目编号', {required: true, key: 'property_1'});
+    addPropertyViaForm(view, '项目预算', {key: 'property_2'});
+    addPropertyViaForm(view, '项目阶段', {required: true, key: 'property_3'});
     assert.equal(propertyRows(view).length, 3);
     // remove the middle property (key property_2)
-    const middleRow = collect(view.tree, element => element.type === 'tr').find(row => dataText(row).includes('项目预算'));
-    assert.ok(middleRow, 'middle property row exists');
-    const removeButton = collect(middleRow, element => element.type === 'button' && dataText(element) === '移除')[0];
+    const middleRow = () => collect(view.tree, element => element.type === 'tr').find(row => dataText(row).includes('项目预算'));
+    assert.ok(middleRow(), 'middle property row exists');
+    const removeButton = collect(middleRow(), element => element.type === 'button' && dataText(element) === '移除')[0];
     assert.ok(removeButton, 'middle property exposes remove');
     removeButton.props.onClick();
     view.render();
+    assert.ok(firstData(view, 'confirm-dialog'), 'removing a property asks for confirmation');
+    firstData(view, 'confirm-cancel').props.onClick();
+    view.render();
+    assert.equal(propertyRows(view).length, 3, 'cancelling the confirmation keeps 项目预算: ' + JSON.stringify(propertyRows(view)));
+    assert.ok(middleRow(), 'cancelled removal keeps the middle property row');
+    collect(middleRow(), element => element.type === 'button' && dataText(element) === '移除')[0].props.onClick();
+    view.render();
+    assert.ok(firstData(view, 'confirm-dialog'), 'second remove attempt asks for confirmation again');
+    firstData(view, 'confirm-accept').props.onClick();
+    view.render();
+    assert.equal(dialogOf(view), undefined, 'confirming closes the confirmation dialog');
     let rows = propertyRows(view);
     assert.equal(rows.length, 2, 'removing 项目预算 leaves two properties: ' + JSON.stringify(rows));
-    // add a differently named property: its fallback base property_3 is taken by 项目阶段, so it must get a derived key
-    addPropertyViaForm(view, '备注');
+    assert.equal(middleRow(), undefined, 'confirmed removal drops 项目预算');
+    // The removed key property_2 is free again; a differently named property may legitimately reuse it.
+    addPropertyViaForm(view, '备注', {key: 'property_2'});
     rows = propertyRows(view);
     assert.equal(rows.length, 3, 'adding 备注 after removal must succeed, not be rejected as 同名或同 key: ' + JSON.stringify(rows));
     const added = rows.find(row => row.includes('备注'));
     assert.ok(added, '备注 row rendered');
     const keys = rows.map(row => /property_[A-Za-z0-9_]+/.exec(row)?.[0]).filter(Boolean);
     assert.equal(new Set(keys).size, keys.length, 'property keys stay unique after removal + add: ' + JSON.stringify(keys));
+    assert.deepEqual([...keys].sort(), ['property_1', 'property_2', 'property_3'], 'the freed middle key is reused without collision');
     assert.equal(collect(view.tree, element => element.props?.role === 'alert').some(element => dataText(element).includes('同 key')), false, 'no false key-collision alert');
   } finally { view.unmount(); }
 });
@@ -424,11 +467,19 @@ test('R5 relation keys stay unique when a Chinese-named middle relation is remov
       form.props.onSubmit({preventDefault() {}}); view.render();
     };
     addRelation('包含任务'); addRelation('负责任务');
-    const firstRow = collect(view.tree, element => element.type === 'tr').find(row => collect(row, element => element.type === 'input' && element.props?.['aria-label'] === '关系名称' && element.props?.value === '包含任务').length > 0);
-    assert.ok(firstRow, 'first relation row rendered');
-    const remove = collect(firstRow, element => element.type === 'button' && dataText(element) === '删除')[0];
+    const firstRow = () => collect(view.tree, element => element.type === 'tr').find(row => collect(row, element => element.type === 'input' && element.props?.['aria-label'] === '关系名称' && element.props?.value === '包含任务').length > 0);
+    assert.ok(firstRow(), 'first relation row rendered');
+    const remove = collect(firstRow(), element => element.type === 'button' && dataText(element) === '删除')[0];
     assert.ok(remove, 'relation exposes remove');
     remove.props.onClick(); view.render();
+    assert.ok(firstData(view, 'confirm-dialog'), 'deleting a relation asks for confirmation');
+    firstData(view, 'confirm-cancel').props.onClick(); view.render();
+    assert.equal(dialogOf(view), undefined, 'cancelling closes the delete confirmation');
+    assert.ok(firstRow(), 'cancelling the confirmation keeps 包含任务');
+    collect(firstRow(), element => element.type === 'button' && dataText(element) === '删除')[0].props.onClick(); view.render();
+    assert.ok(firstData(view, 'confirm-dialog'), 'second delete attempt asks for confirmation again');
+    firstData(view, 'confirm-accept').props.onClick(); view.render();
+    assert.equal(firstRow(), undefined, 'confirmed deletion removes 包含任务');
     addRelation('关联文档');
     const savesBefore = sent.filter(command => command.kind === 'saveModel').length;
     firstData(view, 'save').props.onClick();
@@ -459,11 +510,19 @@ test('R6 action keys stay unique when a Chinese-named middle action is removed a
       form.props.onSubmit({preventDefault() {}}); view.render();
     };
     addAction('报修'); addAction('派工');
-    const firstCard = collect(view.tree, element => element.type === 'article').find(card => collect(card, element => element.type === 'input' && element.props?.['aria-label'] === '动作名称' && element.props?.value === '报修').length > 0);
-    assert.ok(firstCard, 'first action card rendered');
-    const remove = collect(firstCard, element => element.type === 'button' && dataText(element) === '删除')[0];
+    const firstCard = () => collect(view.tree, element => element.type === 'article').find(card => collect(card, element => element.type === 'input' && element.props?.['aria-label'] === '动作名称' && element.props?.value === '报修').length > 0);
+    assert.ok(firstCard(), 'first action card rendered');
+    const remove = collect(firstCard(), element => element.type === 'button' && dataText(element) === '删除')[0];
     assert.ok(remove, 'action exposes remove');
     remove.props.onClick(); view.render();
+    assert.ok(firstData(view, 'confirm-dialog'), 'deleting an action asks for confirmation');
+    firstData(view, 'confirm-cancel').props.onClick(); view.render();
+    assert.equal(dialogOf(view), undefined, 'cancelling closes the delete confirmation');
+    assert.ok(firstCard(), 'cancelling the confirmation keeps 报修');
+    collect(firstCard(), element => element.type === 'button' && dataText(element) === '删除')[0].props.onClick(); view.render();
+    assert.ok(firstData(view, 'confirm-dialog'), 'second delete attempt asks for confirmation again');
+    firstData(view, 'confirm-accept').props.onClick(); view.render();
+    assert.equal(firstCard(), undefined, 'confirmed deletion removes 报修');
     addAction('归档');
     const savesBefore = sent.filter(command => command.kind === 'saveModel').length;
     firstData(view, 'save').props.onClick();

@@ -1,8 +1,65 @@
 import type {LocalObjectSource} from './ontology-local-sources.ts';
+import type {PropertyDefinition} from './ontology-kernel.ts';
 /** Supported business property types shared by the editor and save validation. */
 export const ontologyPropertyTypeNames: Readonly<Record<string, string>> = Object.freeze({
   string: '文本', number: '数值', boolean: '布尔', date: '日期', enum: '枚举', reference: '对象引用',
 });
+
+/**
+ * Typed-core property definition with the optional constraints the model editor preserves.
+ * `primaryKey` is the semantic marker; `key` on a working-model property remains its API identifier.
+ */
+export type WorkbenchTypedProperty = PropertyDefinition & {
+  primaryKey?: boolean;
+  enumValues?: string[];
+  targetObjectId?: string;
+};
+
+/** One parameter of an action contract. `id` is stable inside its action, `key` is the optional API name. */
+export interface ActionParameter {
+  id: string; name: string; key?: string; type: string; required: boolean;
+  description?: string; propertyId?: string; [key: string]: unknown;
+}
+
+/** Action metadata that travels with the ontology; execution stays with the application center. */
+export interface OntologyActionDefinition {
+  id: string; key?: string; apiName?: string; name: string; displayName?: string;
+  objectId: string; targetObjectId?: string; description?: string;
+  parameters: ActionParameter[];
+  goal?: string; precondition?: string; expectedResult?: string;
+  failureMeaning?: string; confirmation?: string; compensation?: string;
+  /** Execution capability identifier (free text); never a data-source reference. */
+  provider?: string;
+  /** Declared data-source id resolved against `sections.sources`; set only from an explicit Demo `action.providerId`. */
+  providerId?: string; [key: string]: unknown;
+}
+
+/** Shared-contract property rendered on the interface tab. */
+export interface OntologyInterfacePropertyDefinition {
+  id: string; name: string; key: string; type: string; required: boolean; description: string;
+  [key: string]: unknown;
+}
+
+/** Reusable property contract implemented by one or more object types. */
+export interface OntologyInterfaceDefinition {
+  id: string; name: string; key?: string; apiName?: string; description?: string;
+  properties: OntologyInterfacePropertyDefinition[]; [key: string]: unknown;
+}
+
+/** Working-model relation property shape (the typed projection maps it onto PropertyDefinition). */
+export interface OntologyRelationPropertyDefinition {
+  id: string; name: string; key: string; type: string; required: boolean; description: string;
+  [key: string]: unknown;
+}
+
+/** Role bounds stored in a relation's `roleContract`; bounds use formal `1:n`/`n:1`/`n:n` cardinality. */
+export interface OntologyRoleDefinition {
+  id: string; name: string; min: number; max: number; objectTypeIds: string[]; [key: string]: unknown;
+}
+
+export interface OntologyRoleContract {
+  from: string; to: string; cardinality: string; roles: OntologyRoleDefinition[]; [key: string]: unknown;
+}
 
 export interface OntologyProperty {
   defaultRule?:import('./object-state.ts').PlatformDefaultRule;

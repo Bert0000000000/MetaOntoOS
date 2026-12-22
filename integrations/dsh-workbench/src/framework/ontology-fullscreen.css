@@ -1,0 +1,38 @@
+/* The formal ontology studio is a workspace of its own.  The official shell
+   otherwise keeps its 280px conversation sidebar and 178px composer band around
+   the main panel, which leaves the nine-tab studio squeezed into a narrow strip.
+   While the ontology center is mounted, let it own the viewport; the host
+   navigation and account overlay remain one Escape-free reload away. */
+.ontology-center-page {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 9000;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  overflow: hidden !important;
+  background: var(--moo-color-canvas, #f5f7fb) !important;
+}
+.ontology-center-page > section:not([hidden]) {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+.ontology-center-page > section[data-metaontoos-composer-scroll]::after {
+  content: none !important;
+  display: none !important;
+}
+.ontology-center-page .ols {
+  width: 100% !important;
+  height: 100% !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+}

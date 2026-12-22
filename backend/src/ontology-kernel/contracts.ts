@@ -1,7 +1,7 @@
 export type ModelKey = {modelId:string;version:string};
 export type ModelRef = ModelKey & {digest:string};
 export type PropertyKind = 'string'|'number'|'boolean'|'date'|'enum'|'reference';
-export type PropertyDefinition = {id:string;kind:PropertyKind;required:boolean;name?:string;key?:string;origin?:string;description?:string};
+export type PropertyDefinition = {id:string;kind:PropertyKind;required:boolean;name?:string;key?:string;origin?:string;description?:string;primaryKey?:boolean;enumValues?:string[];targetObjectId?:string};
 export type ObjectType = {id:string;properties:PropertyDefinition[];name?:string;key?:string;parentId?:string;description?:string};
 export type RoleDefinition = {id:string;objectTypeIds:string[];min:number;max:number;maxRelationsPerObject?:number};
 export type RelationType = {id:string;roles:RoleDefinition[];properties?:PropertyDefinition[];name?:string;from?:string;to?:string;cardinality?:string;direction?:string;condition?:string;description?:string};
@@ -11,8 +11,8 @@ export type RelationType = {id:string;roles:RoleDefinition[];properties?:Propert
  * or binding that names a missing type, property, source or step is refused instead of stored
  * as an unusable definition.
  */
-export type ActionParameter = {name:string;type:PropertyKind;required:boolean;propertyId?:string};
-export type ActionDefinition = {id:string;objectId:string;parameters?:ActionParameter[];providerId?:string};
+export type ActionParameter = {id?:string;key?:string;name:string;type:PropertyKind;required:boolean;propertyId?:string;description?:string};
+export type ActionDefinition = {id:string;objectId:string;goal?:string;precondition?:string;expectedResult?:string;failureMeaning?:string;confirmation?:string;compensation?:string;parameters?:ActionParameter[];provider?:string;providerId?:string};
 export type FlowStep = {id:string;kind:'start'|'condition'|'action'|'end';nextIds?:string[];actionId?:string;name?:string;propertyId?:string;propertyIds?:string[]};
 export type FlowDefinition = {id:string;objectId:string;steps:FlowStep[]};
 export type BindingMapping = {propertyId:string;sourceField:string};

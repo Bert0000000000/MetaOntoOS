@@ -9,8 +9,249 @@ import {
 const inputValue=(value:unknown)=>typeof value==='string'?value:value===undefined||value===null?'':String(value);
 const recordValue=(value:unknown):Record<string,unknown>=>value&&typeof value==='object'&&!Array.isArray(value)?value as Record<string,unknown>:{};
 
-export function OverviewDemoStats({objects,interfaces,relations,actions,rules,functions,semantics,bindings}:{objects:number;interfaces:number;relations:number;actions:number;rules:number;functions:number;semantics:number;bindings:number}){
- const items=[
+export type OverviewDemoStatsKey='objects'|'interfaces'|'relations'|'actions'|'rules'|'semantics'|'bindings';
+export type DefinitionExportStateKind='working-draft'|'published';
+export interface DefinitionExportState {kind:DefinitionExportStateKind;label:string;}
+export interface OntologyDefinitionExport {
+ format:'metaontoos.ontology-definition';
+ formatVersion:1;
+ model:{modelId:string;version:string};
+ exportState:DefinitionExportStateKind;
+ exportStateLabel:string;
+ definition:{
+  schemaVersion:2;
+  objects:unknown[];interfaces:unknown[];relations:unknown[];actions:unknown[];flows:unknown[];bindings:unknown[];
+  rules:unknown[];identityRules:unknown[];valueRules:unknown[];functions:unknown[];measures:unknown[];semantics:{items:unknown[]};
+ };
+}
+
+export const DEFINITION_EXPORT_FORMAT='metaontoos.ontology-definition' as const;
+export const DEFINITION_EXPORT_VERSION=1 as const;
+type JsonObject=Record<string,unknown>;
+
+const isJsonRecord=(value:unknown):value is Record<string,unknown>=>!!value&&typeof value==='object'&&!Array.isArray(value);
+const asText=(value:unknown):string|undefined=>typeof value==='string'?value:undefined;
+const asBoolean=(value:unknown):boolean|undefined=>typeof value==='boolean'?value:undefined;
+const asFiniteNumber=(value:unknown):number|undefined=>typeof value==='number'&&Number.isFinite(value)?value:undefined;
+const asTextArray=(value:unknown):string[]|undefined=>Array.isArray(value)?value.filter((item):item is string=>typeof item==='string'):undefined;
+type FieldReader=(value:unknown)=>unknown;
+
+/** Explicit allowlists are the export boundary: unknown runtime fields never travel implicitly. */
+function selectDefinitionFields(source:unknown,readers:Record<string,FieldReader>):JsonObject{
+ const input=isJsonRecord(source)?source:{};
+ const output:JsonObject={};
+ for(const key of Object.keys(readers).sort()){
+  if(!Object.hasOwn(input,key))continue;
+  const normalized=readers[key](input[key]);
+  if(normalized!==undefined)output[key]=normalized;
+ }
+ return output;
+}
+
+const forbiddenPlainKeys=new Set([
+ 'instances','instance','records','record','rows','row','examples','example','samples','sample','datasets','dataset','rawdata','raw','facts','fact',
+ 'source','sources','credentials','credential','secrets','secret','passwords','password','tokens','token','apikeys','apikey','accesskeys','accesskey',
+ 'secretkeys','secretkey','privatekeys','privatekey','sessionids','sessionid','cookies','cookie','authorization','headers','header','connectionstring',
+ 'dsn','endpoint','endpoints','execution','executions','runtimes','runtime','maintenancetarget','maintenancelocation',
+]);
+// Normalization removes casing and punctuation, so also reject sensitive fragments
+// (for example rawRows, instanceRecords, sourceEndpoint or dbPassword) inside free-form settings.
+const forbiddenKeyFragments=[
+ 'instance','record','row','example','sample','dataset','fact','raw','source','credential','secret','password','passwd',
+ 'token','apikey','accesskey','privatekey','sessionid','cookie','authorization','header','connectionstring','dsn','endpoint','runtime','execution','maintenanc',
+];
+
+/** Only definition literals survive inside nested free-form settings; credentials and instance/fact containers are removed by key. */
+function sanitizeDefinitionLiteral(value:unknown,depth=0):unknown{
+ if(value===null||typeof value==='string'||typeof value==='boolean')return value;
+ if(typeof value==='number')return Number.isFinite(value)?value:undefined;
+ if(depth>16)return undefined;
+ if(Array.isArray(value)){
+  const output:unknown[]=[];
+  for(const item of value){const clean=sanitizeDefinitionLiteral(item,depth+1);if(clean!==undefined)output.push(clean);}
+  return output;
+ }
+ if(!isJsonRecord(value))return undefined;
+ const output:JsonObject={};
+ for(const key of Object.keys(value).sort()){
+  if(key==='__proto__'||key==='constructor'||key==='prototype')continue;
+  const normalizedKey=key.replace(/[^A-Za-z0-9]/g,'').toLowerCase();
+  if(!normalizedKey||forbiddenPlainKeys.has(normalizedKey)||forbiddenKeyFragments.some(fragment=>normalizedKey.includes(fragment)))continue;
+  const clean=sanitizeDefinitionLiteral(value[key],depth+1);
+  if(clean!==undefined)output[key]=clean;
+ }
+ return output;
+}
+const asPlainLiteral=(value:unknown):unknown=>sanitizeDefinitionLiteral(value);
+const asRecordArray=(value:unknown,mapper:(item:unknown)=>JsonObject):JsonObject[]|undefined=>Array.isArray(value)?value.map(mapper):undefined;
+
+const exportSemanticRef=(item:unknown)=>selectDefinitionFields(item,{semanticId:asText,version:asText});
+const asSemanticRefs=(value:unknown):JsonObject[]|undefined=>Array.isArray(value)?value.map(exportSemanticRef):undefined;
+
+export function exportPropertyRecord(source:unknown):JsonObject{
+ return selectDefinitionFields(source,{
+  id:asText,name:asText,key:asText,type:asText,origin:asText,required:asBoolean,description:asText,
+  primaryKey:asBoolean,enumValues:asTextArray,array:asBoolean,targetObjectId:asText,expression:asText,defaultRule:asPlainLiteral,
+  semanticId:asText,semanticIdVersion:asText,unitSemanticId:asText,unitSemanticIdVersion:asText,enumSemanticId:asText,enumSemanticIdVersion:asText,
+ });
+}
+const exportProperties=(value:unknown):JsonObject[]|undefined=>asRecordArray(value,exportPropertyRecord);
+
+const exportRoleRecord=(source:unknown)=>selectDefinitionFields(source,{id:asText,name:asText,min:asFiniteNumber,max:asFiniteNumber,objectTypeIds:asTextArray,maxRelationsPerObject:asFiniteNumber});
+function exportRoleContractRecord(value:unknown):JsonObject|undefined{
+ if(!isJsonRecord(value))return undefined;
+ return selectDefinitionFields(value,{from:asText,to:asText,cardinality:asText,roles:roles=>Array.isArray(roles)?roles.map(exportRoleRecord):undefined});
+}
+
+const exportObjectRecord=(source:unknown)=>selectDefinitionFields(source,{
+ id:asText,name:asText,key:asText,apiName:asText,displayName:asText,description:asText,parentId:asText,identifier:asText,icon:asText,tile:asText,
+ lifecycle:asTextArray,semanticRefs:asSemanticRefs,implements:asTextArray,properties:exportProperties,
+});
+const exportInterfaceRecord=(source:unknown)=>selectDefinitionFields(source,{
+ id:asText,name:asText,key:asText,apiName:asText,displayName:asText,description:asText,properties:exportProperties,
+});
+const exportRelationRecord=(source:unknown)=>selectDefinitionFields(source,{
+ id:asText,name:asText,key:asText,apiName:asText,displayName:asText,description:asText,from:asText,to:asText,direction:asText,cardinality:asText,
+ condition:asText,status:asText,properties:exportProperties,roleContract:exportRoleContractRecord,
+});
+const exportActionParameterRecord=(source:unknown)=>selectDefinitionFields(source,{
+ id:asText,name:asText,key:asText,type:asText,required:asBoolean,description:asText,propertyId:asText,
+});
+const exportActionRecord=(source:unknown)=>selectDefinitionFields(source,{
+ id:asText,name:asText,key:asText,apiName:asText,displayName:asText,objectId:asText,targetObjectId:asText,description:asText,status:asText,
+ goal:asText,precondition:asText,expectedResult:asText,failureMeaning:asText,confirmation:asText,compensation:asText,unknownMeaning:asText,compensationMeaning:asText,
+ provider:asText,providerId:asText,parameters:parameters=>asRecordArray(parameters,exportActionParameterRecord),
+});
+const exportFlowStepRecord=(source:unknown)=>selectDefinitionFields(source,{
+ id:asText,name:asText,kind:asText,actionId:asText,condition:asText,inputs:asText,outputs:asText,nextIds:asTextArray,
+});
+const exportFlowRecord=(source:unknown)=>selectDefinitionFields(source,{
+ id:asText,name:asText,key:asText,apiName:asText,displayName:asText,objectId:asText,description:asText,
+ goal:asText,trigger:asText,participants:asText,scope:asText,endCondition:asText,exceptionPath:asText,
+ steps:steps=>asRecordArray(steps,exportFlowStepRecord),
+});
+const exportBindingMappingRecord=(source:unknown)=>selectDefinitionFields(source,{property:asText,propertyId:asText,sourceField:asText,transform:asText});
+const exportBindingRecord=(source:unknown)=>selectDefinitionFields(source,{
+ id:asText,name:asText,key:asText,apiName:asText,displayName:asText,description:asText,objectId:asText,objectTypeId:asText,
+ sourceId:asText,sourceName:asText,sourceType:asText,entity:asText,sourceEntity:asText,sourceKey:asText,revision:asText,
+ mappings:mappings=>asRecordArray(mappings,exportBindingMappingRecord),
+});
+const exportRuleRecord=(source:unknown)=>selectDefinitionFields(source,{
+ id:asText,name:asText,key:asText,apiName:asText,displayName:asText,objectId:asText,ownerObjectId:asText,description:asText,kind:asText,expression:asText,
+ refs:asTextArray,propertyIds:asTextArray,priority:asFiniteNumber,exceptionHandling:asText,scope:asText,exceptionCondition:asText,semanticRefs:asSemanticRefs,
+});
+function exportIdentityRuntime(value:unknown):JsonObject|null|undefined{
+ if(value===null)return null;
+ if(!isJsonRecord(value))return undefined;
+ return selectDefinitionFields(value,{kind:asText,version:asFiniteNumber});
+}
+const exportIdentityRuleRecord=(source:unknown)=>selectDefinitionFields(source,{
+ id:asText,name:asText,key:asText,apiName:asText,displayName:asText,objectId:asText,ownerObjectId:asText,description:asText,kind:asText,
+ keys:asTextArray,keyProperties:asTextArray,matchPolicy:asText,mergeImpact:asText,splitImpact:asText,runtime:exportIdentityRuntime,
+ priority:asFiniteNumber,exceptionHandling:asText,semanticRefs:asSemanticRefs,
+});
+const exportValueRuleRecord=(source:unknown)=>selectDefinitionFields(source,{
+ id:asText,name:asText,key:asText,apiName:asText,displayName:asText,objectId:asText,ownerObjectId:asText,description:asText,kind:asText,
+ property:asText,propertyId:asText,authoritativeSource:asText,authoritativeSourceId:asText,fallback:asText,priority:asFiniteNumber,exceptionHandling:asText,
+ scope:asText,condition:asText,prioritySources:asTextArray,semanticRefs:asSemanticRefs,
+});
+const exportFunctionRecord=(source:unknown)=>selectDefinitionFields(source,{
+ id:asText,name:asText,key:asText,apiName:asText,displayName:asText,objectId:asText,ownerObjectId:asText,description:asText,
+ returns:asText,returnType:asText,expression:asText,status:asText,executable:asBoolean,
+});
+const exportMeasureRecord=(source:unknown)=>selectDefinitionFields(source,{
+ id:asText,name:asText,key:asText,apiName:asText,displayName:asText,description:asText,objectId:asText,ownerObjectId:asText,propertyId:asText,aggregation:asText,
+});
+
+const exportSemanticMappingRecord=(source:unknown)=>selectDefinitionFields(source,{id:asText,sourceId:asText,sourceTerm:asText,available:asBoolean});
+const exportSemanticSnapshot=(source:unknown)=>selectDefinitionFields(source,{
+ id:asText,name:asText,key:asText,apiName:asText,displayName:asText,kind:asText,definition:asText,description:asText,scope:asText,
+ synonyms:asTextArray,linkedProperties:asTextArray,ownerObjectId:asText,objectId:asText,status:asText,version:asText,changeNote:asText,
+ settings:settings=>isJsonRecord(settings)?asPlainLiteral(settings):undefined,
+ mappings:mappings=>asRecordArray(mappings,exportSemanticMappingRecord),
+});
+const exportSemanticVersion=(source:unknown)=>selectDefinitionFields(source,{version:asText,snapshot:exportSemanticSnapshot});
+function exportSemanticItemRecord(source:unknown):JsonObject{
+ const item=isJsonRecord(source)?source:{};
+ const output:JsonObject={id:asText(item.id)??''};
+ if(Array.isArray(item.versions))output.versions=item.versions.map(exportSemanticVersion);
+ if(isJsonRecord(item.draft))output.draft=exportSemanticSnapshot(item.draft);
+ if(typeof item.deprecated==='boolean')output.deprecated=item.deprecated;
+ return output;
+}
+
+/** Describes the actual source state of an export; this is a label for the downloaded draft, never a publish receipt. */
+export function definitionExportState(dirty:boolean,savedStatus?:string):DefinitionExportState{
+ if(dirty)return {kind:'working-draft',label:'工作草稿（含未保存修改）'};
+ if(savedStatus==='published')return {kind:'published',label:'已发布'};
+ if(savedStatus==='draft')return {kind:'working-draft',label:'工作草稿（已保存草稿）'};
+ return {kind:'working-draft',label:'工作草稿（尚未保存）'};
+}
+
+/** Canonical definition-only document: no instance facts, source endpoints, credentials, execution fields or releases. */
+export function ontologyDefinitionExport(model:OntologyModel,options:{modelId:string;version?:string;state?:DefinitionExportState}):OntologyDefinitionExport{
+ const state=options.state??{kind:'working-draft',label:'工作草稿（未标注导出状态）'};
+ const working=recordValue(model?.working);
+ const collection=(key:string):unknown[]=>Array.isArray(working[key])?working[key] as unknown[]:[];
+ const semantics=recordValue(model?.semantics);
+ const items=Array.isArray(semantics.items)?semantics.items:[];
+ return {
+  format:DEFINITION_EXPORT_FORMAT,
+  formatVersion:DEFINITION_EXPORT_VERSION,
+  model:{modelId:options.modelId,version:options.version??'unversioned'},
+  exportState:state.kind,
+  exportStateLabel:state.label,
+  definition:{
+   schemaVersion:2,
+   objects:collection('objects').map(exportObjectRecord),
+   interfaces:collection('interfaces').map(exportInterfaceRecord),
+   relations:collection('relations').map(exportRelationRecord),
+   actions:collection('actions').map(exportActionRecord),
+   flows:collection('flows').map(exportFlowRecord),
+   bindings:collection('bindings').map(exportBindingRecord),
+   rules:collection('rules').map(exportRuleRecord),
+   identityRules:collection('identityRules').map(exportIdentityRuleRecord),
+   valueRules:collection('valueRules').map(exportValueRuleRecord),
+   functions:collection('functions').map(exportFunctionRecord),
+   measures:collection('measures').map(exportMeasureRecord),
+   semantics:{items:items.map(exportSemanticItemRecord)},
+  },
+ };
+}
+
+function sortExportValue(value:unknown):unknown{
+ if(Array.isArray(value))return value.map(sortExportValue);
+ if(isJsonRecord(value)){
+  const output:JsonObject={};
+  for(const key of Object.keys(value).sort())if(value[key]!==undefined)output[key]=sortExportValue(value[key]);
+  return output;
+ }
+ return value;
+}
+export function serializeOntologyDefinition(document:OntologyDefinitionExport):string{
+ return JSON.stringify(sortExportValue(document),null,2)+'\n';
+}
+export function ontologyDefinitionExportJson(model:OntologyModel,options:{modelId:string;version?:string;state?:DefinitionExportState}):string{
+ return serializeOntologyDefinition(ontologyDefinitionExport(model,options));
+}
+export function ontologyDefinitionFilename(modelId:string,version:string,state:DefinitionExportStateKind):string{
+ const safePart=(value:string,fallback:string)=>{const cleaned=value.trim().replace(/[^A-Za-z0-9._-]+/g,'-').replace(/^[.-]+|[.-]+$/g,'').replace(/\.{2,}/g,'.');return cleaned||fallback;};
+ return `${safePart(modelId,'ontology')}-${safePart(version,'unversioned')}-${state}.json`;
+}
+
+export function StudioOnboardingHint({surface}:{surface:'catalog'|'overview'}){
+ return <aside className="ols-onboarding-hint" data-ols="onboarding-hint" data-onboarding-surface={surface} role="note" aria-label="快速开始">
+  <span className="ols-onboarding-mark" aria-hidden="true">✦</span>
+  <div>
+   <strong>{surface==='catalog'?'第一次打开？从新建一个本体开始':'这是一个空白本体，从第一个对象类型开始'}</strong>
+   <p>{surface==='catalog'?'① 新建本体容器并填写名称、领域与说明　② 进入工作台，新建对象类型与属性　③ 保存草稿、校验后发布；也可以从领域目录打开已有本体。':'① 在“对象类型”页签添加对象与属性，主键、枚举与引用都在属性契约中声明　② 按需补充关系、动作、规则、语义口径与数据源绑定　③ 校验草稿并保存；每一步定义都可以撤销、重做。'}</p>
+   <small>这里只展示你的真实模型：不会自动填充演示数据，也不会重置已有草稿。</small>
+  </div>
+ </aside>;
+}
+
+export function OverviewDemoStats({objects,interfaces,relations,actions,rules,functions,semantics,bindings,onSelect}:{objects:number;interfaces:number;relations:number;actions:number;rules:number;functions:number;semantics:number;bindings:number;onSelect?:(key:OverviewDemoStatsKey)=>void}){
+ const items:Array<{key:OverviewDemoStatsKey;label:string;value:number;note:string;tone:string;icon:string}>= [
   {key:'objects',label:'对象类型',value:objects,note:'业务实体',tone:'indigo',icon:'▣'},
   {key:'interfaces',label:'接口',value:interfaces,note:'共享契约',tone:'violet',icon:'◈'},
   {key:'relations',label:'关系类型',value:relations,note:'对象间连接',tone:'amber',icon:'⇄'},
@@ -20,10 +261,10 @@ export function OverviewDemoStats({objects,interfaces,relations,actions,rules,fu
   {key:'bindings',label:'数据源绑定',value:bindings,note:'来源字段映射',tone:'teal',icon:'⇥'},
  ];
  return <div className="ols-demo-stats" data-ols="overview-stats" aria-label="本体规模">
-  {items.map(item=><div key={item.key} className={`ols-demo-stat ols-demo-stat--${item.tone}`} data-ols-stat={item.key}>
+  {items.map(item=><button type="button" key={item.key} className={`ols-demo-stat ols-demo-stat--${item.tone}`} data-ols-stat={item.key} aria-label={`查看${item.label}，共 ${item.value} 项`} onClick={()=>onSelect?.(item.key)}>
    <span className="ols-demo-stat-icon" aria-hidden="true">{item.icon}</span>
-   <div><span>{item.label}</span><strong>{item.value}</strong><small>{item.note}</small></div>
-  </div>)}
+   <span className="ols-demo-stat-copy"><span>{item.label}</span><strong>{item.value}</strong><small>{item.note}</small></span>
+  </button>)}
  </div>;
 }
 

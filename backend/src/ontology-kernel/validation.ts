@@ -131,9 +131,37 @@ export function canonicalDigest(value:unknown):string {
 function entries(values:unknown):asserts values is any[]{if(!Array.isArray(values))fail('INVALID_DEFINITION');}
 function unique(values:{id:string}[]){const ids=new Set<string>();for(const item of values){identifier(item?.id);if(ids.has(item.id))fail('DUPLICATE_DEFINITION');ids.add(item.id);}}
 const propertyKinds=['string','number','boolean','date','enum','reference'];
-function propertyDefinition(property:{id:string;kind:string;required:boolean},code:string){
-  shape(property,['id','kind','required','name','key','origin','description']);
+// Action contracts are short prose; bound them so a draft cannot smuggle an unbounded text body
+// into the model definition. Empty strings stay legal so a partially filled action remains savable.
+const ACTION_TEXT_LIMIT=4000;
+const PARAMETER_TEXT_LIMIT=2000;
+function optionalText(value:unknown,max:number,code:string){
+  if(value===undefined)return;
+  if(typeof value!=='string'||value.length>max)fail(code);
+}
+function propertyDefinition(property:{id:string;kind:string;required:boolean;primaryKey?:boolean;enumValues?:string[];targetObjectId?:string},code:string,objectIds:Set<string>,typeModel:boolean){
+  shape(property,['id','kind','required','name','key','origin','description','primaryKey','enumValues','targetObjectId']);
   if(!propertyKinds.includes(property.kind)||typeof property.required!=='boolean')fail(code);
+  // A primary-key flag only makes sense on a property objects can never omit.
+  if(property.primaryKey!==undefined&&typeof property.primaryKey!=='boolean')fail(code);
+  if(property.primaryKey===true&&property.required!==true)fail(code);
+  // Enum members are an explicit, non-empty, duplicate-free set of labels on enum properties only.
+  if(property.enumValues!==undefined){
+    if(property.kind!=='enum'||!Array.isArray(property.enumValues)||!property.enumValues.length)fail(code);
+    const values=new Set<string>();
+    for(const value of property.enumValues){
+      if(typeof value!=='string'||!value.trim()||value.length>200)fail(code);
+      if(values.has(value))fail(code);values.add(value);
+    }
+  }
+  // A reference may name its target object type; when present it must resolve inside this model.
+  if(property.targetObjectId!==undefined){
+    if(property.kind!=='reference'||typeof property.targetObjectId!=='string'||!property.targetObjectId.trim()||property.targetObjectId.length>200)fail(code);
+    // A canonical single-type model owns only one type; its references may point at other types
+    // in the library (the same closure rule ADR 0024 applies to relation roles). Library-shaped
+    // models and ontology containers must keep their targets inside the definition.
+    if(!typeModel&&!objectIds.has(property.targetObjectId))fail('UNKNOWN_OBJECT_TYPE');
+  }
 }
 /**
  * Object and relation values follow exactly the same rules (declared properties only, required
@@ -199,14 +227,22 @@ function validateSections(model:ModelDefinition):void {
   for(const action of actions){
     requireObject(action.objectId);
     if(action.providerId!==undefined){identifier(action.providerId);if(sourceIds.size&&!sourceIds.has(action.providerId))fail('UNKNOWN_SOURCE');}
+    optionalText(action.provider,200,'INVALID_ACTION');
+    for(const field of ['goal','precondition','expectedResult','failureMeaning','confirmation','compensation'])optionalText(action[field],ACTION_TEXT_LIMIT,'INVALID_ACTION');
     if(action.parameters===undefined)continue;
     if(!Array.isArray(action.parameters))fail('INVALID_ACTION');
-    const names=new Set<string>();
+    const names=new Set<string>(),parameterIds=new Set<string>();
     for(const parameter of action.parameters as unknown[]){
       if(!parameter||typeof parameter!=='object'||Array.isArray(parameter))fail('INVALID_ACTION');
       const value=parameter as Record<string,unknown>;
       if(!named(value.name)||names.has(value.name))fail('INVALID_ACTION');names.add(value.name);
       if(!propertyKinds.includes(String(value.type))||typeof value.required!=='boolean')fail('INVALID_ACTION');
+      if(value.id!==undefined){
+        if(!named(value.id)||value.id.length>200||parameterIds.has(value.id))fail('INVALID_ACTION');
+        parameterIds.add(value.id);
+      }
+      if(value.key!==undefined&&(!named(value.key)||value.key.length>200))fail('INVALID_ACTION');
+      if(value.description!==undefined&&(typeof value.description!=='string'||value.description.length>PARAMETER_TEXT_LIMIT))fail('INVALID_ACTION');
       if(value.propertyId!==undefined){
         requireProperty(action.objectId,value.propertyId);
         const property=model.objectTypes.find(type=>type.id===action.objectId)?.properties.find(candidate=>candidate.id===value.propertyId);
@@ -321,17 +357,18 @@ export function validateModel(model:ModelDefinition,publish:boolean):void {
   // a valid container shape and ADR 0024's single-type rule does not apply to them.
   if(model.objectTypes.length>1&&!isOntologyContainerModelId(model.modelId)&&model.objectTypes.some(type=>type.id===model.modelId))fail('TYPE_MODEL_HAS_EXTRA_OBJECT_TYPES');
   unique(model.objectTypes);unique(model.relationTypes);
-  for(const type of model.objectTypes){shape(type,['id','properties','name','key','parentId','description']);entries(type.properties);unique(type.properties);for(const p of type.properties)propertyDefinition(p,'INVALID_PROPERTY');}
+  const objectIds=new Set(model.objectTypes.map(type=>type.id));
+  const typeModel=isCanonicalTypeModel(model);
+  for(const type of model.objectTypes){shape(type,['id','properties','name','key','parentId','description']);entries(type.properties);unique(type.properties);for(const p of type.properties)propertyDefinition(p,'INVALID_PROPERTY',objectIds,typeModel);}
   // ADR 0024: once the versioned unit is the object type, a type-model owns its relation types
   // but a role may point at any object type in the library. The per-model closure below therefore
   // applies to the legacy library-shaped model and to ontology containers (whose roles must stay
   // inside the container on publication); a canonical type-model (modelId === its single type id)
   // is closed when relations are written, not when the type is published.
-  const typeModel=isCanonicalTypeModel(model);
   for(const type of model.relationTypes){shape(type,['id','roles','properties','name','from','to','cardinality','direction','condition','description']);entries(type.roles);unique(type.roles);if(!type.roles.length)fail('EMPTY_ROLES');
     // Relation properties are the same value-bearing definitions as object properties; they are
     // declared on the association type, not on either endpoint.
-    if(type.properties!==undefined){entries(type.properties);unique(type.properties);for(const p of type.properties)propertyDefinition(p,'INVALID_RELATION_PROPERTY');}
+    if(type.properties!==undefined){entries(type.properties);unique(type.properties);for(const p of type.properties)propertyDefinition(p,'INVALID_RELATION_PROPERTY',objectIds,typeModel);}
 
     for(const role of type.roles){
       shape(role,['id','objectTypeIds','min','max','maxRelationsPerObject']);

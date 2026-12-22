@@ -38,7 +38,7 @@ const changed=()=>{throw new DomainError('数据已变化，请重新读取。',
  * making the whole directory fail contract validation downstream.
  */
 const directoryLabel=(value:unknown):value is string=>typeof value==='string'&&value.length>0&&value.length<=256&&!/[\p{Cc}\p{Cs}]/u.test(value);
-const modelValidationCodes=new Set(['INVALID_JSON','INVALID_SHAPE','UNKNOWN_FIELD','INVALID_IDENTIFIER','INVALID_DEFINITION','EMPTY_MODEL','TYPE_MODEL_HAS_EXTRA_OBJECT_TYPES','DUPLICATE_DEFINITION','INVALID_PROPERTY','EMPTY_ROLES','CARDINALITY','UNKNOWN_OBJECT_TYPE','INVALID_SECTIONS','INVALID_RULE','INVALID_ACTION','INVALID_FLOW','INVALID_BINDING','FLOW_CYCLE','FLOW_ENTRY','UNKNOWN_ACTION','UNKNOWN_PROPERTY','UNKNOWN_SOURCE','UNKNOWN_SOURCE_ENTITY','UNKNOWN_SOURCE_FIELD','UNKNOWN_SEMANTIC']);
+const modelValidationCodes=new Set(['INVALID_JSON','INVALID_SHAPE','UNKNOWN_FIELD','INVALID_IDENTIFIER','INVALID_DEFINITION','EMPTY_MODEL','TYPE_MODEL_HAS_EXTRA_OBJECT_TYPES','DUPLICATE_DEFINITION','INVALID_PROPERTY','INVALID_RELATION_PROPERTY','EMPTY_ROLES','CARDINALITY','UNKNOWN_OBJECT_TYPE','INVALID_SECTIONS','INVALID_RULE','INVALID_ACTION','INVALID_FLOW','INVALID_BINDING','FLOW_CYCLE','FLOW_ENTRY','UNKNOWN_ACTION','UNKNOWN_PROPERTY','UNKNOWN_SOURCE','UNKNOWN_SOURCE_ENTITY','UNKNOWN_SOURCE_FIELD','UNKNOWN_SEMANTIC']);
 function modelPage(query:ModelDirectoryQuery){
  if(!query||typeof query!=='object'||Array.isArray(query)||Object.keys(query).some(key=>!['page','pageSize','dataRevision','modelId'].includes(key)))throw new DomainError('模型目录查询无效。',422,'INVALID_REQUEST');
  const page=query.page===undefined?1:query.page,pageSize=query.pageSize===undefined?20:query.pageSize;

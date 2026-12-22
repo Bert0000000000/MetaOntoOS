@@ -108,8 +108,24 @@ function newTypeIdentity(editor:ModelEditorState):{editor?:ModelEditorState;erro
  if(objects.length!==1)return {};
  const modelId=typeIdentifier(editor.key.modelId);
  if(!modelId||objects[0].id===modelId)return {};
-  return {editor:editorState(adoptObjectTypeIdentity(editor.model,modelId),editor.key,undefined,false,editor.newTypeDraft===true,false)};
+   return {editor:editorState(adoptObjectTypeIdentity(editor.model,modelId),editor.key,undefined,false,editor.newTypeDraft===true,false)};
 }
+
+/** Bounded automatic readback recovery after a write command has already been confirmed. */
+export type ModelWorkspaceSessionOptions={
+ /** Extra automatic read attempts after the first readback of a confirmed commit fails. Default 3 (0 disables). */
+ readbackRetries?:number;
+ /** First automatic retry delay in milliseconds; doubles per retry. Default 400. */
+ readbackRetryDelayMs?:number;
+ /** Upper bound for a single automatic retry delay in milliseconds. Default 2000. */
+ readbackRetryMaxDelayMs?:number;
+ /** Injectable backoff sleep, used by tests to drive recovery deterministically. */
+ sleep?:(ms:number)=>Promise<void>;
+};
+type ReadbackRecovery={command:ModelCommand;token:number;retriesScheduled:number};
+const defaultSleep=(ms:number):Promise<void>=>new Promise(resolve=>{setTimeout(resolve,ms);});
+const boundedInteger=(value:unknown,fallback:number,min:number,max:number):number=>typeof value==='number'&&Number.isSafeInteger(value)?Math.min(max,Math.max(min,value)):fallback;
+const boundedDelay=(value:unknown,fallback:number):number=>typeof value==='number'&&Number.isFinite(value)?Math.min(10000,Math.max(0,value)):fallback;
 
 /** An account-generation scoped, memory-only session. All late results are selection guarded. */
 export class ModelWorkspaceSession {
@@ -121,16 +137,30 @@ export class ModelWorkspaceSession {
  private readAbort?:AbortController;
  private directoryAbort?:AbortController;
  private writeAbort?:AbortController;
+ /** Automatic readback wake-ups for the currently confirmed command; never authorizes a write. */
+ private recovery?:ReadbackRecovery;
+ private readonly retryCount:number;
+ private readonly retryDelayMs:number;
+ private readonly retryMaxDelayMs:number;
+ private readonly sleep:(ms:number)=>Promise<void>;
  private readonly service:OntologyKernelService;
- constructor(service:OntologyKernelService){this.service=service;}
+ constructor(service:OntologyKernelService,options:ModelWorkspaceSessionOptions={}){
+  this.service=service;
+  this.retryCount=boundedInteger(options.readbackRetries,3,0,10);
+  this.retryDelayMs=boundedDelay(options.readbackRetryDelayMs,400);
+  this.retryMaxDelayMs=Math.max(this.retryDelayMs,boundedDelay(options.readbackRetryMaxDelayMs,2000));
+  this.sleep=typeof options.sleep==='function'?options.sleep:defaultSleep;
+ }
  subscribe(listener:()=>void){this.listeners.add(listener);return()=>{this.listeners.delete(listener);};}
  private set(patch:Partial<ModelWorkspaceState>){if(this.disposed)return;this.snapshot={...this.snapshot,...patch};for(const listener of this.listeners)listener();}
  get dirty(){const e=this.snapshot.editor;return !!e&&(!e.saved||JSON.stringify(e.model)!==JSON.stringify(workbenchModelFromDefinition(e.saved.definition)));}
  get readonly(){const e=this.snapshot.editor;return !e||e.historical||e.saved?.status==='published'||!!this.snapshot.pending;}
  get protected(){return this.dirty||!!this.snapshot.pending;}
  get canPublish(){const s=this.snapshot,e=s.editor,c=s.check;return !this.readonly&&!this.dirty&&!s.busy&&!!e?.saved&&!!c?.valid&&c.status==='draft'&&c.revision===e.saved.revision&&c.model.digest===e.saved.digest&&c.model.modelId===e.key.modelId&&c.model.version===e.key.version;}
+ /** Invalidate waiting automatic wake-ups. Read-only: it never resends the already confirmed command. */
+ private resetRecovery(){if(this.recovery){this.recovery.token++;this.recovery=undefined;}}
  private cancelRead(){this.readAbort?.abort();this.task++;}
- dispose(){this.disposed=true;this.cancelRead();this.directoryAbort?.abort();this.writeAbort?.abort();this.listeners.clear();this.snapshot={directoryBusy:false};}
+ dispose(){this.disposed=true;this.resetRecovery();this.cancelRead();this.directoryAbort?.abort();this.writeAbort?.abort();this.listeners.clear();this.snapshot={directoryBusy:false};}
 
  async loadDirectory(page=1,reset=false){
   if(this.disposed)return;
@@ -374,55 +404,107 @@ export class ModelWorkspaceSession {
  }
  private async send(command:ModelCommand):Promise<boolean>{
   let frozen:ModelCommand;try{frozen=prepareModelCommand(command);}catch(error){this.set({error:modelError(error)});return false;}
-  this.cancelRead();const abort=new AbortController();this.writeAbort=abort;
+  this.cancelRead();this.resetRecovery();const abort=new AbortController();this.writeAbort=abort;
   this.set({pending:{command:frozen,phase:'sending'},check:undefined,error:undefined,notice:'正在提交，输入已冻结。'});
   let result:ModelCommandResult;try{result=await this.service.command(clone(frozen),abort.signal);}catch{result={state:'unknown',operationId:frozen.operationId,reconciliationRequired:true};}
   if(this.disposed||this.snapshot.pending?.command!==frozen)return false;
   return this.acceptResult(frozen,result);
  }
  private async acceptResult(command:ModelCommand,result:ModelCommandResult):Promise<boolean>{
-  if(!commandResult(result,command.operationId,command)||result.state==='unknown'){this.set({pending:{command,phase:'unknown'},notice:'提交结果尚未确认。请核对原操作，核对前不能编辑或提交新操作。',busy:undefined});return false;}
-  if(result.state==='rejected'||result.state==='conflict'){this.set({pending:undefined,busy:undefined,error:modelError({code:result.code}),notice:'服务已明确拒绝此操作，输入已保留。'});return false;}
+  if(!commandResult(result,command.operationId,command)||result.state==='unknown'){this.resetRecovery();this.set({pending:{command,phase:'unknown'},notice:'提交结果尚未确认。请核对原操作，核对前不能编辑或提交新操作。',busy:undefined});return false;}
+  if(result.state==='rejected'||result.state==='conflict'){this.resetRecovery();this.set({pending:undefined,busy:undefined,error:modelError({code:result.code}),notice:'服务已明确拒绝此操作，输入已保留。'});return false;}
   this.set({pending:{command,phase:'committed',receipt:clone(result.receipt)},busy:undefined,notice:'提交已确认，正在读取指定修订。'});return this.readCommitted();
  }
  async reconcile(){
-  const p=this.snapshot.pending;if(!p||p.phase!=='unknown'||this.snapshot.busy)return;const abort=new AbortController();this.writeAbort=abort;this.set({busy:'reconcile',error:undefined});
+  const p=this.snapshot.pending;if(!p||p.phase!=='unknown'||this.snapshot.busy)return;this.resetRecovery();const abort=new AbortController();this.writeAbort=abort;this.set({busy:'reconcile',error:undefined});
   try{const marker=await this.service.operation(p.command.operationId,abort.signal);if(this.disposed||this.snapshot.pending?.command!==p.command)return;
    if(!marker){this.set({busy:undefined,notice:'操作标记尚未确认。保留原操作，请稍后继续核对。'});return;}
    if(marker.operationId!==p.command.operationId||!commandResult(marker.result,p.command.operationId,p.command)||marker.result.state!=='committed')throw Error('操作回执与原命令不一致，仍需核对。');
    await this.acceptResult(p.command,marker.result);
   }catch(error){if(!this.disposed&&this.snapshot.pending?.command===p.command)this.set({busy:undefined,error:modelError(error),notice:'结果尚未确认，请继续核对原操作。'});}
  }
- async readCommitted():Promise<boolean>{
-  const p=this.snapshot.pending;if(!p||p.phase!=='committed'||!p.receipt||this.snapshot.busy)return false;
-  const abort=new AbortController();this.writeAbort=abort;this.set({busy:'readback',error:undefined});
-  try{
-   let key:ModelKey;
-   if(p.command.kind==='publishObjectRelease'){
-    if(!this.service.activeModel)throw Error('当前服务不支持读取当前生效快照。');
-    const active=await this.service.activeModel(abort.signal);
-    if(!active)throw Error('对象版本已提交，但当前生效快照尚未可读。');
-    key={modelId:active.definition.modelId,version:active.definition.version};
-   }else key=p.command.payload as ModelKey;
-   const result=await this.service.model(key.modelId,key.version,p.receipt.revision,abort.signal);
-   if(this.disposed||this.snapshot.pending?.command!==p.command)return false;
-   if(!result)throw Error('已提交修订的本体版本标识、状态或摘要不一致。');
-   const expectedDigest=p.command.kind==='saveModel'?await acknowledgedSaveDigest(p.command.payload,result.definition):p.command.kind==='publishObjectRelease'||p.command.kind==='activateModel'?undefined:this.snapshot.editor?.saved?.digest;
-   if(this.disposed||this.snapshot.pending?.command!==p.command)return false;
-   const expectedStatus=p.command.kind==='publishModel'||p.command.kind==='publishObjectRelease'||p.command.kind==='activateModel'?'published':'draft';
-   if(!await modelRecord(result,key,p.receipt.revision)||(expectedDigest!==undefined&&result.digest!==expectedDigest)||result.status!==expectedStatus)throw Error('已提交修订的本体版本标识、状态或摘要不一致。');
-   if(this.disposed||this.snapshot.pending?.command!==p.command)return false;
-   const latest=await this.service.model(key.modelId,key.version,undefined,abort.signal);
-   if(this.disposed||this.snapshot.pending?.command!==p.command)return false;
-   if(!latest||!await modelRecord(latest,key)||latest.revision<result.revision||latest.revision===result.revision&&(latest.digest!==result.digest||latest.status!==result.status))throw Error('当前本体修订、状态或摘要读回未确认，请重试。');
-   if(this.disposed||this.snapshot.pending?.command!==p.command)return false;
-   const historical=latest.revision!==result.revision||latest.digest!==result.digest||latest.status!==result.status;
-   const model=normalizeOntologyModel(workbenchModelFromDefinition(result.definition));
-   this.set({editor:{model,key:clone(key),saved:clone(result),historical,definition:clone(result.definition)},pending:undefined,busy:undefined,notice:historical?'提交修订已读回；当前版本已变化，此修订仅供历史查看，请读取当前版本继续。':p.command.kind==='publishObjectRelease'?'对象版本已发布，并生成当前生效快照 '+key.version+'。':'提交已确认并读回修订 '+result.revision+'。'});
-   void this.loadDirectory(1,true);
-   return true;
-  }catch(error){if(!this.disposed&&this.snapshot.pending?.command===p.command)this.set({busy:undefined,error:modelError(error),notice:'提交已确认，读回待恢复。请重新读取已提交修订，不要重新提交。'});return false;}
- }
+  /**
+   * Read back the exact revision a confirmed command produced, then update the editor from it.
+   * A failed attempt keeps the confirmed receipt locked as `pending` (a write is never resent) and
+   * schedules bounded automatic re-reads with a short backoff. Calling this method manually (the
+   * “恢复读回” action) supersedes a waiting backoff and attempts immediately. Only reads run here.
+   */
+  async readCommitted():Promise<boolean>{
+   const p=this.snapshot.pending;if(!p||p.phase!=='committed'||!p.receipt||this.snapshot.busy)return false;
+   const recovery=this.recovery?.command===p.command?this.recovery:(this.recovery={command:p.command,token:0,retriesScheduled:0});
+   const token=++recovery.token;
+   const ok=await this.attemptReadback(p);
+   if(ok)return true;
+   if(this.disposed||this.snapshot.pending!==p||this.recovery!==recovery||recovery.token!==token)return false;
+   this.scheduleAutomaticRetry(p,recovery);
+   return false;
+  }
+  /** Schedule the next automatic readback; the retry budget bounds how many wake-ups can exist. */
+  private scheduleAutomaticRetry(p:PendingModelCommand,recovery:ReadbackRecovery){
+   if(this.retryCount<=0||recovery.retriesScheduled>=this.retryCount){this.set({notice:'提交已确认，读回待恢复。请重新读取已提交修订，不要重新提交。'});return;}
+   const attempt=recovery.retriesScheduled+1;
+   recovery.retriesScheduled=attempt;
+   const delay=Math.min(this.retryMaxDelayMs,this.retryDelayMs*2**(attempt-1));
+   const token=++recovery.token;
+   this.set({notice:`提交已确认，读回待恢复，正在自动重试（第 ${attempt}/${this.retryCount} 次）…请勿重新提交。`});
+   let wait:Promise<void>;
+   try{wait=Promise.resolve(this.sleep(delay));}catch{wait=Promise.resolve();}
+   void wait.then(()=>this.resumeAutomaticReadback(p,recovery,token),()=>this.resumeAutomaticReadback(p,recovery,token));
+  }
+  /** Run one scheduled readback attempt when its backoff elapses; superseded wake-ups simply exit. */
+  private async resumeAutomaticReadback(p:PendingModelCommand,recovery:ReadbackRecovery,token:number):Promise<void>{
+   if(this.disposed||this.recovery!==recovery||recovery.token!==token)return;
+   const pending=this.snapshot.pending;
+   if(pending!==p||pending.phase!=='committed'||!pending.receipt)return;
+   if(this.snapshot.busy)return;
+   const ok=await this.attemptReadback(pending);
+   if(ok)return;
+   if(this.disposed||this.snapshot.pending!==pending||this.recovery!==recovery||recovery.token!==token)return;
+   this.scheduleAutomaticRetry(pending,recovery);
+  }
+  /**
+   * One read-only verification pass over the committed receipt. Every guard compares the pending
+   * snapshot identity captured before the await so a stale or superseded pass cannot touch state.
+   */
+  private async attemptReadback(p:PendingModelCommand):Promise<boolean>{
+   if(this.disposed||this.snapshot.pending!==p||p.phase!=='committed'||!p.receipt)return false;
+   const receipt=p.receipt;
+   const abort=new AbortController();this.writeAbort=abort;this.set({busy:'readback'});
+   try{
+    let key:ModelKey;
+    if(p.command.kind==='publishObjectRelease'){
+     if(!this.service.activeModel)throw Error('当前服务不支持读取当前生效快照。');
+     const active=await this.service.activeModel(abort.signal);
+     if(this.disposed||this.snapshot.pending!==p)return false;
+     if(!active)throw Error('对象版本已提交，但当前生效快照尚未可读。');
+     key={modelId:active.definition.modelId,version:active.definition.version};
+    }else key=p.command.payload as ModelKey;
+    const result=await this.service.model(key.modelId,key.version,receipt.revision,abort.signal);
+    if(this.disposed||this.snapshot.pending!==p)return false;
+    if(!result)throw Error('已提交修订的本体版本标识、状态或摘要不一致。');
+    let expectedDigest:string|undefined;
+    if(p.command.kind==='saveModel')expectedDigest=await acknowledgedSaveDigest(p.command.payload,result.definition);
+    else if(p.command.kind==='publishModel'){
+     // Publishing must keep the exact saved content: compare against the draft digest the user validated.
+     expectedDigest=this.snapshot.editor?.saved?.digest;
+     if(expectedDigest===undefined)throw Error('已提交修订的本体版本标识、状态或摘要不一致。');
+    }
+    if(this.disposed||this.snapshot.pending!==p)return false;
+    const expectedStatus=p.command.kind==='publishModel'||p.command.kind==='publishObjectRelease'||p.command.kind==='activateModel'?'published':'draft';
+    if(!await modelRecord(result,key,receipt.revision)||(expectedDigest!==undefined&&result.digest!==expectedDigest)||result.status!==expectedStatus)throw Error('已提交修订的本体版本标识、状态或摘要不一致。');
+    if(this.disposed||this.snapshot.pending!==p)return false;
+    const latest=await this.service.model(key.modelId,key.version,undefined,abort.signal);
+    if(this.disposed||this.snapshot.pending!==p)return false;
+    if(!latest||!await modelRecord(latest,key)||latest.revision<result.revision||latest.revision===result.revision&&(latest.digest!==result.digest||latest.status!==result.status))throw Error('当前本体修订、状态或摘要读回未确认，请重试。');
+    if(this.disposed||this.snapshot.pending!==p)return false;
+    const historical=latest.revision!==result.revision||latest.digest!==result.digest||latest.status!==result.status;
+    const model=normalizeOntologyModel(workbenchModelFromDefinition(result.definition));
+    this.resetRecovery();
+    this.set({editor:{model,key:clone(key),saved:clone(result),historical,definition:clone(result.definition)},check:undefined,pending:undefined,busy:undefined,error:undefined,notice:historical?'提交修订已读回；当前版本已变化，此修订仅供历史查看，请读取当前版本继续。':p.command.kind==='publishObjectRelease'?'对象版本已发布，并生成当前生效快照 '+key.version+'。':'提交已确认并读回修订 '+result.revision+'。'});
+    void this.loadDirectory(1,true);
+    return true;
+   }catch(error){if(!this.disposed&&this.snapshot.pending===p)this.set({busy:undefined,error:modelError(error)});return false;}
+  }
 }
 
 /** Account owner keeps this bound while other official centers are selected. */

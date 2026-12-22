@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const client = readFileSync(new URL('../src/client.tsx', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../src/framework/ontology-fullscreen.css', import.meta.url), 'utf8');
+const rule = selector => new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`, 's').exec(css)?.[1] ?? '';
+
+test('formal ontology center owns the viewport instead of the shell conversation band', () => {
+  const page = rule('.ontology-center-page');
+  assert.match(page, /position:\s*fixed\s*!important/);
+  assert.match(page, /inset:\s*0\s*!important/);
+  assert.match(page, /width:\s*100vw\s*!important/);
+  assert.match(page, /height:\s*100dvh\s*!important/);
+  assert.match(page, /padding:\s*0\s*!important/);
+  assert.match(page, /z-index:\s*9000/);
+  const section = rule('.ontology-center-page > section:not([hidden])');
+  assert.match(section, /flex:\s*1 1 auto\s*!important/);
+  assert.match(section, /overflow:\s*hidden\s*!important/);
+  const studio = rule('.ontology-center-page .ols');
+  assert.match(studio, /width:\s*100%\s*!important/);
+  assert.match(studio, /height:\s*100%\s*!important/);
+});
+
+test('host bundles the fullscreen override after the base workbench styles', () => {
+  assert.match(client, /import ontologyFullscreenStyles from '\.\/framework\/ontology-fullscreen\.css';/);
+  const kernel = client.indexOf('kernelStudioStyles +');
+  const fullscreen = client.indexOf('ontologyFullscreenStyles +');
+  const schema = client.indexOf('schemaGraphStyles +');
+  assert.ok(kernel >= 0 && fullscreen > kernel && schema > fullscreen, 'fullscreen override must follow lifecycle/kernel styles');
+});

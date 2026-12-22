@@ -7,7 +7,12 @@ import {definitionDependencies} from '../../../services/modeling-helpers.ts';
 import {loadTypeDirectory,type TypeDirectoryRow} from './model-directory.ts';
 import {ModelWorkspaceSession} from './workspace-state.ts';
 import {typeIdentifier} from './type-model.ts';
-import {BindingsPanel,BindingForm,FunctionForm,OverviewDemoStats,RulesFunctionsPanel,RuleForm,SemanticForm,SemanticsPanel} from './OntologyStudioCollections.tsx';
+import {BindingsPanel,BindingForm,FunctionForm,OverviewDemoStats,RulesFunctionsPanel,RuleForm,SemanticForm,SemanticsPanel,StudioOnboardingHint,definitionExportState,ontologyDefinitionExportJson,ontologyDefinitionFilename,type OverviewDemoStatsKey} from './OntologyStudioCollections.tsx';
+import {ActionsPanel,InterfaceProperties,ObjectProperties,RelationsPanel} from './OntologyModelingPanels.tsx';
+import {
+ actionPropertyCandidates,hasStoredRoleContract,normalizeParameters,normalizeProperty,roleContractFor,storePreparedProperty,validateParameter,validateProperty,validateRoles,
+ type ModelingParameter,type ModelingProperty,type ModelingRole,type PreparedParameter,type PreparedProperty,
+} from './modeling-contracts.ts';
 import {
  RULE_KINDS,allRulesOfModel,bindingName,bindingsOfModel,buildBinding,buildFunction,buildRule,buildSemanticItem,functionName,functionsOfModel,ruleCollection,ruleName,rulesOfModel,semanticView,semanticsOfModel,
  type BindingInput,type FunctionInput,type RuleInput,type RuleKind,type SemanticInput,
@@ -41,7 +46,7 @@ const DOMAIN_DEFS:DomainDef[]=[
 const OTHER_DOMAIN='平台与示例';
 
 type OntologyMeta={name?:string;domain?:string;description?:string};
-type InterfaceProperty={id:string;name:string;key:string;type:string;required:boolean;description:string};
+type InterfaceProperty=ModelingProperty;
 type InterfaceDef={id:string;name:string;description:string;properties:InterfaceProperty[]};
 type RelationDef=Record<string,unknown>&{id:string;name?:string;from:string;to:string;cardinality?:string;description?:string};
 type ActionDef=Record<string,unknown>&{id:string;name?:string;objectId:string;description?:string;parameters?:unknown[]};
@@ -60,6 +65,10 @@ const shortUid=(prefix:string)=>`${prefix}-${crypto.randomUUID().slice(0,8)}`;
 const asciiKey=(value:string,fallback:string)=>{const key=value.normalize('NFKD').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_+|_+$/g,'').replace(/_+/g,'_').slice(0,100).toLowerCase();return key||fallback;};
 /** Deterministic de-duplication for generated keys: `property_3` taken → `property_3_2` → `property_3_3` … Never reuses an existing key. */
 const uniqueKey=(base:string,taken:Iterable<string>)=>{const used=new Set(taken);if(!used.has(base))return base;for(let index=2;;index+=1){const candidate=`${base}_${index}`;if(!used.has(candidate))return candidate;}};
+const cloneModel=(model:OntologyModel):OntologyModel=>JSON.parse(JSON.stringify(model)) as OntologyModel;
+/** Copy only contract fields: runtime property records also carry `id`/`origin`, which must never overwrite the caller's ownership metadata. */
+const clonePrepared=(fields:PreparedProperty):PreparedProperty=>({name:fields.name,key:fields.key,type:fields.type,required:fields.required,description:fields.description,...(fields.primaryKey?{primaryKey:fields.primaryKey}:{}),...(fields.enumValues?{enumValues:[...fields.enumValues]}:{}),...(fields.targetObjectId?{targetObjectId:fields.targetObjectId}:{})});
+const withParameterFields=(id:string,fields:PreparedParameter):ModelingParameter=>({id,name:fields.name,type:fields.type,required:fields.required,...(fields.key?{key:fields.key}:{}),...(fields.description?{description:fields.description}:{}),...(fields.propertyId?{propertyId:fields.propertyId}:{})});
 const guessDomain=(name:string,modelId:string)=>{
  const prefixDomain=(prefix:string,domain:string)=>modelId.toLowerCase().startsWith(prefix)?domain:'';
  const byPrefix=prefixDomain('ot-agr-','农业')||prefixDomain('ot-edu-','教育')||prefixDomain('ot-eng-','能源')||prefixDomain('ot-fin-','金融')||prefixDomain('ot-gov-','政务')||prefixDomain('ot-log-','物流')||prefixDomain('ot-med-','医疗')||prefixDomain('ot-mfg-','制造')||prefixDomain('ot-ret-','零售')||prefixDomain('ot-tel-','电信')||prefixDomain('ot-acpt-','平台与示例')||prefixDomain('ot-link-','平台与示例')||prefixDomain('ot-l0','平台与示例')||prefixDomain('ot-file-','平台与示例')||prefixDomain('ot-anchor-','平台与示例')||prefixDomain('ot-ui-','平台与示例')||prefixDomain('ot-demo-','平台与示例')||prefixDomain('local-ontology','平台与示例');
@@ -116,6 +125,7 @@ function StructureGraph({objects,relations,onSelect}:{objects:OntologyObject[];r
 }
 
 type DialogState={kind:'ontology'}|{kind:'object'}|{kind:'interface'}|{kind:'relation'}|{kind:'action'}|{kind:'rule'}|{kind:'function'}|{kind:'semantic'}|{kind:'binding'}|{kind:'version'}|{kind:'activate';version:string;activeRevision:number}|null;
+type ConfirmRequest={title:string;message:string;confirmLabel:string;danger?:boolean;onConfirm:()=>void};
 
 /** Upper bound for version-history paging: 25 pages of 20 records = 500 version records per read. */
 const VERSION_PAGE_LIMIT=25;
@@ -192,6 +202,9 @@ export function OntologyLifecycleStudio({service,identityKey,canWrite=true,sessi
  const [versions,setVersions]=useState<VersionHistory|null>(null);
  const [versionsBusy,setVersionsBusy]=useState(false);
  const [versionsError,setVersionsError]=useState('');
+ const [confirm,setConfirm]=useState<ConfirmRequest|null>(null);
+ const historyRef=useRef<{key:string;past:OntologyModel[];future:OntologyModel[]}>({key:'',past:[],future:[]});
+ const [,bumpHistory]=useReducer((value:number)=>value+1,0);
  const refreshCatalog=useCallback(()=>setRefreshTick(value=>value+1),[]);
 
  // Directory: one row per ontology container. Active definitions arrive in one pinned overview read;
@@ -342,6 +355,9 @@ export function OntologyLifecycleStudio({service,identityKey,canWrite=true,sessi
  const selectedGroup=selectedDomain?grouped.find(group=>group.name===selectedDomain):undefined;
  const selectedMeta=selectedDomain?DOMAIN_DEFS.find(item=>item.name===selectedDomain):undefined;
  const activeVersion=versions?.items.find(item=>item.active);
+ const exportState=model?definitionExportState(dirty,savedStatus):undefined;
+ const overviewEmpty=!!model&&objects.length===0&&interfaces.length===0&&relations.length===0&&actions.length===0&&rules.length===0&&functions.length===0&&semantics.length===0&&bindings.length===0;
+ const openOverviewTarget=(key:OverviewDemoStatsKey)=>setTab(key);
 
  useEffect(()=>{if(selectedObjectId&&objects.some(object=>object.id===selectedObjectId))return;setSelectedObjectId(objects[0]?.id??'');},[objects,selectedObjectId]);
  useEffect(()=>{if(selectedInterfaceId&&interfaces.some(item=>item.id===selectedInterfaceId))return;setSelectedInterfaceId(interfaces[0]?.id??'');},[interfaces,selectedInterfaceId]);
@@ -361,19 +377,82 @@ export function OntologyLifecycleStudio({service,identityKey,canWrite=true,sessi
  },[tab,activeId,editorMatches,session,refreshTick,savedStatus,editor?.saved?.revision,editor?.key.version]);
 
  const clearMessages=()=>{setLocalError('');};
+ const exportDefinition=()=>{
+  clearMessages();
+  if(!editorMatches||!editor||!model)return;
+  const state=definitionExportState(dirty,savedStatus);
+  const json=ontologyDefinitionExportJson(editor.model,{modelId:editor.key.modelId,version:editor.key.version,state});
+  const filename=ontologyDefinitionFilename(editor.key.modelId,editor.key.version??'',state.kind);
+  if(typeof document==='undefined'||typeof URL==='undefined'||typeof URL.createObjectURL!=='function'||typeof Blob==='undefined'){
+   setLocalError('当前环境不支持浏览器文件下载，无法导出定义。');
+   return;
+  }
+  let url='';
+  let anchor:HTMLAnchorElement|undefined;
+  try{
+   const blob=new Blob([json],{type:'application/json;charset=utf-8'});
+   url=URL.createObjectURL(blob);
+   anchor=document.createElement('a');
+   anchor.href=url;anchor.download=filename;anchor.style.display='none';
+   document.body.appendChild(anchor);
+   anchor.click();
+  }catch{
+   setLocalError('导出定义失败，请重试。');
+  }finally{
+   anchor?.remove();
+   // Give the browser's download manager a turn to take ownership of the blob before releasing it.
+   if(url){const objectUrl=url;setTimeout(()=>URL.revokeObjectURL(objectUrl),1000);}
+  }
+ };
+ const historyKey=editor?`${editor.key.modelId}@${editor.key.version}`:'';
+ const currentHistory=historyRef.current.key===historyKey?historyRef.current:null;
+ const canUndo=!!currentHistory&&currentHistory.past.length>0;
+ const canRedo=!!currentHistory&&currentHistory.future.length>0;
+ const resetHistory=()=>{historyRef.current={key:'',past:[],future:[]};bumpHistory();};
  const mutate=(fn:(draft:OntologyModel)=>void):boolean=>{
   clearMessages();
   if(!canWrite){setLocalError('当前账号只有查看权限，不能修改本体。');return false;}
   if(session.readonly||snapshot.pending){setLocalError(session.snapshot.notice||'当前本体为只读状态，不能修改。');return false;}
   if(!editorMatches){setLocalError('本体尚未加载完成，请稍后再试。');return false;}
+  const before=cloneModel(editor!.model);
+  const key=historyKey;
   session.editModel(draft=>{fn(draft);return draft;});
+  const after=session.snapshot.editor?.model;
+  if(key&&after&&JSON.stringify(before)!==JSON.stringify(after)){
+   const history=historyRef.current.key===key?historyRef.current:{key,past:[],future:[]};
+   historyRef.current={key,past:[...history.past.slice(-49),before],future:[]};
+   bumpHistory();
+  }
   return true;
+ };
+ const undo=()=>{
+  clearMessages();
+  if(!writable||busy||!editorMatches||!editor||!currentHistory||currentHistory.past.length===0)return;
+  const previous=currentHistory.past[currentHistory.past.length-1];
+  const current=cloneModel(editor.model);
+  session.editModel(()=>cloneModel(previous));
+  historyRef.current={key:historyKey,past:currentHistory.past.slice(0,-1),future:[current,...currentHistory.future].slice(0,50)};
+  bumpHistory();
+ };
+ const redo=()=>{
+  clearMessages();
+  if(!writable||busy||!editorMatches||!editor||!currentHistory||currentHistory.future.length===0)return;
+  const next=currentHistory.future[0];
+  const current=cloneModel(editor.model);
+  session.editModel(()=>cloneModel(next));
+  historyRef.current={key:historyKey,past:[...currentHistory.past,current].slice(-50),future:currentHistory.future.slice(1)};
+  bumpHistory();
+ };
+ const requestConfirm=(request:ConfirmRequest)=>setConfirm(request);
+ const confirmDiscard=()=>{
+  if(!dirty)return;
+  requestConfirm({title:'放弃未保存修改',message:'放弃后，当前草稿中尚未保存的修改将全部丢失；服务器上已保存的草稿保持不变。',confirmLabel:'确认放弃修改',danger:true,onConfirm:discard});
  };
 
  const openRow=async(row:TypeDirectoryRow)=>{
   clearMessages();
   if(dirty&&activeId&&activeId!==row.modelId){setLocalError('当前有未保存修改。请先保存草稿，或放弃修改后再切换本体。');return;}
-  setSelectedDomain(null);setTreeOpen(false);setActiveId(row.modelId);setTab('overview');setVersions(null);
+  resetHistory();setSelectedDomain(null);setTreeOpen(false);setActiveId(row.modelId);setTab('overview');setVersions(null);
   const key=row.draftVersion?{modelId:row.modelId,version:row.draftVersion}:{modelId:row.modelId,version:row.version};
   // A catalog row is a live entry point: open the latest revision of its version so a draft stays
   // editable and saves against the revision that was actually read. Only the version-history view
@@ -383,31 +462,31 @@ export function OntologyLifecycleStudio({service,identityKey,canWrite=true,sessi
  const backToCatalog=()=>{
   clearMessages();
   if(dirty){setLocalError('当前有未保存修改。请先保存草稿，或点击“放弃修改”后再返回目录。');return;}
-  session.closeEditor();setActiveId(null);setSelectedDomain(null);setTab('overview');setVersions(null);setTreeOpen(false);
+  resetHistory();session.closeEditor();setActiveId(null);setSelectedDomain(null);setTab('overview');setVersions(null);setTreeOpen(false);
  };
  const openOverview=()=>{
   clearMessages();
   if(dirty&&activeId){setLocalError('当前有未保存修改。请先保存草稿，或点击“放弃修改”后再返回目录。');return;}
-  if(activeId){session.closeEditor();setActiveId(null);setTab('overview');setVersions(null);}
+  if(activeId){resetHistory();session.closeEditor();setActiveId(null);setTab('overview');setVersions(null);}
   setSelectedDomain(null);setTreeOpen(false);
  };
   const openDomain=(name:string)=>{
   clearMessages();
   if(dirty&&activeId){setLocalError('当前有未保存修改。请先保存草稿，或点击“放弃修改”后再切换领域。');return;}
-  if(activeId){session.closeEditor();setActiveId(null);setTab('overview');setVersions(null);}
+  if(activeId){resetHistory();session.closeEditor();setActiveId(null);setTab('overview');setVersions(null);}
   setSelectedDomain(name);setExpandedTree(previous=>new Set(previous).add(name));setTreeOpen(false);
   };
   const toggleTreeDomain=(name:string)=>setExpandedTree(previous=>{const next=new Set(previous);if(next.has(name))next.delete(name);else next.add(name);return next;});
   const toggleTreeConcept=(modelId:string)=>setCollapsedTreeConcepts(previous=>{const next=new Set(previous);if(next.has(modelId))next.delete(modelId);else next.add(modelId);return next;});
- const discard=()=>{clearMessages();if(session.discardChanges()){if(!session.snapshot.editor){setActiveId(null);setTab('overview');}}};
- const save=async()=>{clearMessages();const ok=await session.save();if(ok)refreshCatalog();};
+ const discard=()=>{clearMessages();setConfirm(null);if(session.discardChanges()){resetHistory();if(!session.snapshot.editor){setActiveId(null);setTab('overview');}}};
+ const save=async()=>{clearMessages();const ok=await session.save();if(ok){resetHistory();refreshCatalog();}};
  const check=async()=>{clearMessages();await session.check();};
- const publish=async()=>{clearMessages();const ok=await session.publish();if(ok)refreshCatalog();};
+ const publish=async()=>{clearMessages();const ok=await session.publish();if(ok){resetHistory();refreshCatalog();}};
  const reconcile=async()=>{clearMessages();if(snapshot.pending?.phase==='unknown')await session.reconcile();else if(snapshot.pending?.phase==='committed')await session.readCommitted();};
  const openVersion=async(version:string,revision:number)=>{
   clearMessages();
   if(dirty){setLocalError('当前有未保存修改。请先保存或放弃修改，再查看其它版本。');return;}
-  await session.open({modelId:activeId!,version},revision);setTab('overview');refreshCatalog();
+  resetHistory();await session.open({modelId:activeId!,version},revision);setTab('overview');refreshCatalog();
  };
  const submitActivation=async(version:string,activeRevision:number)=>{
   setDialogError('');
@@ -434,13 +513,23 @@ export function OntologyLifecycleStudio({service,identityKey,canWrite=true,sessi
   const extra=[...functionsOfModel(editor!.model).filter(fn=>fn.objectId===id).map(fn=>String(fn.name??fn.id)),...semanticsOfModel(editor!.model).filter(item=>semanticView(item).ownerObjectId===id).map(item=>semanticView(item).name)];
   const names=[...impacts.map(item=>item.name||item.id),...extra];
   if(names.length){setLocalError(`无法删除：仍被 ${names.slice(0,3).join('、')} 引用，请先解除关系或删除引用项。`);return;}
-  if(mutate(draft=>{draft.working.objects=draft.working.objects.filter(object=>object.id!==id);})){setSelectedObjectId('');}
+  const name=objects.find(item=>item.id===id)?.name||id;
+  requestConfirm({title:'删除对象类型',message:`确定删除对象类型「${name}」吗？其下所有属性定义将一并移除，保存前可撤销。`,confirmLabel:'确认删除',danger:true,onConfirm:()=>{if(mutate(draft=>{draft.working.objects=draft.working.objects.filter(object=>object.id!==id);}))setSelectedObjectId('');}});
  };
- const addProperty=(objectId:string,name:string,type:string,required:boolean):string|undefined=>{
-  const cleanName=name.trim();if(!cleanName)return'请填写属性名称。';const object=objects.find(item=>item.id===objectId);if(!object)return'对象类型不存在。';
-  const baseKey=asciiKey(cleanName,`property_${object.properties.length+1}`);
-  if(object.properties.some(prop=>prop.name===cleanName))return'该对象类型下已存在同名或同 key 的属性。';
-  if(!mutate(draft=>{const target=draft.working.objects.find(item=>item.id===objectId);if(!target)return;const key=uniqueKey(baseKey,target.properties.map(prop=>prop.key));target.properties.push({id:uid('property'),name:cleanName,key,type,origin:'source',required,description:''});}))return session.snapshot.error||'无法添加属性。';
+ const addProperty=(objectId:string,fields:PreparedProperty):string|undefined=>{
+  const object=objects.find(item=>item.id===objectId);if(!object)return'对象类型不存在。';
+  const issue=validateProperty(fields,{siblings:object.properties.map(normalizeProperty),objects,allowPrimaryKey:true});if(issue)return issue;
+  const prepared=storePreparedProperty({id:uid('property'),origin:'source'},fields);
+  if(!mutate(draft=>{const target=draft.working.objects.find(item=>item.id===objectId);if(!target)return;target.properties.push(prepared);}))return session.snapshot.error||'无法添加属性。';
+  return undefined;
+ };
+ const updateProperty=(objectId:string,propertyId:string,fields:PreparedProperty):string|undefined=>{
+  const object=objects.find(item=>item.id===objectId);const raw=object?.properties.find(item=>item.id===propertyId);if(!object||!raw)return'属性不存在。';
+  if(raw.origin.startsWith('interface:'))return'接口继承属性请在接口中修改约定。';
+  const siblings=object.properties.filter(item=>item.id!==propertyId).map(normalizeProperty);
+  const issue=validateProperty(fields,{siblings,objects,selfId:propertyId,allowPrimaryKey:true});if(issue)return issue;
+  const prepared=storePreparedProperty(raw,fields);
+  if(!mutate(draft=>{const target=draft.working.objects.find(item=>item.id===objectId);const index=target?.properties.findIndex(item=>item.id===propertyId)??-1;if(!target||index<0)return;target.properties[index]=prepared;}))return session.snapshot.error||'无法保存属性。';
   return undefined;
  };
  const removeProperty=(objectId:string,propertyId:string)=>{
@@ -462,21 +551,30 @@ export function OntologyLifecycleStudio({service,identityKey,canWrite=true,sessi
    const view=semanticView(item);if(view.ownerObjectId===objectId&&view.linkedProperties.includes(propertyId))dependents.push(view.name);
   }
   if(dependents.length){setLocalError(`该属性仍被 ${dependents.slice(0,3).join('、')} 引用，请先解除引用。`);return;}
-  mutate(draft=>{const target=draft.working.objects.find(item=>item.id===objectId);if(target)target.properties=target.properties.filter(item=>item.id!==propertyId);});
+  requestConfirm({title:'移除属性',message:`确定从对象类型「${object?.name||objectId}」移除属性「${property.name||propertyId}」吗？它的类型、主键与约束定义会一并移除，保存前可撤销。`,confirmLabel:'确认移除',danger:true,onConfirm:()=>{mutate(draft=>{const target=draft.working.objects.find(item=>item.id===objectId);if(target)target.properties=target.properties.filter(item=>item.id!==propertyId);});}});
  };
- const toggleInterface=(objectId:string,interfaceId:string,on:boolean)=>{
-  const iface=interfaces.find(item=>item.id===interfaceId);if(!iface)return;
+ const applyToggleInterface=(objectId:string,interfaceId:string,on:boolean)=>{
   mutate(draft=>{
    const target=draft.working.objects.find(item=>item.id===objectId);if(!target)return;
    const current=implementedBy(target);
+   const iface=interfacesOfModel(draft).find(item=>item.id===interfaceId);if(!iface)return;
    if(on){
     if(!current.includes(interfaceId))target.implements=[...current,interfaceId];
-    for(const property of iface.properties){if(target.properties.some(prop=>prop.name===property.name||(prop.key===property.key&&prop.origin===`interface:${interfaceId}`)))continue;const key=uniqueKey(property.key,target.properties.map(prop=>prop.key));target.properties.push({id:uid('property'),name:property.name,key,type:property.type,origin:`interface:${interfaceId}`,required:property.required,description:property.description});}
+    for(const property of iface.properties){if(target.properties.some(prop=>prop.name===property.name||(prop.key===property.key&&prop.origin===`interface:${interfaceId}`)))continue;const key=uniqueKey(property.key,target.properties.map(prop=>prop.key));const prepared=storePreparedProperty({id:uid('property'),origin:`interface:${interfaceId}`},clonePrepared(property));target.properties.push({...prepared,key});}
    }else{
     target.implements=current.filter(id=>id!==interfaceId);
     target.properties=target.properties.filter(property=>property.origin!==`interface:${interfaceId}`);
    }
   });
+ };
+ const toggleInterface=(objectId:string,interfaceId:string,on:boolean)=>{
+  const iface=interfaces.find(item=>item.id===interfaceId);if(!iface)return;
+  const object=objects.find(item=>item.id===objectId);
+  if(!on&&object&&implementedBy(object).includes(interfaceId)){
+   const inherited=object.properties.filter(property=>property.origin===`interface:${interfaceId}`).length;
+   requestConfirm({title:'取消实现接口',message:`取消实现接口「${iface.name}」将从对象「${object.name||objectId}」移除 ${inherited} 项继承属性约定，保存前可撤销。`,confirmLabel:'确认取消实现',danger:true,onConfirm:()=>applyToggleInterface(objectId,interfaceId,false)});return;
+  }
+  applyToggleInterface(objectId,interfaceId,on);
  };
  const addInterface=(name:string,description:string):string|undefined=>{
   const cleanName=name.trim();if(!cleanName)return'请填写接口名称。';if(interfaces.some(item=>item.name===cleanName))return'已存在同名接口。';
@@ -488,18 +586,42 @@ export function OntologyLifecycleStudio({service,identityKey,canWrite=true,sessi
  const deleteInterface=(id:string)=>{
   const users=objects.filter(object=>implementedBy(object).includes(id));
   if(users.length){setLocalError(`无法删除：${users.slice(0,3).map(item=>item.name).join('、')} 正在实现该接口，请先解除实现。`);return;}
-  if(mutate(draft=>{draft.working.interfaces=interfacesOfModel(draft).filter(item=>item.id!==id);}))setSelectedInterfaceId('');
+  const name=interfaces.find(item=>item.id===id)?.name||id;
+  requestConfirm({title:'删除接口',message:`确定删除接口「${name}」及其属性约定吗？保存前可撤销。`,confirmLabel:'确认删除',danger:true,onConfirm:()=>{if(mutate(draft=>{draft.working.interfaces=interfacesOfModel(draft).filter(item=>item.id!==id);}))setSelectedInterfaceId('');}});
  };
- const addInterfaceProperty=(interfaceId:string,name:string,type:string,required:boolean):string|undefined=>{
-  const cleanName=name.trim();if(!cleanName)return'请填写接口属性名称。';const iface=interfaces.find(item=>item.id===interfaceId);if(!iface)return'接口不存在。';
-  const baseKey=asciiKey(cleanName,`property_${iface.properties.length+1}`);
-  if(iface.properties.some(prop=>prop.name===cleanName))return'该接口下已存在同名或同 key 的属性。';
-  if(!mutate(draft=>{const list=interfacesOfModel(draft);const target=list.find(item=>item.id===interfaceId);if(!target)return;const key=uniqueKey(baseKey,target.properties.map(prop=>prop.key));const prop:InterfaceProperty={id:uid('interface-property'),name:cleanName,key,type,required,description:''};target.properties.push(prop);for(const object of draft.working.objects){if(!implementedBy(object).includes(interfaceId))continue;if(object.properties.some(existing=>existing.name===cleanName||(existing.key===key&&existing.origin===`interface:${interfaceId}`)))continue;const objectKey=uniqueKey(key,object.properties.map(existing=>existing.key));object.properties.push({id:uid('property'),name:cleanName,key:objectKey,type,origin:`interface:${interfaceId}`,required,description:''});}}))return session.snapshot.error||'无法添加接口属性。';
+ const addInterfaceProperty=(interfaceId:string,fields:PreparedProperty):string|undefined=>{
+  const iface=interfaces.find(item=>item.id===interfaceId);if(!iface)return'接口不存在。';
+  const issue=validateProperty(fields,{siblings:iface.properties.map(normalizeProperty),objects,allowPrimaryKey:false});if(issue)return issue;
+  const prepared=clonePrepared(fields);
+  if(!mutate(draft=>{const list=interfacesOfModel(draft);const target=list.find(item=>item.id===interfaceId);if(!target)return;target.properties.push({...clonePrepared(prepared),id:uid('interface-property'),origin:'interface'});for(const object of draft.working.objects){if(!implementedBy(object).includes(interfaceId))continue;if(object.properties.some(existing=>existing.name===prepared.name||(existing.key===prepared.key&&existing.origin===`interface:${interfaceId}`)))continue;const objectKey=uniqueKey(prepared.key,object.properties.map(existing=>existing.key));object.properties.push({...clonePrepared(prepared),id:uid('property'),key:objectKey,origin:`interface:${interfaceId}`});}}))return session.snapshot.error||'无法添加接口属性。';
+  return undefined;
+ };
+ const updateInterfaceProperty=(interfaceId:string,propertyId:string,fields:PreparedProperty):string|undefined=>{
+  const iface=interfaces.find(item=>item.id===interfaceId);const oldRaw=iface?.properties.find(item=>item.id===propertyId);if(!iface||!oldRaw)return'接口属性不存在。';
+  const old=normalizeProperty(oldRaw);
+  const siblings=iface.properties.filter(item=>item.id!==propertyId).map(normalizeProperty);
+  const issue=validateProperty(fields,{siblings,objects,selfId:propertyId,allowPrimaryKey:false});if(issue)return issue;
+  const prepared=clonePrepared(fields);
+  if(!mutate(draft=>{
+   const target=interfacesOfModel(draft).find(item=>item.id===interfaceId);const index=target?.properties.findIndex(item=>item.id===propertyId)??-1;if(!target||index<0)return;
+   target.properties[index]={...clonePrepared(prepared),id:oldRaw.id,origin:oldRaw.origin};
+   for(const object of draft.working.objects){
+    if(!implementedBy(object).includes(interfaceId))continue;
+    const copyIndex=object.properties.findIndex(property=>property.origin===`interface:${interfaceId}`&&(property.name===old.name||property.key===old.key));
+    if(copyIndex<0)continue;
+    const copy=object.properties[copyIndex];
+    let nextKey=prepared.key;
+    if(copy.key!==old.key)nextKey=copy.key;
+    else if(nextKey!==old.key&&object.properties.some(property=>property.id!==copy.id&&property.key===nextKey))nextKey=old.key;
+    object.properties[copyIndex]={...clonePrepared(prepared),id:copy.id,key:nextKey,origin:copy.origin};
+   }
+  }))return session.snapshot.error||'无法保存接口属性。';
   return undefined;
  };
  const removeInterfaceProperty=(interfaceId:string,propertyId:string)=>{
   const iface=interfaces.find(item=>item.id===interfaceId);const property=iface?.properties.find(item=>item.id===propertyId);if(!property)return;
-  mutate(draft=>{const list=interfacesOfModel(draft);const target=list.find(item=>item.id===interfaceId);if(!target)return;target.properties=target.properties.filter(item=>item.id!==propertyId);for(const object of draft.working.objects){if(!implementedBy(object).includes(interfaceId))continue;object.properties=object.properties.filter(existing=>!(existing.origin===`interface:${interfaceId}`&&(existing.key===property.key||existing.name===property.name)));}});
+  const normalized=normalizeProperty(property);
+  requestConfirm({title:'移除接口约定',message:`确定从接口「${iface?.name||interfaceId}」移除属性约定「${property.name||propertyId}」吗？实现该接口的对象上对应继承属性也会一并移除，保存前可撤销。`,confirmLabel:'确认移除',danger:true,onConfirm:()=>{mutate(draft=>{const list=interfacesOfModel(draft);const target=list.find(item=>item.id===interfaceId);if(!target)return;target.properties=target.properties.filter(item=>item.id!==propertyId);for(const object of draft.working.objects){if(!implementedBy(object).includes(interfaceId))continue;object.properties=object.properties.filter(existing=>!(existing.origin===`interface:${interfaceId}`&&(existing.key===normalized.key||existing.name===normalized.name)));}});}});
  };
  const addRelation=(name:string,from:string,to:string,cardinality:string,description:string):string|undefined=>{
   const cleanName=name.trim();if(!cleanName)return'请填写关系名称。';if(!objects.some(object=>object.id===from)||!objects.some(object=>object.id===to))return'关系的起点和终点必须是当前本体中已有的对象类型。';
@@ -507,16 +629,88 @@ export function OntologyLifecycleStudio({service,identityKey,canWrite=true,sessi
   if(!mutate(draft=>{const list=relationsOfModel(draft);const key=uniqueKey(asciiKey(cleanName,`relation_${list.length+1}`),list.map(item=>String(item.key??'')));list.push({id,key,name:cleanName,from,to,direction:'forward',cardinality,description:description.trim()});draft.working.relations=list;}))return session.snapshot.error||'无法添加关系。';
   setTab('relations');return undefined;
  };
- const updateRelation=(id:string,patch:Record<string,unknown>)=>mutate(draft=>{const list=relationsOfModel(draft);const index=list.findIndex(item=>item.id===id);if(index<0)return;const next={...list[index],...patch};if('from'in patch||'to'in patch||'cardinality'in patch)delete next.roleContract;list[index]=next;});
- const deleteRelation=(id:string)=>mutate(draft=>{draft.working.relations=relationsOfModel(draft).filter(item=>item.id!==id);});
+ const applyRelationUpdate=(id:string,patch:Record<string,unknown>)=>mutate(draft=>{const list=relationsOfModel(draft);const index=list.findIndex(item=>item.id===id);if(index<0)return;const next={...list[index],...patch};if('from'in patch||'to'in patch||'cardinality'in patch)delete next.roleContract;list[index]=next;});
+ const updateRelation=(id:string,patch:Record<string,unknown>)=>{
+  clearMessages();const relation=relations.find(item=>item.id===id);if(!relation)return;
+  const changed=['from','to','cardinality'].some(key=>key in patch&&patch[key]!==(key==='cardinality'?(relation[key]??'n:n'):relation[key]));
+  if(changed){
+   requestConfirm({title:'修改关系契约',message:`修改关系「${String(relation.name??id)}」的${'from'in patch||'to'in patch?'起点/终点':'基数'}会${hasStoredRoleContract(relation)?'使已有角色契约失效，并':'按新的端点与基数'}重配默认角色基数与目标对象。保存前可撤销。`,confirmLabel:'确认修改并重配角色',danger:true,onConfirm:()=>applyRelationUpdate(id,patch)});return;
+  }
+  applyRelationUpdate(id,patch);
+ };
+ const updateRelationRoles=(id:string,roles:ModelingRole[]):string|undefined=>{
+  const relation=relations.find(item=>item.id===id);if(!relation)return'关系类型不存在。';
+  const normalized=roles.map(role=>({...role,name:role.name.trim(),objectTypeIds:[...new Set(role.objectTypeIds)]}));
+  const issue=validateRoles(normalized,objects);if(issue)return issue;
+  const contract=roleContractFor(relation,normalized);
+  if(!mutate(draft=>{const list=relationsOfModel(draft);const index=list.findIndex(item=>item.id===id);if(index>=0)list[index]={...list[index],roleContract:JSON.parse(JSON.stringify(contract))};}))return session.snapshot.error||'无法保存角色契约。';
+  return undefined;
+ };
+ const addRelationProperty=(relationId:string,fields:PreparedProperty):string|undefined=>{
+  const relation=relations.find(item=>item.id===relationId);if(!relation)return'关系类型不存在。';
+  const raw=(Array.isArray(relation.properties)?relation.properties:[]) as unknown[];
+  const issue=validateProperty(fields,{siblings:raw.map(normalizeProperty),objects,allowPrimaryKey:false});if(issue)return issue;
+  const prepared=clonePrepared(fields);
+  if(!mutate(draft=>{const target=relationsOfModel(draft).find(item=>item.id===relationId);if(!target)return;const properties=Array.isArray(target.properties)?target.properties:[];(target as Record<string,unknown>).properties=[...properties,{...clonePrepared(prepared),id:uid('relation-property'),origin:'relation'}];}))return session.snapshot.error||'无法添加关系属性。';
+  return undefined;
+ };
+ const updateRelationProperty=(relationId:string,propertyId:string,fields:PreparedProperty):string|undefined=>{
+  const relation=relations.find(item=>item.id===relationId);if(!relation)return'关系类型不存在。';
+  const raw=(Array.isArray(relation.properties)?relation.properties:[]) as Array<Record<string,unknown>>;
+  const existing=raw.find(item=>String(item.id)===propertyId);if(!existing)return'关系属性不存在。';
+  const issue=validateProperty(fields,{siblings:raw.filter(item=>String(item.id)!==propertyId).map(normalizeProperty),objects,selfId:propertyId,allowPrimaryKey:false});if(issue)return issue;
+  const prepared=clonePrepared(fields);
+  if(!mutate(draft=>{const target=relationsOfModel(draft).find(item=>item.id===relationId);if(!target)return;const properties=(Array.isArray(target.properties)?target.properties:[]) as Array<Record<string,unknown>>;const index=properties.findIndex(item=>String(item.id)===propertyId);if(index<0)return;properties[index]={...clonePrepared(prepared),id:existing.id,origin:existing.origin};(target as Record<string,unknown>).properties=properties;}))return session.snapshot.error||'无法保存关系属性。';
+  return undefined;
+ };
+ const removeRelationProperty=(relationId:string,propertyId:string)=>{
+  const relation=relations.find(item=>item.id===relationId);if(!relation)return;
+  const raw=(Array.isArray(relation.properties)?relation.properties:[]) as Array<Record<string,unknown>>;
+  const property=raw.find(item=>String(item.id)===propertyId);if(!property)return;
+  requestConfirm({title:'移除关系属性',message:`确定从关系「${String(relation.name??relationId)}」移除关系属性「${String(property.name??propertyId)}」吗？保存前可撤销。`,confirmLabel:'确认移除',danger:true,onConfirm:()=>{mutate(draft=>{const target=relationsOfModel(draft).find(item=>item.id===relationId);if(!target)return;const properties=(Array.isArray(target.properties)?target.properties:[]) as Array<Record<string,unknown>>;(target as Record<string,unknown>).properties=properties.filter(item=>String(item.id)!==propertyId);});}});
+ };
+ const deleteRelation=(id:string)=>{
+  const name=String(relations.find(item=>item.id===id)?.name??id);
+  requestConfirm({title:'删除关系类型',message:`确定删除关系类型「${name}」吗？其角色契约与关系属性将一并移除，保存前可撤销。`,confirmLabel:'确认删除',danger:true,onConfirm:()=>{mutate(draft=>{draft.working.relations=relationsOfModel(draft).filter(item=>item.id!==id);});}});
+ };
  const addAction=(name:string,objectId:string,description:string):string|undefined=>{
   const cleanName=name.trim();if(!cleanName)return'请填写动作名称。';if(!objects.some(object=>object.id===objectId))return'请选择动作绑定的对象类型。';
   const id=shortUid('action');
   if(!mutate(draft=>{const list=actionsOfModel(draft);const key=uniqueKey(asciiKey(cleanName,`action_${list.length+1}`),list.map(item=>String(item.key??'')));list.push({id,key,name:cleanName,objectId,description:description.trim(),parameters:[]});draft.working.actions=list;}))return session.snapshot.error||'无法添加动作。';
   setTab('actions');return undefined;
  };
- const updateAction=(id:string,patch:Record<string,unknown>)=>mutate(draft=>{const list=actionsOfModel(draft);const index=list.findIndex(item=>item.id===id);if(index>=0)list[index]={...list[index],...patch};});
- const deleteAction=(id:string)=>mutate(draft=>{draft.working.actions=actionsOfModel(draft).filter(item=>item.id!==id);});
+  const updateAction=(id:string,patch:Record<string,unknown>)=>mutate(draft=>{const list=actionsOfModel(draft);const index=list.findIndex(item=>item.id===id);if(index<0)return;const next={...list[index],...patch};if('provider'in patch){const provider=String(patch.provider??'').trim();if(provider)next.provider=provider;else delete next.provider;}list[index]=next;});
+ const changeActionObject=(id:string,objectId:string)=>{
+  const action=actions.find(item=>item.id===id);if(!action||action.objectId===objectId||!objects.some(object=>object.id===objectId))return;
+  const affected=normalizeParameters(action).filter(parameter=>parameter.propertyId&&!actionPropertyCandidates(objects,objectId).some(property=>property.id===parameter.propertyId));
+  const apply=()=>{mutate(draft=>{const list=actionsOfModel(draft);const index=list.findIndex(item=>item.id===id);if(index<0)return;const current=list[index];const parameters=normalizeParameters(current);const invalid=parameters.filter(parameter=>parameter.propertyId&&!actionPropertyCandidates(objects,objectId).some(property=>property.id===parameter.propertyId));const next={...current,objectId};if(invalid.length){next.parameters=parameters.map(parameter=>{if(parameter.propertyId&&!actionPropertyCandidates(objects,objectId).some(property=>property.id===parameter.propertyId)){const {propertyId:_removed,...rest}=parameter;return rest as unknown as ModelingParameter;}return parameter;});}list[index]=next;});};
+  if(affected.length){requestConfirm({title:'切换动作绑定对象',message:`切换动作「${String(action.name??id)}」的绑定对象后，以下参数的属性绑定将失效并被解除：${affected.map(parameter=>parameter.name).join('、')}。参数本身与其他字段会保留，保存前可撤销。`,confirmLabel:'确认切换并解除绑定',danger:true,onConfirm:apply});return;}
+  apply();
+ };
+ const addParameter=(actionId:string,fields:PreparedParameter):string|undefined=>{
+  const action=actions.find(item=>item.id===actionId);if(!action)return'动作类型不存在。';
+  const actionObject=objects.find(object=>object.id===action.objectId);
+  const issue=validateParameter(fields,{siblings:normalizeParameters(action),actionObject});if(issue)return issue;
+  if(!mutate(draft=>{const list=actionsOfModel(draft);const index=list.findIndex(item=>item.id===actionId);if(index<0)return;const current=list[index];const parameters=normalizeParameters(current);list[index]={...current,parameters:[...parameters,withParameterFields(uid('parameter'),fields)]};}))return session.snapshot.error||'无法添加动作参数。';
+  return undefined;
+ };
+ const updateParameter=(actionId:string,parameterId:string,fields:PreparedParameter):string|undefined=>{
+  const action=actions.find(item=>item.id===actionId);if(!action)return'动作类型不存在。';
+  const parameters=normalizeParameters(action);const existing=parameters.find(parameter=>parameter.id===parameterId);if(!existing)return'动作参数不存在。';
+  const actionObject=objects.find(object=>object.id===action.objectId);
+  const issue=validateParameter(fields,{siblings:parameters.filter(parameter=>parameter.id!==parameterId),actionObject,selfId:parameterId});if(issue)return issue;
+  if(!mutate(draft=>{const list=actionsOfModel(draft);const index=list.findIndex(item=>item.id===actionId);if(index<0)return;const current=list[index];list[index]={...current,parameters:normalizeParameters(current).map(parameter=>parameter.id===parameterId?withParameterFields(parameterId,fields):parameter)};}))return session.snapshot.error||'无法保存动作参数。';
+  return undefined;
+ };
+ const removeParameter=(actionId:string,parameterId:string)=>{
+  const action=actions.find(item=>item.id===actionId);if(!action)return;
+  const parameter=normalizeParameters(action).find(item=>item.id===parameterId);if(!parameter)return;
+  requestConfirm({title:'删除动作参数',message:`确定从动作「${String(action.name??actionId)}」删除参数「${parameter.name}」吗？保存前可撤销。`,confirmLabel:'确认删除',danger:true,onConfirm:()=>{mutate(draft=>{const list=actionsOfModel(draft);const index=list.findIndex(item=>item.id===actionId);if(index<0)return;const current=list[index];list[index]={...current,parameters:normalizeParameters(current).filter(item=>item.id!==parameterId)};});}});
+ };
+ const deleteAction=(id:string)=>{
+  const name=String(actions.find(item=>item.id===id)?.name??id);
+  requestConfirm({title:'删除动作类型',message:`确定删除动作类型「${name}」吗？其参数与属性绑定将一并移除，保存前可撤销。`,confirmLabel:'确认删除',danger:true,onConfirm:()=>{mutate(draft=>{draft.working.actions=actionsOfModel(draft).filter(item=>item.id!==id);});}});
+ };
  const addRule=(input:RuleInput):string|undefined=>{
   const result=buildRule(editor!.model,input);if(!result.ok)return result.error;
   if(!mutate(draft=>{const next=[...rulesOfModel(draft,input.kind),result.record];(draft.working as unknown as Record<string,unknown>)[ruleCollection(input.kind)]=next;}))return session.snapshot.error||'无法添加规则。';
@@ -525,14 +719,18 @@ export function OntologyLifecycleStudio({service,identityKey,canWrite=true,sessi
  const deleteRule=(kind:RuleKind,id:string)=>{
   const impacts=definitionDependencies(editor!.model,ruleCollection(kind),id);
   if(impacts.length){setLocalError(`无法删除：仍被 ${impacts.slice(0,3).map(item=>item.name||item.id).join('、')} 引用。`);return;}
-  mutate(draft=>{(draft.working as unknown as Record<string,unknown>)[ruleCollection(kind)]=rulesOfModel(draft,kind).filter(item=>item.id!==id);});
+  const rule=rulesOfModel(editor!.model,kind).find(item=>item.id===id);const label=rule?ruleName(rule):id;
+  requestConfirm({title:'删除规则',message:`确定删除规则「${label}」吗？删除后相关约束不再生效，保存前可撤销。`,confirmLabel:'确认删除',danger:true,onConfirm:()=>{mutate(draft=>{(draft.working as unknown as Record<string,unknown>)[ruleCollection(kind)]=rulesOfModel(draft,kind).filter(item=>item.id!==id);});}});
  };
  const addFunction=(input:FunctionInput):string|undefined=>{
   const result=buildFunction(editor!.model,input);if(!result.ok)return result.error;
   if(!mutate(draft=>{(draft.working as unknown as Record<string,unknown>).functions=[...functionsOfModel(draft),result.record];}))return session.snapshot.error||'无法添加函数。';
   setDialog(null);setTab('rules');return undefined;
  };
- const deleteFunction=(id:string)=>mutate(draft=>{(draft.working as unknown as Record<string,unknown>).functions=functionsOfModel(draft).filter(item=>item.id!==id);});
+ const deleteFunction=(id:string)=>{
+  const fn=functions.find(item=>item.id===id);const label=fn?functionName(fn):id;
+  requestConfirm({title:'删除函数',message:`确定删除函数「${label}」吗？保存前可撤销。`,confirmLabel:'确认删除',danger:true,onConfirm:()=>{mutate(draft=>{(draft.working as unknown as Record<string,unknown>).functions=functionsOfModel(draft).filter(item=>item.id!==id);});}});
+ };
  const addSemantic=(input:SemanticInput):string|undefined=>{
   const result=buildSemanticItem(editor!.model,input);if(!result.ok)return result.error;
   if(!mutate(draft=>{draft.semantics.items=[...semanticsOfModel(draft),result.record];}))return session.snapshot.error||'无法添加语义口径。';
@@ -542,7 +740,8 @@ export function OntologyLifecycleStudio({service,identityKey,canWrite=true,sessi
   const item=semanticsOfModel(editor!.model).find(entry=>entry.id===id);
   if(!item)return;
   if(item.versions.length>0){setLocalError('已发布或存在历史版本的语义口径不可删除，需保留版本记录。');return;}
-  mutate(draft=>{draft.semantics.items=semanticsOfModel(draft).filter(entry=>entry.id!==id);});
+  const label=semanticView(item).name;
+  requestConfirm({title:'删除语义口径',message:`确定删除语义口径「${label}」吗？删除后相关口径不再可用，保存前可撤销。`,confirmLabel:'确认删除',danger:true,onConfirm:()=>{mutate(draft=>{draft.semantics.items=semanticsOfModel(draft).filter(entry=>entry.id!==id);});}});
  };
  const addBinding=(input:BindingInput):string|undefined=>{
   const result=buildBinding(editor!.model,input);if(!result.ok)return result.error;
@@ -552,7 +751,8 @@ export function OntologyLifecycleStudio({service,identityKey,canWrite=true,sessi
  const deleteBinding=(id:string)=>{
   const impacts=definitionDependencies(editor!.model,'bindings',id);
   if(impacts.length){setLocalError(`无法删除：${impacts.slice(0,3).map(item=>item.name||item.id).join('、')} 依赖此数据源绑定。`);return;}
-  mutate(draft=>{(draft.working as unknown as Record<string,unknown>).bindings=bindingsOfModel(draft).filter(item=>item.id!==id);});
+  const binding=bindings.find(item=>item.id===id);const label=binding?bindingName(binding):id;
+  requestConfirm({title:'删除数据源绑定',message:`确定删除数据源绑定「${label}」吗？删除后该对象不再映射到此数据源，保存前可撤销。`,confirmLabel:'确认删除',danger:true,onConfirm:()=>{mutate(draft=>{(draft.working as unknown as Record<string,unknown>).bindings=bindingsOfModel(draft).filter(item=>item.id!==id);});}});
  };
 
  // ---- dialogs ----
@@ -564,14 +764,14 @@ export function OntologyLifecycleStudio({service,identityKey,canWrite=true,sessi
   if(!values.name.trim()){setDialogError('请填写本体名称。');return;}
   const ok=session.createOntology({modelId,name:values.name.trim(),domain:values.domain,description:values.description,version:'1.0',objectName:values.objectName});
   if(!ok){setDialogError(session.snapshot.error||session.snapshot.notice||'无法创建本体，请检查当前编辑状态。');return;}
-  setActiveId(modelId);setTab('overview');setVersions(null);setDialog(null);setLocalError('');
+  resetHistory();setActiveId(modelId);setTab('overview');setVersions(null);setDialog(null);setLocalError('');
  };
  const submitVersion=(version:string)=>{
   if(!editor?.saved){setDialogError('请先保存当前草稿，再创建新版本。');return;}
   if(!version.trim()){setDialogError('请输入新版本号，例如 1.1。');return;}
   void session.createVersion(editor.saved?editor.key:editor.key,version.trim()).then(ok=>{
    if(!ok){setDialogError(session.snapshot.error||'无法创建新版本。');return;}
-   setDialog(null);setTab('overview');setVersions(null);refreshCatalog();
+   resetHistory();setDialog(null);setTab('overview');setVersions(null);refreshCatalog();
   });
  };
 
@@ -718,7 +918,7 @@ export function OntologyLifecycleStudio({service,identityKey,canWrite=true,sessi
        {selectedGroup.items.length>(domainLimits[selectedDomain]??24)&&<div className="ols-show-more"><button type="button" className="ols-btn" data-ols="domain-view-show-more" onClick={()=>showMore(selectedDomain)}>显示更多（剩余 {selectedGroup.items.length-(domainLimits[selectedDomain]??24)} 个）</button></div>}
       </>}
      </>:<>
-      {!catalogBusy&&!catalogError&&summaries.length===0&&<div className="ols-empty" data-ols="catalog-empty"><h2>还没有本体</h2><p>创建第一个业务本体容器，添加对象类型、接口与关系，然后保存、校验并发布。</p><button type="button" className="ols-btn ols-btn--primary" disabled={!canWrite} onClick={()=>openDialog({kind:'ontology'})}>＋ 新建本体</button></div>}
+      {!catalogBusy&&!catalogError&&summaries.length===0&&<div className="ols-empty" data-ols="catalog-empty"><h2>还没有本体</h2><p>创建第一个业务本体容器，添加对象类型、接口与关系，然后保存、校验并发布。</p><button type="button" className="ols-btn ols-btn--primary" disabled={!canWrite} onClick={()=>openDialog({kind:'ontology'})}>＋ 新建本体</button><StudioOnboardingHint surface="catalog"/></div>}
       {rows.length>0&&<div className="ols-catalog-tools">
        <label className="ols-search"><span aria-hidden="true">⌕</span><input type="search" aria-label="搜索本体" data-ols="catalog-search" placeholder="搜索本体名称、说明或标识…" value={catalogQuery} onChange={event=>setCatalogQuery(event.target.value)}/></label>
        <div className="ols-catalog-tools-meta"><span>共 <strong>{summaries.length}</strong> 个本体 · <strong>{grouped.length}</strong> 个领域</span>{detailsProgress.total>0&&detailsProgress.loaded<detailsProgress.total&&<span className="ols-detail-progress" data-ols="detail-progress">正在读取对象结构 {detailsProgress.loaded}/{detailsProgress.total}</span>}</div>
@@ -766,7 +966,9 @@ export function OntologyLifecycleStudio({service,identityKey,canWrite=true,sessi
     <nav className="ols-breadcrumb" aria-label="当前位置"><span>{domain}</span><i>/</i><strong>{modelName||activeId}</strong></nav>
     <div className="ols-topbar-actions">
      {editor&&<span className={`ols-badge ols-badge--${savedStatus==='published'?'published':savedStatus==='draft'?'draft':'unsaved'}`} data-ols="status">{dirty?'有未保存修改':statusLabel(savedStatus)}</span>}
-     {dirty&&canWrite&&<button type="button" className="ols-btn" onClick={discard}>放弃修改</button>}
+     {editor&&canWrite&&<button type="button" className="ols-btn" aria-label="撤销" data-ols="undo" disabled={!writable||busy||!canUndo} title="撤销上一次草稿修改" onClick={undo}>↶ 撤销</button>}
+     {editor&&canWrite&&<button type="button" className="ols-btn" aria-label="重做" data-ols="redo" disabled={!writable||busy||!canRedo} title="重做上一次撤销" onClick={redo}>↷ 重做</button>}
+     {dirty&&canWrite&&<button type="button" className="ols-btn" data-ols="discard" onClick={confirmDiscard}>放弃修改</button>}
      <button type="button" className="ols-btn ols-btn--primary" data-ols="save" disabled={!writable||busy||!dirty} onClick={()=>void save()}>{snapshot.busy==='readback'?'保存中…':dirty?'保存草稿':'已保存'}</button>
     </div>
    </div>
@@ -781,6 +983,7 @@ export function OntologyLifecycleStudio({service,identityKey,canWrite=true,sessi
     <header className="ols-hero">
       <div className="ols-hero-copy"><p className="ols-eyebrow">{domain} / 本体容器</p><h1>{modelName}</h1><p>{typeof meta.description==='string'&&meta.description?meta.description:'尚未填写本体说明。'}</p><div className="ols-hero-meta"><code>{editor.key.modelId}</code><span>版本 {versionLabel(editor.key.version)}</span><span>{statusLabel(savedStatus)}</span>{editor.saved&&<span>修订 {editor.saved.revision}</span>}</div></div>
      <div className="ols-hero-actions">
+      <button type="button" className="ols-btn" data-ols="export-definition" data-export-state={exportState?.kind} aria-label={`导出定义（${exportState?.label??'工作草稿'}）`} title={`${exportState?.label??'工作草稿'}：仅导出当前真实模型的正式定义，不含实例事实、凭据或执行数据`} onClick={exportDefinition}>导出定义</button>
       <button type="button" className="ols-btn" data-ols="validate" disabled={!writable||busy||dirty||!editor.saved||savedStatus==='published'} onClick={()=>void check()}>{snapshot.busy==='check'?'校验中…':'校验草稿'}</button>
       <button type="button" className="ols-btn ols-btn--primary" data-ols="publish" disabled={!canWrite||!session.canPublish||busy} onClick={()=>void publish()}>{savedStatus==='published'?'已发布':'发布生效'}</button>
       <button type="button" className="ols-btn" data-ols="new-version" disabled={!canWrite||busy||dirty||!editor.saved} onClick={()=>openDialog({kind:'version'})}>创建新版本</button>
@@ -792,7 +995,8 @@ export function OntologyLifecycleStudio({service,identityKey,canWrite=true,sessi
     </nav>
 
     {tab==='overview'&&<div className="ols-panel" role="tabpanel" data-ols-panel="overview">
-     <OverviewDemoStats objects={objects.length} interfaces={interfaces.length} relations={relations.length} actions={actions.length} rules={ruleCounts.reduce((sum,count)=>sum+count,0)} functions={functions.length} semantics={semantics.length} bindings={bindings.length}/>
+     <OverviewDemoStats objects={objects.length} interfaces={interfaces.length} relations={relations.length} actions={actions.length} rules={ruleCounts.reduce((sum,count)=>sum+count,0)} functions={functions.length} semantics={semantics.length} bindings={bindings.length} onSelect={openOverviewTarget}/>
+     {overviewEmpty&&<StudioOnboardingHint surface="overview"/>}
      {snapshot.check&&<div className={`ols-check ${snapshot.check.valid?'is-ok':'is-bad'}`} data-ols="check-result" role="status">
       <strong>{snapshot.check.valid?'校验通过':'校验未通过'}</strong><span> · 修订 {snapshot.check.revision} · {snapshot.check.status==='published'?'已发布':'草稿'} · {snapshot.check.issues.length} 个问题</span>
       {snapshot.check.issues.length>0&&<ul>{snapshot.check.issues.map((issue,index)=><li key={`${issue.code}-${index}`}><code>{issue.code}</code></li>)}</ul>}
@@ -804,12 +1008,48 @@ export function OntologyLifecycleStudio({service,identityKey,canWrite=true,sessi
      <div className="ols-overview-double">
       <section className="ols-card ols-demo-assets" data-ols="overview-shared-assets">
        <header><div><h2>本体层共享资产</h2><p>跨对象复用的契约、行为、语义口径与数据来源。</p></div><span className="ols-demo-card-badge">本体层</span></header>
-       <div className="ols-asset-row"><div className="ols-asset-label"><span className="ols-asset-icon ols-asset-icon--violet">◈</span><div><h3>接口</h3><small>{interfaces.length} 个共享契约</small></div></div>{interfaces.length===0?<p className="ols-empty-inline">还没有接口，定义可复用的属性契约。</p>:<div className="ols-tag-list">{interfaces.map(item=><span key={item.id} className="ols-tag">{item.name}<small>{item.properties.length} 项约定</small></span>)}</div>}</div>
-       <div className="ols-asset-row"><div className="ols-asset-label"><span className="ols-asset-icon ols-asset-icon--amber">⇄</span><div><h3>关系类型</h3><small>{relations.length} 条对象连接</small></div></div>{relations.length===0?<p className="ols-empty-inline">还没有关系类型。</p>:<div className="ols-tag-list">{relations.map(item=><span key={String(item.id)} className="ols-tag">{String(item.name||item.id)}<small>{objectLabel(String(item.from),objects)} → {objectLabel(String(item.to),objects)}</small></span>)}</div>}</div>
-       <div className="ols-asset-row"><div className="ols-asset-label"><span className="ols-asset-icon ols-asset-icon--rose">▶</span><div><h3>动作类型</h3><small>{actions.length} 个行为定义</small></div></div>{actions.length===0?<p className="ols-empty-inline">还没有动作类型。</p>:<div className="ols-tag-list">{actions.map(item=><span key={String(item.id)} className="ols-tag">{String(item.name||item.id)}<small>绑定 {objects.find(object=>object.id===item.objectId)?.name??String(item.objectId)}</small></span>)}</div>}</div>
-       <div className="ols-asset-row"><div className="ols-asset-label"><span className="ols-asset-icon ols-asset-icon--violet">§</span><div><h3>规则与函数</h3><small>业务 {ruleCounts[0]} · 身份 {ruleCounts[1]} · 取值 {ruleCounts[2]} · 函数 {functions.length}</small></div></div>{ruleLabels.length===0?<p className="ols-empty-inline">还没有规则或函数，可在“规则与函数”页签定义。</p>:<div className="ols-tag-list">{ruleLabels.slice(0,8).map(label=><span key={label} className="ols-tag">{label}</span>)}{ruleLabels.length>8&&<span className="ols-tag ols-tag--more">+{ruleLabels.length-8}</span>}</div>}</div>
-       <div className="ols-asset-row"><div className="ols-asset-label"><span className="ols-asset-icon ols-asset-icon--teal">≡</span><div><h3>语义口径</h3><small>{semantics.length} 条统一业务口径</small></div></div>{semanticLabels.length===0?<p className="ols-empty-inline">还没有语义口径，可定义指标、术语与枚举。</p>:<div className="ols-tag-list">{semanticLabels.slice(0,8).map(label=><span key={label} className="ols-tag">{label}</span>)}</div>}</div>
-       <div className="ols-asset-row"><div className="ols-asset-label"><span className="ols-asset-icon ols-asset-icon--teal">⇥</span><div><h3>数据源绑定</h3><small>{bindings.length} 组来源映射</small></div></div>{bindingLabels.length===0?<p className="ols-empty-inline">还没有数据源绑定，可把属性映射到来源系统字段。</p>:<div className="ols-tag-list">{bindingLabels.slice(0,8).map(label=><span key={label} className="ols-tag">{label}</span>)}</div>}</div>
+       <div className="ols-asset-row">
+        <button type="button" className="ols-asset-label ols-asset-label--button" data-ols="overview-asset" data-asset-kind="interfaces" aria-label="查看接口页签" onClick={()=>setTab('interfaces')}>
+         <span className="ols-asset-icon ols-asset-icon--violet" aria-hidden="true">◈</span>
+         <span className="ols-asset-copy"><span className="ols-asset-title">接口</span><small>{interfaces.length} 个共享契约</small></span>
+        </button>
+        {interfaces.length===0?<p className="ols-empty-inline">还没有接口，定义可复用的属性契约。</p>:<div className="ols-tag-list">{interfaces.map(item=><button type="button" key={item.id} className="ols-tag ols-tag--button" data-ols="overview-chip" data-asset-kind="interfaces" data-chip-id={item.id} data-chip-label={item.name} aria-label={`在接口页签中打开 ${item.name}`} onClick={()=>{setSelectedInterfaceId(item.id);setTab('interfaces');}}><span>{item.name}</span><small>{item.properties.length} 项约定</small></button>)}</div>}
+       </div>
+       <div className="ols-asset-row">
+        <button type="button" className="ols-asset-label ols-asset-label--button" data-ols="overview-asset" data-asset-kind="relations" aria-label="查看关系类型页签" onClick={()=>setTab('relations')}>
+         <span className="ols-asset-icon ols-asset-icon--amber" aria-hidden="true">⇄</span>
+         <span className="ols-asset-copy"><span className="ols-asset-title">关系类型</span><small>{relations.length} 条对象连接</small></span>
+        </button>
+        {relations.length===0?<p className="ols-empty-inline">还没有关系类型。</p>:<div className="ols-tag-list">{relations.map(item=>{const label=String(item.name||item.id);return <button type="button" key={String(item.id)} className="ols-tag ols-tag--button" data-ols="overview-chip" data-asset-kind="relations" data-chip-id={String(item.id)} data-chip-label={label} aria-label={`在关系类型页签中打开 ${label}`} onClick={()=>setTab('relations')}><span>{label}</span><small>{objectLabel(String(item.from),objects)} → {objectLabel(String(item.to),objects)}</small></button>;})}</div>}
+       </div>
+       <div className="ols-asset-row">
+        <button type="button" className="ols-asset-label ols-asset-label--button" data-ols="overview-asset" data-asset-kind="actions" aria-label="查看动作类型页签" onClick={()=>setTab('actions')}>
+         <span className="ols-asset-icon ols-asset-icon--rose" aria-hidden="true">▶</span>
+         <span className="ols-asset-copy"><span className="ols-asset-title">动作类型</span><small>{actions.length} 个行为定义</small></span>
+        </button>
+        {actions.length===0?<p className="ols-empty-inline">还没有动作类型。</p>:<div className="ols-tag-list">{actions.map(item=>{const label=String(item.name||item.id);return <button type="button" key={String(item.id)} className="ols-tag ols-tag--button" data-ols="overview-chip" data-asset-kind="actions" data-chip-id={String(item.id)} data-chip-label={label} aria-label={`在动作类型页签中打开 ${label}`} onClick={()=>setTab('actions')}><span>{label}</span><small>绑定 {objects.find(object=>object.id===item.objectId)?.name??String(item.objectId)}</small></button>;})}</div>}
+       </div>
+       <div className="ols-asset-row">
+        <button type="button" className="ols-asset-label ols-asset-label--button" data-ols="overview-asset" data-asset-kind="rules" aria-label="查看规则与函数页签" onClick={()=>setTab('rules')}>
+         <span className="ols-asset-icon ols-asset-icon--violet" aria-hidden="true">§</span>
+         <span className="ols-asset-copy"><span className="ols-asset-title">规则与函数</span><small>业务 {ruleCounts[0]} · 身份 {ruleCounts[1]} · 取值 {ruleCounts[2]} · 函数 {functions.length}</small></span>
+        </button>
+        {ruleLabels.length===0?<p className="ols-empty-inline">还没有规则或函数，可在“规则与函数”页签定义。</p>:<div className="ols-tag-list">{ruleLabels.slice(0,8).map((label,index)=><button type="button" key={`${label}-${index}`} className="ols-tag ols-tag--button" data-ols="overview-chip" data-asset-kind="rules" data-chip-label={label} aria-label={`在规则与函数页签中打开 ${label}`} onClick={()=>setTab('rules')}>{label}</button>)}{ruleLabels.length>8&&<button type="button" className="ols-tag ols-tag--button ols-tag--more" data-ols="overview-chip-more" data-asset-kind="rules" aria-label={`查看其余 ${ruleLabels.length-8} 项规则与函数`} onClick={()=>setTab('rules')}>+{ruleLabels.length-8}</button>}</div>}
+       </div>
+       <div className="ols-asset-row">
+        <button type="button" className="ols-asset-label ols-asset-label--button" data-ols="overview-asset" data-asset-kind="semantics" aria-label="查看语义口径页签" onClick={()=>setTab('semantics')}>
+         <span className="ols-asset-icon ols-asset-icon--teal" aria-hidden="true">≡</span>
+         <span className="ols-asset-copy"><span className="ols-asset-title">语义口径</span><small>{semantics.length} 条统一业务口径</small></span>
+        </button>
+        {semanticLabels.length===0?<p className="ols-empty-inline">还没有语义口径，可定义指标、术语与枚举。</p>:<div className="ols-tag-list">{semanticLabels.slice(0,8).map((label,index)=><button type="button" key={`${label}-${index}`} className="ols-tag ols-tag--button" data-ols="overview-chip" data-asset-kind="semantics" data-chip-label={label} aria-label={`在语义口径页签中打开 ${label}`} onClick={()=>setTab('semantics')}>{label}</button>)}{semanticLabels.length>8&&<button type="button" className="ols-tag ols-tag--button ols-tag--more" data-ols="overview-chip-more" data-asset-kind="semantics" aria-label={`查看其余 ${semanticLabels.length-8} 项语义口径`} onClick={()=>setTab('semantics')}>+{semanticLabels.length-8}</button>}</div>}
+       </div>
+       <div className="ols-asset-row">
+        <button type="button" className="ols-asset-label ols-asset-label--button" data-ols="overview-asset" data-asset-kind="bindings" aria-label="查看数据源绑定页签" onClick={()=>setTab('bindings')}>
+         <span className="ols-asset-icon ols-asset-icon--teal" aria-hidden="true">⇥</span>
+         <span className="ols-asset-copy"><span className="ols-asset-title">数据源绑定</span><small>{bindings.length} 组来源映射</small></span>
+        </button>
+        {bindingLabels.length===0?<p className="ols-empty-inline">还没有数据源绑定，可把属性映射到来源系统字段。</p>:<div className="ols-tag-list">{bindingLabels.slice(0,8).map((label,index)=><button type="button" key={`${label}-${index}`} className="ols-tag ols-tag--button" data-ols="overview-chip" data-asset-kind="bindings" data-chip-label={label} aria-label={`在数据源绑定页签中打开 ${label}`} onClick={()=>setTab('bindings')}>{label}</button>)}{bindingLabels.length>8&&<button type="button" className="ols-tag ols-tag--button ols-tag--more" data-ols="overview-chip-more" data-asset-kind="bindings" aria-label={`查看其余 ${bindingLabels.length-8} 项数据源绑定`} onClick={()=>setTab('bindings')}>+{bindingLabels.length-8}</button>}</div>}
+       </div>
       </section>
       <section className="ols-card ols-demo-members" data-ols="overview-members">
        <header><div><h2>对象类型成员</h2><p>本体概念覆盖的业务实体，点击卡片直接进入对象视图。</p></div><button type="button" className="ols-link" disabled={!writable} onClick={()=>openDialog({kind:'object'})}>＋ 添加对象类型</button></header>
@@ -817,7 +1057,7 @@ export function OntologyLifecycleStudio({service,identityKey,canWrite=true,sessi
         :<div className="ols-member-list">{objects.map(object=>{
          const memberRuleCount=ruleLabels.length?[...RULE_KINDS].reduce((sum,kind)=>sum+rulesOfModel(model,kind).filter(rule=>rule.objectId===object.id).length,0)+functions.filter(fn=>fn.objectId===object.id).length:0;
          const memberRelations=relations.filter(relation=>relation.from===object.id||relation.to===object.id).length;
-         return <button key={object.id} type="button" className="ols-member-card" data-ols="overview-member" data-object-id={object.id} onClick={()=>{setSelectedObjectId(object.id);setTab('objects');}}>
+          return <button key={object.id} type="button" className="ols-member-card" data-ols="overview-member" data-object-id={object.id} aria-label={`打开对象类型 ${object.name}`} onClick={()=>{setSelectedObjectId(object.id);setTab('objects');}}>
           <span className="ols-member-icon" aria-hidden="true">▣</span>
           <span className="ols-member-copy"><strong>{object.name}</strong><code>{object.key}</code><span>{object.properties.length} 属性 · {implementedBy(object).length} 接口 · {memberRelations} 关系 · {memberRuleCount} 规则函数</span></span>
           <span className="ols-member-arrow" aria-hidden="true">→</span>
@@ -844,7 +1084,7 @@ export function OntologyLifecycleStudio({service,identityKey,canWrite=true,sessi
          <label>英文 key<input aria-label="对象类型 key" value={selectedObject.key} disabled={!writable} onChange={event=>updateObject(selectedObject.id,{key:event.target.value})}/></label>
          <label className="ols-span-2">说明<textarea aria-label="对象类型说明" rows={2} value={selectedObject.description} disabled={!writable} onChange={event=>updateObject(selectedObject.id,{description:event.target.value})}/></label>
         </div>
-        <ObjectProperties object={selectedObject} writable={writable} onAdd={addProperty} onRemove={removeProperty} onToggleInterface={toggleInterface} interfaces={interfaces}/>
+        <ObjectProperties object={selectedObject} objects={objects} writable={writable} onAdd={addProperty} onUpdate={updateProperty} onRemove={removeProperty} onToggleInterface={toggleInterface} interfaces={interfaces}/>
        </>}
       </section>
      </div>
@@ -863,21 +1103,21 @@ export function OntologyLifecycleStudio({service,identityKey,canWrite=true,sessi
          <label>接口名称<input aria-label="接口名称" value={selectedInterface.name} disabled={!writable} onChange={event=>updateInterface(selectedInterface.id,{name:event.target.value})}/></label>
          <label className="ols-span-2">说明<textarea aria-label="接口说明" rows={2} value={selectedInterface.description} disabled={!writable} onChange={event=>updateInterface(selectedInterface.id,{description:event.target.value})}/></label>
         </div>
-        <InterfaceProperties iface={selectedInterface} writable={writable} onAdd={addInterfaceProperty} onRemove={removeInterfaceProperty} objects={objects}/>
+        <InterfaceProperties iface={selectedInterface} writable={writable} onAdd={addInterfaceProperty} onUpdate={updateInterfaceProperty} onRemove={removeInterfaceProperty} objects={objects}/>
        </>}
       </section>
      </div>
     </div>}
 
     {tab==='relations'&&<div className="ols-panel" role="tabpanel" data-ols-panel="relations">
-     <section className="ols-card"><header><div><h2>关系类型</h2><p>定义两个对象类型之间的连接与基数。新增关系后，结构图立即出现对应连线。</p></div><button type="button" className="ols-btn ols-btn--primary" data-ols="add-relation" disabled={!writable||objects.length===0} onClick={()=>openDialog({kind:'relation'})}>＋ 添加关系类型</button></header>
-      {objects.length===0?<p className="ols-empty-inline">请先创建至少一个对象类型，再定义关系。</p>:relations.length===0?<p className="ols-empty-inline">还没有关系类型，点击右上角添加第一条连接。</p>:<div className="ols-table-wrap"><table className="ols-table"><thead><tr><th>关系名称</th><th>起点对象</th><th>终点对象</th><th>基数</th><th>说明</th><th>操作</th></tr></thead><tbody>{relations.map(relation=>{const externalFrom=!!relation.from&&!objects.some(object=>object.id===relation.from);const externalTo=!!relation.to&&!objects.some(object=>object.id===relation.to);return <tr key={String(relation.id)}><td><input aria-label="关系名称" value={String(relation.name??'')} disabled={!writable} onChange={event=>updateRelation(String(relation.id),{name:event.target.value})}/><code>{String(relation.id)}</code></td><td><select aria-label="关系起点" value={String(relation.from??'')} disabled={!writable} onChange={event=>updateRelation(String(relation.id),{from:event.target.value})}>{externalFrom&&<option value={String(relation.from)}>{String(relation.from)}（本体外）</option>}{objects.map(object=><option key={object.id} value={object.id}>{object.name}</option>)}</select></td><td><select aria-label="关系终点" value={String(relation.to??'')} disabled={!writable} onChange={event=>updateRelation(String(relation.id),{to:event.target.value})}>{externalTo&&<option value={String(relation.to)}>{String(relation.to)}（本体外）</option>}{objects.map(object=><option key={object.id} value={object.id}>{object.name}</option>)}</select></td><td><select aria-label="关系基数" value={String(relation.cardinality??'n:n')} disabled={!writable} onChange={event=>updateRelation(String(relation.id),{cardinality:event.target.value})}>{['1:1','1:n','n:1','n:n'].map(value=><option key={value} value={value}>{value}</option>)}</select></td><td><input aria-label="关系说明" value={String(relation.description??'')} disabled={!writable} onChange={event=>updateRelation(String(relation.id),{description:event.target.value})}/></td><td><button type="button" className="ols-btn ols-btn--danger ols-btn--small" disabled={!writable||busy} onClick={()=>deleteRelation(String(relation.id))}>删除</button></td></tr>;})}</tbody></table></div>}
+     <section className="ols-card"><header><div><h2>关系类型</h2><p>定义两个对象类型之间的连接与基数；每条关系可配置角色基数、目标对象与关系属性。</p></div><button type="button" className="ols-btn ols-btn--primary" data-ols="add-relation" disabled={!writable||objects.length===0} onClick={()=>openDialog({kind:'relation'})}>＋ 添加关系类型</button></header>
+      {objects.length===0?<p className="ols-empty-inline">请先创建至少一个对象类型，再定义关系。</p>:<RelationsPanel relations={relations} objects={objects} writable={writable} onUpdateRelation={updateRelation} onDeleteRelation={deleteRelation} onUpdateRoles={updateRelationRoles} onAddProperty={addRelationProperty} onUpdateProperty={updateRelationProperty} onRemoveProperty={removeRelationProperty}/>}
      </section>
     </div>}
 
     {tab==='actions'&&<div className="ols-panel" role="tabpanel" data-ols-panel="actions">
-      <section className="ols-card"><header><div><h2>动作类型</h2><p>动作绑定到一个对象类型，是本体中可被应用或智能体调用的业务行为定义。</p></div><button type="button" className="ols-btn ols-btn--primary" data-ols="add-action" disabled={!writable||objects.length===0} onClick={()=>openDialog({kind:'action'})}>＋ 添加动作</button></header>
-       {objects.length===0?<p className="ols-empty-inline">请先创建对象类型，再为它定义动作。</p>:actions.length===0?<p className="ols-empty-inline">还没有动作类型。例如为设备添加“报修”、为工单添加“指派技术员”。</p>:<div className="ols-action-grid">{actions.map(action=>{const paramCount=Array.isArray(action.parameters)?action.parameters.length:0;return <article key={String(action.id)} className="ols-action-card"><header><div><h3>{String(action.name||action.id)}</h3><code>{String(action.id)}</code></div><button type="button" className="ols-btn ols-btn--danger ols-btn--small" disabled={!writable||busy} onClick={()=>deleteAction(String(action.id))}>删除</button></header><div className="ols-form-grid"><label>动作名称<input aria-label="动作名称" value={String(action.name??'')} disabled={!writable} onChange={event=>updateAction(String(action.id),{name:event.target.value})}/></label><label>绑定对象<select aria-label="动作绑定对象" value={action.objectId} disabled={!writable||paramCount>0} onChange={event=>updateAction(String(action.id),{objectId:event.target.value})}>{objects.map(object=><option key={object.id} value={object.id}>{object.name}</option>)}</select></label><label className="ols-span-2">说明<textarea aria-label="动作说明" rows={2} value={String(action.description??'')} disabled={!writable} onChange={event=>updateAction(String(action.id),{description:event.target.value})}/></label></div>{paramCount>0&&<p className="ols-hint">该动作带有 {paramCount} 个参数，已锁定绑定对象以保持参数引用有效。</p>}</article>;})}</div>}
+      <section className="ols-card"><header><div><h2>动作类型</h2><p>动作绑定到一个对象类型，是本体中可被应用或智能体调用的业务行为定义；支持提供方、参数类型与对象属性绑定。</p></div><button type="button" className="ols-btn ols-btn--primary" data-ols="add-action" disabled={!writable||objects.length===0} onClick={()=>openDialog({kind:'action'})}>＋ 添加动作</button></header>
+       {objects.length===0?<p className="ols-empty-inline">请先创建对象类型，再为它定义动作。</p>:<ActionsPanel actions={actions} objects={objects} writable={writable} onUpdateAction={updateAction} onChangeActionObject={changeActionObject} onDeleteAction={deleteAction} onAddParameter={addParameter} onUpdateParameter={updateParameter} onRemoveParameter={removeParameter}/>}
       </section>
     </div>}
 
@@ -941,10 +1181,17 @@ export function OntologyLifecycleStudio({service,identityKey,canWrite=true,sessi
     <footer><button type="button" className="ols-btn ols-btn--ghost" disabled={busy} onClick={()=>setDialog(null)}>取消</button><button type="submit" className="ols-btn ols-btn--primary" data-ols="confirm-activate" disabled={busy||!canWrite}>{busy?'正在切换…':'确认设为生效版本'}</button></footer>
    </form>
   </ModalDialog>}
+  {confirm&&<ModalDialog title={confirm.title} subtitle={confirm.message} onClose={()=>setConfirm(null)}>
+   <div className="ols-dialog-form" data-ols="confirm-dialog">
+    <div className="ols-confirm-summary"><strong>此操作尚未保存到服务器</strong><span>确认后写入当前草稿；保存前可使用「撤销」恢复到操作前状态，已保存的服务器草稿不会受影响。</span></div>
+    <footer><button type="button" className="ols-btn" data-ols="confirm-cancel" onClick={()=>setConfirm(null)}>取消</button><button type="button" className={`ols-btn ${confirm.danger?'ols-btn--danger-solid':'ols-btn--primary'}`} data-ols="confirm-accept" onClick={()=>{const accept=confirm.onConfirm;setConfirm(null);accept();}}>{confirm.confirmLabel}</button></footer>
+   </div>
+  </ModalDialog>}
  </div>;
 }
 
-function ModalDialog({title,subtitle,onClose,children}:{title:string;subtitle:string;onClose:()=>void;children:React.ReactNode}){
+function ModalDialog(
+{title,subtitle,onClose,children}:{title:string;subtitle:string;onClose:()=>void;children:React.ReactNode}){
  useEffect(()=>{const onKey=(event:Event)=>{if((event as KeyboardEvent).key==='Escape')onClose();};const target:EventTarget=typeof document!=='undefined'?document:window;target.addEventListener('keydown',onKey);return()=>target.removeEventListener('keydown',onKey);},[onClose]);
  return <div className="ols-dialog-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)onClose();}}><div className="ols-dialog" role="dialog" aria-modal="true" aria-label={title}><header><div><h2>{title}</h2><p>{subtitle}</p></div><button type="button" className="ols-dialog-close" aria-label="关闭" onClick={onClose}>×</button></header>{children}</div></div>;
 }
@@ -1023,45 +1270,4 @@ function VersionForm({current,error,onSubmit}:{current:string;error:string;onSub
   {error&&<div className="ols-alert ols-alert--error" role="alert">{error}</div>}
   <footer><button type="button" className="ols-btn" onClick={()=>document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))}>取消</button><button type="submit" className="ols-btn ols-btn--primary" data-ols="create-version-submit">创建版本</button></footer>
  </form>;
-}
-
-function ObjectProperties({object,writable,interfaces,onAdd,onRemove,onToggleInterface}:{
- object:OntologyObject;writable:boolean;interfaces:InterfaceDef[];
- onAdd:(objectId:string,name:string,type:string,required:boolean)=>string|undefined;
- onRemove:(objectId:string,propertyId:string)=>void;
- onToggleInterface:(objectId:string,interfaceId:string,on:boolean)=>void;
-}){
- const [name,setName]=useState('');const [type,setType]=useState('string');const [required,setRequired]=useState(false);const [error,setError]=useState('');
- const current=implementedBy(object);
- const submit=(event:React.FormEvent)=>{event.preventDefault();const message=onAdd(object.id,name,type,required);if(message){setError(message);return;}setError('');setName('');setRequired(false);};
- return <>
-  <section className="ols-subsection"><header><h3>属性</h3><span className="ols-hint">{object.properties.length} 个</span></header>
-   {object.properties.length===0?<p className="ols-empty-inline">还没有属性。添加名称、类型和是否必填。</p>:<div className="ols-table-wrap"><table className="ols-table ols-table--compact"><thead><tr><th>名称</th><th>key</th><th>类型</th><th>必填</th><th>来源</th><th>操作</th></tr></thead><tbody>{object.properties.map(property=><tr key={property.id}><td><strong>{property.name}</strong></td><td><code>{property.key}</code></td><td>{propertyTypeLabel(property.type)}</td><td>{property.required?'是':'否'}</td><td>{property.origin.startsWith('interface:')?<span className="ols-origin-inherited">接口继承</span>:'本体定义'}</td><td><button type="button" className="ols-btn ols-btn--small ols-btn--danger" disabled={!writable} onClick={()=>onRemove(object.id,property.id)}>移除</button></td></tr>)}</tbody></table></div>}
-   <form className="ols-inline-form" onSubmit={submit}><label>新属性名称<input aria-label="新属性名称" value={name} disabled={!writable} onChange={event=>{setName(event.target.value);setError('');}} placeholder="例如：设备编号"/></label><label>类型<select aria-label="新属性类型" value={type} disabled={!writable} onChange={event=>setType(event.target.value)}>{Object.entries(ontologyPropertyTypeNames).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label><label className="ols-checkbox"><input type="checkbox" checked={required} disabled={!writable} onChange={event=>setRequired(event.target.checked)}/>必填</label><button type="submit" className="ols-btn ols-btn--primary" data-ols="add-property" disabled={!writable}>＋ 添加属性</button></form>
-   {error&&<div className="ols-alert ols-alert--error" role="alert">{error}</div>}
-  </section>
-  <section className="ols-subsection"><header><h3>实现的接口</h3><span className="ols-hint">实现后自动继承接口约定的属性</span></header>
-   {interfaces.length===0?<p className="ols-empty-inline">当前本体还没有接口，可在“接口”页签创建共享属性约定。</p>:<div className="ols-interface-checks">{interfaces.map(item=><label key={item.id} className="ols-interface-check"><input type="checkbox" checked={current.includes(item.id)} disabled={!writable} onChange={event=>onToggleInterface(object.id,item.id,event.target.checked)}/><span><strong>{item.name}</strong><small>{item.properties.length} 项属性约定{item.description?` · ${item.description}`:''}</small></span></label>)}</div>}
-  </section>
- </>;
-}
-
-function InterfaceProperties({iface,writable,objects,onAdd,onRemove}:{
- iface:InterfaceDef;writable:boolean;objects:OntologyObject[];
- onAdd:(interfaceId:string,name:string,type:string,required:boolean)=>string|undefined;
- onRemove:(interfaceId:string,propertyId:string)=>void;
-}){
- const [name,setName]=useState('');const [type,setType]=useState('string');const [required,setRequired]=useState(true);const [error,setError]=useState('');
- const submit=(event:React.FormEvent)=>{event.preventDefault();const message=onAdd(iface.id,name,type,required);if(message){setError(message);return;}setError('');setName('');setRequired(true);};
- const users=objects.filter(object=>implementedBy(object).includes(iface.id));
- return <>
-  <section className="ols-subsection"><header><h3>接口属性约定</h3><span className="ols-hint">{iface.properties.length} 项 · {users.length} 个对象实现</span></header>
-   {iface.properties.length===0?<p className="ols-empty-inline">该接口还没有属性约定。例如“可维护”可约定“最近维护日期”“维护负责人”。</p>:<div className="ols-table-wrap"><table className="ols-table ols-table--compact"><thead><tr><th>名称</th><th>key</th><th>类型</th><th>必填</th><th>操作</th></tr></thead><tbody>{iface.properties.map(property=><tr key={property.id}><td><strong>{property.name}</strong></td><td><code>{property.key}</code></td><td>{propertyTypeLabel(property.type)}</td><td>{property.required?'是':'否'}</td><td><button type="button" className="ols-btn ols-btn--small ols-btn--danger" disabled={!writable} onClick={()=>onRemove(iface.id,property.id)}>移除</button></td></tr>)}</tbody></table></div>}
-   <form className="ols-inline-form" onSubmit={submit}><label>属性名称<input aria-label="接口属性名称" value={name} disabled={!writable} onChange={event=>{setName(event.target.value);setError('');}} placeholder="例如：最近维护日期"/></label><label>类型<select aria-label="接口属性类型" value={type} disabled={!writable} onChange={event=>setType(event.target.value)}>{Object.entries(ontologyPropertyTypeNames).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label><label className="ols-checkbox"><input type="checkbox" checked={required} disabled={!writable} onChange={event=>setRequired(event.target.checked)}/>必填</label><button type="submit" className="ols-btn ols-btn--primary" data-ols="add-interface-property" disabled={!writable}>＋ 添加约定</button></form>
-   {error&&<div className="ols-alert ols-alert--error" role="alert">{error}</div>}
-  </section>
-  <section className="ols-subsection"><header><h3>实现该接口的对象类型</h3></header>
-   {users.length===0?<p className="ols-empty-inline">还没有对象实现该接口。可在“对象类型”中勾选实现，接口属性会自动继承。</p>:<div className="ols-tag-list">{users.map(object=><button key={object.id} type="button" className="ols-tag ols-tag--button" onClick={()=>{const target=document.querySelector(`[data-ols-tab="objects"]`) as HTMLButtonElement|null;target?.click();}}>{object.name}</button>)}</div>}
-  </section>
- </>;
 }

@@ -15,7 +15,19 @@ const unique=(items:unknown[])=>new Set(items).size===items.length;
 const KINDS=['string','number','boolean','date','enum','reference'];
 const optional=(v:unknown,keys:string[])=>keys.filter(key=>record(v)&&Object.hasOwn(v,key));
 const optionalText=(v:unknown,keys:string[])=>keys.every(key=>!record(v)||!Object.hasOwn(v,key)||typeof v[key]==='string');
-const propertyOk=(p:unknown)=>shape(p,['id','kind','required',...optional(p,['name','key','origin','description'])])&&identifier(p.id)&&typeof p.kind==='string'&&KINDS.includes(p.kind)&&typeof p.required==='boolean'&&optionalText(p,['name','key','origin','description']);
+const enumValuesOk=(v:unknown)=>Array.isArray(v)&&v.length>0&&v.every(item=>typeof item==='string'&&item.trim().length>0&&item.length<=200)&&unique(v);
+/**
+ * Mirrors the kernel's modeling constraints for canonical properties and relation properties.
+ * `primaryKey` is independent from the workbench-facing `key` identifier: the former marks a
+ * required business primary key, the latter remains the property's stable API name.
+ */
+const propertyOk=(p:unknown,typeModel:boolean,objectIds:Set<string>)=>{
+ if(!shape(p,['id','kind','required',...optional(p,['name','key','origin','description','primaryKey','enumValues','targetObjectId'])])||!identifier(p.id)||typeof p.kind!=='string'||!KINDS.includes(p.kind)||typeof p.required!=='boolean'||!optionalText(p,['name','key','origin','description']))return false;
+ if(p.primaryKey!==undefined&&typeof p.primaryKey!=='boolean'||p.primaryKey===true&&p.required!==true)return false;
+ if(p.enumValues!==undefined&&(p.kind!=='enum'||!enumValuesOk(p.enumValues)))return false;
+ if(p.targetObjectId!==undefined&&(p.kind!=='reference'||typeof p.targetObjectId!=='string'||!p.targetObjectId.trim()||p.targetObjectId.length>200||!typeModel&&!objectIds.has(p.targetObjectId)))return false;
+ return true;
+};
 export function definition(v:unknown):v is ModelDefinition {
  // `sections` carries the lossless workbench snapshot (actions/flows/bindings/rules/semantics/
  // releases). It is validated by the kernel's own validateSections; the browser only proves the
@@ -26,7 +38,9 @@ export function definition(v:unknown):v is ModelDefinition {
  if(Object.hasOwn(v,'sections')&&!record(v.sections))return false;
  const objectKeys=(t:unknown)=>['id','properties',...optional(t,['name','key','parentId','description'])];
  const relationKeys=(t:unknown)=>['id','roles',...optional(t,['properties','name','from','to','cardinality','direction','condition','description'])];
- return unique(v.objectTypes.map(t=>t?.id))&&unique(v.relationTypes.map(t=>t?.id))&&v.objectTypes.every(t=>shape(t,objectKeys(t))&&identifier(t.id)&&Array.isArray(t.properties)&&unique(t.properties.map(p=>p?.id))&&t.properties.every(propertyOk))&&v.relationTypes.every(t=>shape(t,relationKeys(t))&&identifier(t.id)&&Array.isArray(t.roles)&&t.roles.length>0&&unique(t.roles.map(r=>r?.id))&&t.roles.every(r=>shape(r,['id','objectTypeIds','min','max',...(record(r)&&Object.hasOwn(r,'maxRelationsPerObject')?['maxRelationsPerObject']:[])])&&identifier(r.id)&&Array.isArray(r.objectTypeIds)&&r.objectTypeIds.every(identifier)&&unique(r.objectTypeIds)&&count(r.min)&&count(r.max)&&r.max>=r.min&&(!Object.hasOwn(r,'maxRelationsPerObject')||count(r.maxRelationsPerObject)&&r.maxRelationsPerObject>=1))&&(!record(t)||!Object.hasOwn(t,'properties')||Array.isArray(t.properties)&&unique((t.properties as unknown[]).map(p=>record(p)?p.id:undefined))&&(t.properties as unknown[]).every(propertyOk))&&optionalText(t,['name','from','to','cardinality','direction','condition','description']));
+ const typeModel=!v.modelId.startsWith('ontology-')&&v.objectTypes.length===1&&record(v.objectTypes[0])&&v.objectTypes[0].id===v.modelId;
+ const objectIds=new Set(v.objectTypes.map(t=>record(t)&&typeof t.id==='string'?t.id:''));
+ return unique(v.objectTypes.map(t=>t?.id))&&unique(v.relationTypes.map(t=>t?.id))&&v.objectTypes.every(t=>shape(t,objectKeys(t))&&identifier(t.id)&&Array.isArray(t.properties)&&unique(t.properties.map(p=>p?.id))&&t.properties.every(p=>propertyOk(p,typeModel,objectIds)))&&v.relationTypes.every(t=>shape(t,relationKeys(t))&&identifier(t.id)&&Array.isArray(t.roles)&&t.roles.length>0&&unique(t.roles.map(r=>r?.id))&&t.roles.every(r=>shape(r,['id','objectTypeIds','min','max',...(record(r)&&Object.hasOwn(r,'maxRelationsPerObject')?['maxRelationsPerObject']:[])])&&identifier(r.id)&&Array.isArray(r.objectTypeIds)&&r.objectTypeIds.every(identifier)&&unique(r.objectTypeIds)&&count(r.min)&&count(r.max)&&r.max>=r.min&&(!Object.hasOwn(r,'maxRelationsPerObject')||count(r.maxRelationsPerObject)&&r.maxRelationsPerObject>=1))&&(!record(t)||!Object.hasOwn(t,'properties')||Array.isArray(t.properties)&&unique((t.properties as unknown[]).map(p=>record(p)?p.id:undefined))&&(t.properties as unknown[]).every(p=>propertyOk(p,typeModel,objectIds)))&&optionalText(t,['name','from','to','cardinality','direction','condition','description']));
 }
 
 /** Browser WebCrypto, matching the kernel's key-sorted JSON canonicalization. */

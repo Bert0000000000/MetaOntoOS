@@ -283,7 +283,7 @@ test('lifecycle workspace keeps role-based relations visible and marks endpoints
   const endpoint=collect(view.tree,element=>element.type==='select'&&element.props?.['aria-label']==='关系终点')[0];
   assert.ok(endpoint,'relation table shows its canonical target endpoint');
   assert.equal(endpoint.props.value,'ot-anchor-mfg');
-  assert.ok(collect(endpoint,element=>element.type==='option').some(option=>dataText(option).includes('ot-anchor-mfg（本体外）')));
+   assert.ok(collect(endpoint,element=>element.type==='option').some(option=>dataText(option).includes('本体外类型（ot-anchor-mfg）')),'option labels the endpoint as outside this ontology');
  }finally{view.unmount();}
 });
 

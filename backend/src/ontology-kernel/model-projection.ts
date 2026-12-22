@@ -5,7 +5,7 @@ import {
   restoreWorkbenchModel,
   synthesizeWorkbenchModel,
 } from '../../../frontend/packages/workbench/src/services/ontology-workbench-projection.ts';
-import { KernelError, type ModelDefinition, type ModelKey } from './contracts.ts';
+import { KernelError, type ModelDefinition, type ModelKey, type PropertyDefinition } from './contracts.ts';
 
 /**
  * Backend adapter for the shared workbench <-> kernel projection.
@@ -24,8 +24,45 @@ function translated<T>(run: () => T): T {
   }
 }
 
+type SourceProperty = { id?: unknown; primaryKey?: unknown; enumValues?: unknown; targetObjectId?: unknown };
+
+/**
+ * Carry the workbench modeling constraints (primary-key flag, enum members, reference target)
+ * from the source object/relation properties into the typed core. Values already written by the
+ * shared projection are kept as-is; only well-typed source values fill a missing typed field, so
+ * malformed legacy input is left for validation to judge instead of being rewritten here.
+ */
+function carryPropertyConstraints<T extends { properties?: PropertyDefinition[] }>(type: T, source: unknown): T {
+  const properties = Array.isArray(source) ? source as SourceProperty[] : [];
+  if (!properties.length || !Array.isArray(type.properties)) return type;
+  return {
+    ...type,
+    properties: type.properties.map(property => {
+      const origin = properties.find(candidate => candidate && typeof candidate === 'object' && candidate.id === property.id);
+      if (!origin) return property;
+      const next: PropertyDefinition = { ...property };
+      if (next.primaryKey === undefined && typeof origin.primaryKey === 'boolean') next.primaryKey = origin.primaryKey;
+      if (next.enumValues === undefined && Array.isArray(origin.enumValues) && origin.enumValues.every(value => typeof value === 'string')) next.enumValues = [...origin.enumValues as string[]];
+      if (next.targetObjectId === undefined && typeof origin.targetObjectId === 'string') next.targetObjectId = origin.targetObjectId;
+      return next;
+    }),
+  } as T;
+}
+
 export function projectOntologyModel(model: OntologyModel, key: ModelKey, meta?: { revision: number; updatedAt: string }): ModelDefinition {
-  return translated(() => projectWorkbenchModel(model, key, meta));
+  return translated(() => {
+    const definition = projectWorkbenchModel(model, key, meta);
+    const working = (model?.working ?? {}) as { objects?: unknown; relations?: unknown };
+    const objects = (Array.isArray(working.objects) ? working.objects : []) as { id?: unknown; properties?: unknown }[];
+    const relations = (Array.isArray(working.relations) ? working.relations : []) as { id?: unknown; properties?: unknown }[];
+    const objectTypes: ModelDefinition['objectTypes'] = (definition.objectTypes ?? []).map(type => carryPropertyConstraints(type, objects.find(item => item && item.id === type.id)?.properties));
+    const relationTypes: ModelDefinition['relationTypes'] = (definition.relationTypes ?? []).map(type => carryPropertyConstraints(type, relations.find(item => item && item.id === type.id)?.properties));
+    return {
+      ...definition,
+      objectTypes,
+      relationTypes,
+    };
+  });
 }
 
 export function restoreOntologyModel(definition: ModelDefinition): OntologyModel {

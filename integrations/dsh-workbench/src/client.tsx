@@ -48,6 +48,7 @@ import { ModelWorkspaceSession, bindModelWorkspaceReloadProtection } from '../..
 import modelWorkspaceStyles from '../../../frontend/packages/workbench/src/features/ontology/kernel/model-workspace.css';
 import lifecycleStudioStyles from '../../../frontend/packages/workbench/src/features/ontology/kernel/ontology-lifecycle-studio.css';
 import kernelStudioStyles from '../../../frontend/packages/workbench/src/features/ontology/kernel/ontology-kernel-studio.css';
+import ontologyFullscreenStyles from './framework/ontology-fullscreen.css';
 import { createHttpLegacyArchiveServices } from '../../../frontend/packages/workbench/src/services/http-ontology-service';
 import { clearLiveOntology, configureLiveOntology, publishLiveOntology } from './framework/ontology-live-source';
 import { orbitModelFromActiveOverview, type OrbitModel } from './framework/ontology-orbit-model';
@@ -220,7 +221,7 @@ export function apply(ctx: Context) {
   registerPlatformTheme(ctx);
   const style = document.createElement('style');
   style.dataset.metaontoosFramework = 'true';
-  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + ontologyGraphStyles + '\n' + brandStyles + '\n' + websitePanelStyles + '\n' + panelMenuStyles + '\n' + ontologyStyles + '\n' + modelWorkspaceStyles + '\n' + lifecycleStudioStyles + '\n' + kernelStudioStyles + '\n' + schemaGraphStyles + '\n' + sharedStyles + '\n' + recognitionStyles + '\n' + aiStyles + '\n' + employeeStyles + '\n' + chartStyles + '\n' + semanticDataStyles + '\n' + mappingDataStyles + '\n' + dataStyles + '\n' + bindingStyles + '\n' + applicationStyles;
+  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + ontologyGraphStyles + '\n' + brandStyles + '\n' + websitePanelStyles + '\n' + panelMenuStyles + '\n' + ontologyStyles + '\n' + modelWorkspaceStyles + '\n' + lifecycleStudioStyles + '\n' + kernelStudioStyles + '\n' + ontologyFullscreenStyles + '\n' + schemaGraphStyles + '\n' + sharedStyles + '\n' + recognitionStyles + '\n' + aiStyles + '\n' + employeeStyles + '\n' + chartStyles + '\n' + semanticDataStyles + '\n' + mappingDataStyles + '\n' + dataStyles + '\n' + bindingStyles + '\n' + applicationStyles;
   ctx.effect(() => { document.head.appendChild(style); return () => style.remove(); });
 
   const initialAiArea = typeof window === 'undefined' ? undefined : aiAreaFromWorkbenchSearch(window.location.search) ?? undefined;

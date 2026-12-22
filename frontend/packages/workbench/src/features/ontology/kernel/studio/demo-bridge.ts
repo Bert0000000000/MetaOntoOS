@@ -1,7 +1,8 @@
 import type {
  ModelCommand, ModelCommandResult, ModelDefinition, ModelDirectory, ModelRecord, ObjectType, OntologyKernelService, PropertyDefinition, RelationType,
 } from '../../../../contracts/ontology-kernel.ts';
-import {synthesizeWorkbenchModel} from '../../../../services/ontology-workbench-projection';
+import {workbenchModelFromStudioOntology} from '../../../../services/ontology-workbench-projection';
+import type {WorkbenchTypedProperty} from '../../../../contracts/ontology.ts';
 import {DEMO_STORAGE_KEY} from './demo-document';
 import {DEMO_STUDIO_SEED} from './demo-seed.ts';
 
@@ -52,6 +53,9 @@ export class StudioKernelError extends Error {
 
 const PROPERTY_KINDS = new Set(['string', 'number', 'boolean', 'date', 'enum', 'reference']);
 const MANY = 1_000_000;
+const DEMO_WORD_CARDINALITY: Record<string, string> = {
+ 'n:1': 'many-to-one', '1:n': 'one-to-many', 'n:n': 'many-to-many', '1:1': 'one-to-one',
+};
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 const text = (value: unknown): string => typeof value === 'string' ? value : '';
 export const stripDraft = (version: string): string => version.replace(/-draft$/, '');
@@ -83,26 +87,34 @@ async function runCommand(
 
 function toProperty(property: DemoAny, index: number): PropertyDefinition {
  const kind = PROPERTY_KINDS.has(property?.dataType) ? property.dataType : 'string';
- const result: PropertyDefinition = {
+  const result: WorkbenchTypedProperty = {
   id: text(property?.id) || text(property?.apiName) || `prop-${index + 1}`,
   kind: kind as PropertyDefinition['kind'],
   required: !!property?.required,
   origin: 'demo-studio',
- };
- if (text(property?.displayName)) result.name = text(property.displayName);
- if (text(property?.apiName)) result.key = text(property.apiName);
- if (text(property?.description)) result.description = text(property.description);
- return result;
+  };
+  if (text(property?.displayName)) result.name = text(property.displayName);
+  if (text(property?.apiName)) result.key = text(property.apiName);
+  if (text(property?.description)) result.description = text(property.description);
+  if (property?.key === true) result.primaryKey = true;
+  const enumValues = Array.isArray(property?.enumValues) ? property.enumValues.filter((value: unknown): value is string => typeof value === 'string' && value.length > 0) : [];
+  if (enumValues.length) result.enumValues = enumValues;
+  if (text(property?.targetObjectId)) result.targetObjectId = text(property.targetObjectId);
+  return result;
 }
 
 function toRelationProperty(property: DemoAny, index: number): PropertyDefinition {
  const kind = PROPERTY_KINDS.has(property?.dataType) ? property.dataType : 'string';
- const id = text(property?.id) || text(property?.apiName) || `rel-prop-${index + 1}`;
- const result: PropertyDefinition = {id, kind: kind as PropertyDefinition['kind'], required: false, origin: 'demo-studio'};
- if (text(property?.displayName)) result.name = text(property.displayName);
- if (text(property?.apiName)) result.key = text(property.apiName);
- if (text(property?.description)) result.description = text(property.description);
- return result;
+  const id = text(property?.id) || text(property?.apiName) || `rel-prop-${index + 1}`;
+  const result: WorkbenchTypedProperty = {id, kind: kind as PropertyDefinition['kind'], required: false, origin: 'demo-studio'};
+  if (text(property?.displayName)) result.name = text(property.displayName);
+  if (text(property?.apiName)) result.key = text(property.apiName);
+  if (text(property?.description)) result.description = text(property.description);
+  if (property?.required === true) result.required = true;
+  const enumValues = Array.isArray(property?.enumValues) ? property.enumValues.filter((value: unknown): value is string => typeof value === 'string' && value.length > 0) : [];
+  if (enumValues.length) result.enumValues = enumValues;
+  if (text(property?.targetObjectId)) result.targetObjectId = text(property.targetObjectId);
+  return result;
 }
 
 function roleBounds(cardinality: unknown): [number, number] {
@@ -170,7 +182,10 @@ export function definitionFromOntology(ontology: DemoOntology, kernelVersion: st
  return {
   ...typedCore,
   sections: {
-   source: synthesizeWorkbenchModel(typedCore) as unknown as Record<string, unknown>,
+   // The rich adapter keeps Demo parity in the workbench shape: interfaces, rules, semantics,
+   // bindings, functions, actions, instances and rich property metadata are no longer narrowed to
+   // the sparse typed-core reconstruction.
+   source: workbenchModelFromStudioOntology(normalized) as unknown as Record<string, unknown>,
    demoOntology: normalized,
    demoStudio: {schema: 1, displayActiveVersion: displayActive, displayDraftVersion: displayDraft},
   },
@@ -188,15 +203,20 @@ function ontologyFromRecord(record: ModelRecord, seedOntology: DemoOntology): De
   apiName: type.key ?? type.id,
   displayName: type.name ?? type.id,
   description: type.description ?? '',
-  properties: type.properties.map(property => ({
-   id: property.id,
-   apiName: property.key ?? property.id,
-   displayName: property.name ?? property.id,
-   dataType: property.kind,
-   required: property.required,
-   key: false,
-   description: property.description ?? '',
-  })),
+  properties: type.properties.map(property => {
+   const rich = property as WorkbenchTypedProperty;
+   return {
+    id: property.id,
+    apiName: property.key ?? property.id,
+    displayName: property.name ?? property.id,
+    dataType: property.kind,
+    required: property.required,
+    key: rich.primaryKey === true,
+    description: property.description ?? '',
+    enumValues: Array.isArray(rich.enumValues) ? [...rich.enumValues] : [],
+    targetObjectId: rich.targetObjectId ?? null,
+   };
+  }),
   instances: base.objectTypes.find(item => item.id === type.id)?.instances ?? [],
  }));
  base.relations = record.definition.relationTypes.map(type => ({
@@ -206,9 +226,20 @@ function ontologyFromRecord(record: ModelRecord, seedOntology: DemoOntology): De
   description: type.description ?? '',
   sourceObjectId: type.roles[0]?.objectTypeIds[0] ?? '',
   targetObjectId: type.roles[1]?.objectTypeIds[0] ?? type.roles[0]?.objectTypeIds[0] ?? '',
-  cardinality: type.cardinality ?? 'one-to-one',
+  cardinality: DEMO_WORD_CARDINALITY[type.cardinality ?? ''] ?? type.cardinality ?? 'one-to-one',
   roles: type.roles.map(role => ({id: role.id, name: role.id, min: role.min, max: role.max, allowedObjectIds: [...role.objectTypeIds]})),
-  properties: (type.properties ?? []).map(property => ({apiName: property.key ?? property.id, displayName: property.name ?? property.id, dataType: property.kind})),
+  properties: (type.properties ?? []).map(property => {
+   const rich = property as WorkbenchTypedProperty;
+   return {
+    apiName: property.key ?? property.id,
+    displayName: property.name ?? property.id,
+    dataType: property.kind,
+    required: property.required,
+    description: property.description ?? '',
+    enumValues: Array.isArray(rich.enumValues) ? [...rich.enumValues] : [],
+    targetObjectId: rich.targetObjectId ?? null,
+   };
+  }),
  }));
  return base;
 }
