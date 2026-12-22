@@ -160,7 +160,7 @@ export function PropertyContractPanel({scopeLabel, properties, objects, editable
    {!editable && <p className="ols-readonly-hint">只读视图：发布版本与历史版本不可修改，可新建版本草稿后编辑。</p>}
    <div className="ols-table-scroll">
     <table className="ols-table ols-property-table">
-     <thead><tr><th>名称</th><th>key</th><th>类型</th><th>必填</th><th>约束 / 目标</th><th>来源</th><th>说明</th>{editable && <th>操作</th>}</tr></thead>
+     <thead><tr><th>名称</th><th>key</th><th>类型</th><th>必填</th><th>约束 / 目标</th><th>来源</th><th>说明</th>{editable && <th className="ols-row-actions-head">操作</th>}</tr></thead>
      <tbody>
       {properties.map(property => (
        <tr key={property.id} data-ols="property-row">

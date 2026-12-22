@@ -163,6 +163,8 @@
 .ols-btn--ghost:hover:not(:disabled){background:var(--ols-hover);border-color:transparent;color:var(--ols-text)}
 .ols-btn--danger{color:var(--ols-danger);border-color:color-mix(in srgb,var(--ols-danger) 30%,var(--ols-surface));background:var(--ols-surface)}
 .ols-btn--danger:hover:not(:disabled){background:var(--ols-danger-soft);border-color:color-mix(in srgb,var(--ols-danger) 45%,var(--ols-surface));color:var(--ols-danger)}
+.ols-btn--recognition{border-color:var(--ols-accent-line);background:var(--ols-accent-soft);color:var(--ols-accent-strong);box-shadow:none}
+.ols-btn--recognition:hover:not(:disabled){border-color:var(--ols-accent);background:color-mix(in srgb,var(--ols-accent) 16%,var(--ols-surface));color:var(--ols-accent-strong)}
 .ols-btn--small{min-height:29px;padding:4px 10px;font-size:11.5px;border-radius:8px}
 .ols-link,.ols-link-btn{border:0;background:transparent;padding:4px 6px;border-radius:6px;color:var(--ols-accent);font-size:11.5px;font-weight:650}
 .ols-link:hover:not(:disabled),.ols-link-btn:hover{background:var(--ols-accent-soft)}
@@ -284,7 +286,7 @@
 .ols-stats strong{display:block;font-size:20px;font-weight:700;line-height:1.25;color:var(--ols-text);margin:2px 0 1px;letter-spacing:-.02em}
 .ols-stats .ols-stats-status{font-size:17px;color:var(--ols-accent-strong)}
 .ols-stats small{display:block;font-size:10.5px;color:var(--ols-faint)}
-.ols-tabs{display:flex;align-items:center;gap:3px;overflow-x:auto;padding:0 4px;border-bottom:1px solid var(--ols-border)}
+.ols-tabs{display:flex;align-items:center;flex-wrap:wrap;gap:2px 3px;overflow-x:visible;padding:0 4px;border-bottom:1px solid var(--ols-border)}
 .ols-tabs button{flex:none;padding:9px 11px;margin-bottom:-1px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--ols-muted);font-size:12.5px;font-weight:550;white-space:nowrap;border-radius:8px 8px 0 0;transition:color .14s,background .14s}
 .ols-tabs button:hover{color:var(--ols-ink-soft,var(--ols-text));background:var(--ols-hover)}
 .ols-tabs button.is-active{color:var(--ols-accent-strong);font-weight:650;border-bottom-color:var(--ols-accent)}
@@ -396,7 +398,7 @@
 .ols-table td input,.ols-table td select{min-width:82px;padding:5px 7px;border-radius:7px;font-size:11.5px}
 .ols-table td input+code{display:block;margin-top:3px}
 .ols-table--compact th,.ols-table--compact td{padding:7px 9px}
-.ols-action-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.ols-action-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
 .ols-action-card{padding:12px 13px;border:1px solid var(--ols-border);border-radius:12px;background:var(--ols-soft);min-width:0}
 .ols-action-card>header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:9px}
 .ols-action-card h3{font-size:13.5px;font-weight:650}
@@ -413,7 +415,7 @@
 .ols-demo-stat-copy{display:flex;flex-direction:column;min-width:0;line-height:1.25}
 .ols-demo-stat-copy>span{font-size:10.5px;color:var(--ols-muted);white-space:nowrap}
 .ols-demo-stat-copy strong{font-size:21px;font-weight:700;letter-spacing:-.02em;color:var(--ols-text)}
-.ols-demo-stat-copy small{font-size:9.5px;color:var(--ols-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ols-demo-stat-copy small{font-size:9.5px;line-height:1.5;color:var(--ols-faint);white-space:normal;overflow-wrap:anywhere}
 .ols-demo-stat--indigo{--ols-stat-tone:var(--ols-accent)}
 .ols-demo-stat--violet{--ols-stat-tone:var(--ols-accent)}
 .ols-demo-stat--amber{--ols-stat-tone:var(--ols-warning)}
@@ -457,6 +459,7 @@
 .ols-member-arrow{color:var(--ols-faint);font-size:13px}
 .ols-member-card:hover .ols-member-arrow{color:var(--ols-accent-strong)}
 .ols-demo-card-foot{display:flex;justify-content:space-between;gap:8px;margin-top:12px;padding-top:10px;border-top:1px dashed var(--ols-border);font-size:10.5px;color:var(--ols-faint)}
+.ols-demo-members>header .ols-link{flex:none;white-space:nowrap}
 
 .ols-collections{gap:14px}
 .ols-section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
@@ -572,6 +575,9 @@
 .ols-mapping-row .ols-checkbox small{font-size:9.5px;color:var(--ols-faint)}
 .ols-mapping-row select,.ols-mapping-row input:not([type=checkbox]){width:100%;padding:6px 8px;border:1px solid var(--ols-border);border-radius:8px;background:var(--ols-surface);font-size:11px}
 .ols-dialog:has(.ols-rule-form),.ols-dialog:has(.ols-mapping-editor){width:min(820px,100%)}
+@media (max-width:1560px){
+  .ols-demo-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
 @media (max-width:1180px){
   .ols-demo-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
   .ols-rule-groups{grid-template-columns:1fr}
@@ -685,7 +691,18 @@
 .ols-readonly-hint{margin:0 0 8px;padding:7px 10px;border-radius:9px;background:var(--ols-soft);color:var(--ols-muted);font-size:11px;line-height:1.55}
 .ols-table-scroll{width:100%;overflow-x:auto;border:1px solid var(--ols-border);border-radius:11px;background:var(--ols-surface)}
 .ols-table-scroll .ols-table{min-width:720px}
+.ols-table-scroll .ols-property-table{min-width:900px}
 .ols-property-table td,.ols-property-table th{vertical-align:top}
+.ols-property-table td:first-child,.ols-property-table th:first-child{min-width:112px;white-space:nowrap}
+.ols-property-table td:nth-child(2),.ols-property-table th:nth-child(2){min-width:148px}
+.ols-property-table td:nth-child(3),.ols-property-table th:nth-child(3){min-width:74px}
+.ols-property-table td:nth-child(4),.ols-property-table th:nth-child(4){min-width:52px}
+.ols-property-table td:nth-child(5),.ols-property-table th:nth-child(5){min-width:154px}
+.ols-property-table td:nth-child(6),.ols-property-table th:nth-child(6){min-width:90px}
+.ols-property-table td:nth-child(7),.ols-property-table th:nth-child(7){min-width:180px}
+.ols-property-table td code{white-space:nowrap}
+.ols-property-table .ols-row-actions-head,.ols-property-table td.ols-row-actions{position:sticky;right:0;z-index:1;width:92px;min-width:92px;background:var(--ols-surface);text-align:left;box-shadow:-8px 0 10px -10px color-mix(in srgb,var(--ols-mask) 38%,transparent)}
+.ols-property-table .ols-row-actions-head{z-index:2;background:var(--ols-soft)}
 .ols-property-table td strong{font-weight:600}
 .ols-property-table .ols-badge--key{margin-left:5px;background:color-mix(in srgb,var(--ols-accent) 14%,var(--ols-surface));color:var(--ols-accent-strong)}
 .ols-badge--soft{background:var(--ols-neutral);color:var(--ols-muted)}
