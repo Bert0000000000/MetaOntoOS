@@ -156,7 +156,30 @@ test('model client serializes an exact modelId scope for per-type version histor
  assert.equal(calls[0].url,'/metaontoos-platform/ontology-kernel-api/models?page=2&pageSize=20&modelId=ot-mfg-0001');
  assert.equal(calls[0].init.credentials,'same-origin');
  for(const query of [{modelId:'..'},{modelId:''},{modelId:'a%20b'},{modelId:12}])await assert.rejects(service.models(query));
- assert.equal(calls.length,1,'invalid filters are rejected before any request');
+  assert.equal(calls.length,1,'invalid filters are rejected before any request');
+});
+
+test('active model overview reads one pinned batch and rejects mismatched digests, duplicates and extra fields',async()=>{
+ const overview={engine:'neo4j',dataRevision:'1',authorizationRevision:'auth',models:[{model:{modelId:definition.modelId,version:'1',digest},revision:1,definition}]};
+ const calls=[];
+ const service=createHttpOntologyKernelService({fetch:async(url,init)=>{calls.push({url,init});return json(overview);}});
+ assert.deepEqual(await service.activeModelOverview(),overview);
+ assert.equal(calls.length,1);
+ assert.match(calls[0].url,/\/models\/active-overview$/);
+ assert.equal(calls[0].init.method,'GET');
+ assert.equal(calls[0].init.body,undefined);
+ assert.equal(calls[0].init.credentials,'same-origin');
+ for(const value of [
+  {...overview,engine:'other'},
+  {...overview,workspaceId:'secret'},
+  {...overview,models:[overview.models[0],overview.models[0]]},
+  {...overview,models:[{...overview.models[0],revision:0}]},
+  {...overview,models:[{...overview.models[0],principalId:'secret'}]},
+  {...overview,models:[{...overview.models[0],model:{...overview.models[0].model,digest:'a'.repeat(64)}}]},
+  {...overview,models:[{...overview.models[0],model:{...overview.models[0].model,version:'2'}}]},
+  {...overview,models:[{...overview.models[0],definition:{...definition,relationTypes:[{id:'bad'}]}}]},
+ ])await assert.rejects(createHttpOntologyKernelService({fetch:async()=>json(value)}).activeModelOverview(),e=>e.code==='INVALID_MODEL_RESPONSE',JSON.stringify(value).slice(0,200));
+ await assert.rejects(createHttpOntologyKernelService({fetch:async()=>json({message:'繁忙',code:'RATE_LIMITED'},{status:429})}).activeModelOverview(),e=>e.status===429&&e.code==='RATE_LIMITED');
 });
 
 test('structured 4xx command refusals are definitive rejected outcomes while ambiguous failures stay unknown',async()=>{

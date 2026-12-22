@@ -1,5 +1,6 @@
 import {createHash} from 'node:crypto';
 import {KernelError, type ModelDefinition,type ObjectInput,type ObjectRecord,type PublishObjectReleasePayload,type RelationInput,type RelationRecord} from './contracts.ts';
+import {isCanonicalTypeModel,isOntologyContainerModelId} from './model-identity.ts';
 
 export function fail(code:string):never {throw new KernelError(code,'Semantic request rejected');}
 /** Stable identity of one materialization batch: mapping run + plan + frozen input. */
@@ -315,14 +316,18 @@ export function validateModel(model:ModelDefinition,publish:boolean):void {
   // object types here produced "type" records that the workbench refused to edit and the type
   // active adapter refused to read. Legacy library models (whose id is not an object type id)
   // remain readable for migration compatibility.
-  if(model.objectTypes.length>1&&model.objectTypes.some(type=>type.id===model.modelId))fail('TYPE_MODEL_HAS_EXTRA_OBJECT_TYPES');
+  // Platform ontology containers (本体容器) use the reserved `ontology-*` namespace: the model id
+  // names the container, never one of its member types, so any number of member object types is
+  // a valid container shape and ADR 0024's single-type rule does not apply to them.
+  if(model.objectTypes.length>1&&!isOntologyContainerModelId(model.modelId)&&model.objectTypes.some(type=>type.id===model.modelId))fail('TYPE_MODEL_HAS_EXTRA_OBJECT_TYPES');
   unique(model.objectTypes);unique(model.relationTypes);
   for(const type of model.objectTypes){shape(type,['id','properties','name','key','parentId','description']);entries(type.properties);unique(type.properties);for(const p of type.properties)propertyDefinition(p,'INVALID_PROPERTY');}
   // ADR 0024: once the versioned unit is the object type, a type-model owns its relation types
   // but a role may point at any object type in the library. The per-model closure below therefore
-  // only applies to the legacy library-shaped model; a type-model (modelId === its single type id)
+  // applies to the legacy library-shaped model and to ontology containers (whose roles must stay
+  // inside the container on publication); a canonical type-model (modelId === its single type id)
   // is closed when relations are written, not when the type is published.
-  const typeModel=model.objectTypes.length===1&&model.objectTypes[0]!.id===model.modelId;
+  const typeModel=isCanonicalTypeModel(model);
   for(const type of model.relationTypes){shape(type,['id','roles','properties','name','from','to','cardinality','direction','condition','description']);entries(type.roles);unique(type.roles);if(!type.roles.length)fail('EMPTY_ROLES');
     // Relation properties are the same value-bearing definitions as object properties; they are
     // declared on the association type, not on either endpoint.

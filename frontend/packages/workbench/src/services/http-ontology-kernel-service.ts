@@ -1,5 +1,5 @@
-import type {OntologyKernelService,ModelCommand,ModelCommandResult,ModelCheck,ModelRecord,ModelDirectoryQuery,ModelOperation} from '../contracts/ontology-kernel.ts';
-import {record,shape,count,identifier,tag,digest,dataRevision,modelRef,status,modelRecord,directory,commandResult,prepareModelCommand} from './model-contract-validation.ts';
+import type {OntologyKernelService,ModelCommand,ModelCommandResult,ModelCheck,ModelRecord,ModelDirectoryQuery,ModelOperation,ActiveModelOverview} from '../contracts/ontology-kernel.ts';
+import {record,shape,count,identifier,tag,digest,dataRevision,modelRef,status,modelRecord,activeModelOverview,directory,commandResult,prepareModelCommand} from './model-contract-validation.ts';
 
 const invalid=()=>Object.assign(Error('模型响应无效或与请求不一致，请重新读取。'),{code:'INVALID_MODEL_RESPONSE'});
 const unknown=(operationId:string):ModelCommandResult=>({state:'unknown',operationId,reconciliationRequired:true});
@@ -46,6 +46,11 @@ export function createHttpOntologyKernelService(options:{fetch?:typeof globalThi
    if(value===null)return null;
    if(!record(value)||value.status!=='published'||!record(value.definition)||!identifier(value.definition.modelId)||!identifier(value.definition.version)||!await modelRecord(value,{modelId:value.definition.modelId,version:value.definition.version}))throw invalid();
    signal?.throwIfAborted();return value as ModelRecord;
+  },
+  async activeModelOverview(signal){
+   const value=await request('/models/active-overview',signal);
+   if(!await activeModelOverview(value))throw invalid();
+   signal?.throwIfAborted();return value as ActiveModelOverview;
   },
   async models(input,signal){const q=query(input),params=new URLSearchParams();for(const k of ['page','pageSize','dataRevision','modelId'] as const)if(q[k]!==undefined)params.set(k,String(q[k]));const value=await request('/models'+(params.size?'?'+params.toString():''),signal);if(!directory(value,q))throw invalid();return value;},
   async model(modelId,version,revision,signal){const url=path(modelId,version);if(revision!==undefined&&!count(revision))throw Error('本体修订无效。');const value=await request(url+(revision===undefined?'':'?revision='+revision),signal);if(value===null)return null;if(!await modelRecord(value,{modelId,version},revision))throw invalid();signal?.throwIfAborted();return value as ModelRecord;},

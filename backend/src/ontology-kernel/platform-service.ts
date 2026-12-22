@@ -139,8 +139,8 @@ export class PlatformKernelService {
  }
  async catalog(identity:Identity):Promise<SemanticCatalog>{return this.run(identity,async(lease,store)=>{
   await this.readAccess(lease);const dataRevision=await store.transaction(lease.workspaceId,false,tx=>browse(tx).getDataRevision());
-  const models=await store.transaction(lease.workspaceId,false,async tx=>{const models=[];for(const record of await browse(tx).listPublishedModels()){
-   const d=record.definition,active=await tx.getActiveModel(d.modelId),objectTypes=[];
+  const models=await store.transaction(lease.workspaceId,false,async tx=>{const activeRefs=tx.listActiveModels?new Map((await tx.listActiveModels()).map(ref=>[ref.modelId,ref])):null,models=[];for(const record of await browse(tx).listPublishedModels()){
+    const d=record.definition,active=activeRefs?activeRefs.get(d.modelId):await tx.getActiveModel(d.modelId),objectTypes=[];
    // `active` keeps its original per-modelId pointer meaning. The explicit fields separate that
    // fact from the platform's current workspace model: several model ids may be active here, but
    // only the bound workspace id is "current".
@@ -286,12 +286,13 @@ export class PlatformKernelService {
   * library instead of guessing one type and presenting it as the ontology. Only the active
   * version selected by each model's own pointer is returned, never drafts or history.
   */
- async activeModelOverview(identity:Identity):Promise<ActiveModelOverview>{return this.run(identity,async(lease,store)=>{
-  const start=await store.transaction(lease.workspaceId,false,async tx=>{
-   const dataRevision=await modelRevision(tx);
-   const models:ActiveModelOverview['models']=[];
-   for(const record of await browse(tx).listPublishedModels()){
-    const d=record.definition,active=await tx.getActiveModel(d.modelId);
+  async activeModelOverview(identity:Identity):Promise<ActiveModelOverview>{return this.run(identity,async(lease,store)=>{
+   const start=await store.transaction(lease.workspaceId,false,async tx=>{
+    const dataRevision=await modelRevision(tx);
+    const activeRefs=tx.listActiveModels?new Map((await tx.listActiveModels()).map(ref=>[ref.modelId,ref])):null;
+    const models:ActiveModelOverview['models']=[];
+    for(const record of await browse(tx).listPublishedModels()){
+     const d=record.definition,active=activeRefs?activeRefs.get(d.modelId):await tx.getActiveModel(d.modelId);
     if(active?.version===d.version&&active.digest===record.digest)models.push({model:{modelId:d.modelId,version:d.version,digest:record.digest},revision:record.revision,definition:d});
    }
    models.sort((a,b)=>a.model.modelId<b.model.modelId?-1:a.model.modelId>b.model.modelId?1:0);
@@ -315,8 +316,9 @@ export class PlatformKernelService {
     if(!tx.listModels)throw new KernelError('KERNEL_UNAVAILABLE','Model browsing unavailable');
     const selected=await tx.listModels({offset:(page-1)*pageSize,limit:pageSize,...(query.modelId===undefined?{}:{modelId:query.modelId})});
     const totalPages=Math.max(1,Math.ceil(selected.total/pageSize));if(page>totalPages)throw new DomainError('页码超出当前范围。',422,'SEMANTIC_PAGE_OUT_OF_RANGE');
+    const activeRefs=tx.listActiveModels?new Map((await tx.listActiveModels()).map(ref=>[ref.modelId,ref])):null;
     const items:ModelDirectory['items']=[];
-    for(const record of selected.items){const d=record.definition;await this.modelAccess(lease,d.modelId);const active=await tx.getActiveModel(d.modelId);
+    for(const record of selected.items){const d=record.definition;await this.modelAccess(lease,d.modelId);const active=activeRefs?activeRefs.get(d.modelId):await tx.getActiveModel(d.modelId);
      // `active` is the kernel's per-modelId pointer and must keep its existing meaning. The
      // explicit fields separate that fact from the platform-wide workspace model: several model
      // ids may each be active in one workspace, but only the bound workspace id is "current".

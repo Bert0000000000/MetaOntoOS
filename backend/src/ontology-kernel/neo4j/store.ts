@@ -34,9 +34,24 @@ class GraphTransaction implements KernelTransaction {
     if(!row||typeof row.revision!=='string'||!/^(0|[1-9][0-9]{0,19})$/.test(row.revision))throw new KernelError('STORE_PROTOCOL_FAILED','Invalid data revision');return row.revision;
   }
   async listPublishedModels():Promise<ModelRecord[]>{
-    const rows=await this.query(`MATCH (i:OntoKernelModel {namespace:$namespace,workspaceId:$workspaceId})-[:HAS_REVISION]->(r:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId}) WHERE r.revision=i.currentRevision AND r.status='published' RETURN i.modelId AS modelId,i.version AS version ORDER BY modelId,version LIMIT 1001`);
+    // One round trip for the whole catalog. The previous row-per-model getModel loop made the home
+    // overview issue hundreds of HTTP queries per refresh; legacy revisions without a stored
+    // definition still fall back to getModel so their typed-node reassembly is unchanged.
+    const rows=await this.query(`MATCH (i:OntoKernelModel {namespace:$namespace,workspaceId:$workspaceId})-[:HAS_REVISION]->(r:OntoKernelModelRevision {namespace:$namespace,workspaceId:$workspaceId}) WHERE r.revision=i.currentRevision AND r.status='published' RETURN properties(r) AS r ORDER BY i.modelId,i.version LIMIT 1001`);
     if(rows.length>1000)throw new KernelError('SEMANTIC_RESPONSE_TOO_LARGE','Catalog is too large');
-    const result:ModelRecord[]=[];for(const row of rows){const record=await this.getModel(row as ModelKey);if(record)result.push(record);}return result;
+    const result:ModelRecord[]=[];
+    for(const row of rows){
+      const r=row.r;
+      if(r&&typeof r.definition==='string'){
+        let stored:ModelDefinition;
+        try{stored=JSON.parse(r.definition);}catch{throw new KernelError('STORE_PROTOCOL_FAILED','Invalid stored definition');}
+        result.push({revision:r.revision,status:r.status,digest:r.digest,definition:stored});
+      }else{
+        const record=await this.getModel({modelId:r?.modelId,version:r?.version});
+        if(record)result.push(record);
+      }
+    }
+    return result;
   }
  async listModels(query:{offset:number;limit:number;modelId?:string}):Promise<{items:ModelRecord[];total:number}>{
     if(!Number.isSafeInteger(query.offset)||query.offset<0||query.offset>49999950||!Number.isSafeInteger(query.limit)||query.limit<1||query.limit>50)throw new KernelError('INVALID_REQUEST','Invalid model page');
@@ -46,9 +61,26 @@ class GraphTransaction implements KernelTransaction {
     const params=filtered?{offset:query.offset,limit:query.limit,modelId:query.modelId}:{offset:query.offset,limit:query.limit};
     const [count]=await this.query(match+' RETURN count(i) AS total',params);
     if(!Number.isSafeInteger(count?.total)||count!.total<0)throw new KernelError('STORE_PROTOCOL_FAILED','Invalid model count');
-    const rows=await this.query(match+' RETURN i.modelId AS modelId,i.version AS version ORDER BY modelId,version SKIP $offset LIMIT $limit',params);
+    // Directory pages read the revision properties in the same row query. Calling getModel per
+    // row made a 50-item page issue 50 extra HTTP queries (and, with the service's active-pointer
+    // lookup, 100); legacy revisions without a stored definition still use that fallback.
+    const rows=await this.query(match+' RETURN i.modelId AS modelId,i.version AS version,properties(r) AS r ORDER BY modelId,version SKIP $offset LIMIT $limit',params);
     const items:ModelRecord[]=[];
-    for(const row of rows){const record=await this.getModel(row as ModelKey);if(!record)throw new KernelError('SEMANTIC_REVISION_CHANGED','Model changed during listing');items.push(record);}
+    for(const row of rows){
+      const r=row.r;
+      if(r&&typeof r.definition==='string'){
+        let stored:ModelDefinition;
+        try{stored=JSON.parse(r.definition);}catch{throw new KernelError('STORE_PROTOCOL_FAILED','Invalid stored definition');}
+        items.push({revision:r.revision,status:r.status,digest:r.digest,definition:stored});
+      }else{
+        const modelId=typeof r?.modelId==='string'?r.modelId:row.modelId;
+        const version=typeof r?.version==='string'?r.version:row.version;
+        if(typeof modelId!=='string'||typeof version!=='string')throw new KernelError('STORE_PROTOCOL_FAILED','Invalid model listing row');
+        const record=await this.getModel({modelId,version});
+        if(!record)throw new KernelError('SEMANTIC_REVISION_CHANGED','Model changed during listing');
+        items.push(record);
+      }
+    }
     return {items,total:count!.total};
   }
  async listEntityIds(kind:'objects'|'relations',query:ModelKey&{typeId?:string;search?:string;allVersions?:boolean;offset:number;limit:number}):Promise<{ids:string[];total:number}>{
@@ -151,6 +183,10 @@ class GraphTransaction implements KernelTransaction {
   }
   async getActiveModel(modelId:string):Promise<ModelRef|null>{
     const [row]=await this.query('MATCH (a:OntoKernelActiveModel {namespace:$namespace,workspaceId:$workspaceId,key:$key}) RETURN a.modelId AS modelId,a.version AS version,a.digest AS digest',{key:this.key('activeModel',modelId)});return row as ModelRef??null;
+  }
+  async listActiveModels():Promise<ModelRef[]>{
+    const rows=await this.query('MATCH (a:OntoKernelActiveModel {namespace:$namespace,workspaceId:$workspaceId}) RETURN a.modelId AS modelId,a.version AS version,a.digest AS digest ORDER BY modelId');
+    return rows.map(row=>({modelId:row.modelId,version:row.version,digest:row.digest}));
   }
   async setActiveModel(ref:ModelRef):Promise<void>{
     await this.query(`MERGE (a:OntoKernelEntity:OntoKernelActiveModel {key:$key}) ON CREATE SET a.namespace=$namespace,a.workspaceId=$workspaceId

@@ -38,6 +38,16 @@ export async function canonicalModelDigest(value:ModelDefinition):Promise<string
 export async function modelRecord(v:unknown,key:ModelKey,revision?:number):Promise<boolean>{
  return shape(v,['definition','revision','status','digest'])&&definition(v.definition)&&sameKey(v.definition,key)&&count(v.revision)&&v.revision>0&&(revision===undefined||revision===v.revision)&&status(v.status)&&digest(v.digest)&&await canonicalModelDigest(v.definition)===v.digest;
 }
+/** A directory summary is only trusted when each active definition still hashes to its pinned ref. */
+export async function activeModelOverview(v:unknown):Promise<boolean>{
+ if(!shape(v,['engine','dataRevision','authorizationRevision','models'])||v.engine!=='neo4j'||!dataRevision(v.dataRevision)||!tag(v.authorizationRevision)||!Array.isArray(v.models))return false;
+ const seen=new Set<string>();
+ for(const item of v.models){
+  if(!shape(item,['model','revision','definition'])||!modelRef(item.model)||!count(item.revision)||item.revision<1||!definition(item.definition)||!sameKey(item.definition,item.model)||seen.has(item.model.modelId)||await canonicalModelDigest(item.definition)!==item.model.digest)return false;
+  seen.add(item.model.modelId);
+ }
+ return true;
+}
 export function directory(v:unknown,q:ModelDirectoryQuery):v is ModelDirectory {
  if(!shape(v,['engine','dataRevision','authorizationRevision','items','pagination'])||v.engine!=='neo4j'||!dataRevision(v.dataRevision)||q.dataRevision!==undefined&&q.dataRevision!==v.dataRevision||!tag(v.authorizationRevision)||!Array.isArray(v.items)||!shape(v.pagination,['page','pageSize','total','totalPages']))return false;
  const p=v.pagination;if(!count(p.page)||p.page!==(q.page??1)||p.page>1000000||!count(p.pageSize)||p.pageSize!==(q.pageSize??20)||!count(p.total)||!count(p.totalPages)||p.totalPages!==Math.max(1,Math.ceil(p.total/p.pageSize))||p.page>p.totalPages||v.items.length!==Math.min(p.pageSize,Math.max(0,p.total-(p.page-1)*p.pageSize)))return false;

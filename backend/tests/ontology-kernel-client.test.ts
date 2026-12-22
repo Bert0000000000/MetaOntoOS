@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Neo4jClient} from '../src/ontology-kernel/neo4j/client.ts';
+import {Neo4jKernelStore} from '../src/ontology-kernel/neo4j/store.ts';
 import {StoreOutcomeUnknown} from '../src/ontology-kernel/contracts.ts';
 
 function fixture(responses:Array<object|Error>){
@@ -42,4 +43,66 @@ test('malformed query success is a protocol failure rather than an empty result'
   const {client,calls}=fixture([{transaction:{id:'a'}},{},{}]);
   await assert.rejects(client.transaction(tx=>tx.query('RETURN 1')),{code:'STORE_PROTOCOL_FAILED'});
   assert.equal(calls.at(-1)?.method,'DELETE');
+});
+test('published models and active pointers are read in one query each instead of per-model round trips',async()=>{
+  const definitions=[
+    {modelId:'a',version:'1',objectTypes:[],relationTypes:[]},
+    {modelId:'b',version:'1',objectTypes:[],relationTypes:[]},
+  ];
+  const rows=definitions.map((definition,index)=>({revision:index+1,status:'published',digest:String(index+1).repeat(64),definition:JSON.stringify(definition),modelId:definition.modelId,version:definition.version}));
+  const calls:string[]=[];
+  const fakeFetch=async(input:any,init:any)=>{
+    const url=String(input),method=init?.method??'GET';
+    calls.push(method+' '+url.replace(/^.*\/db\/neo4j\/query\/v2/,''));
+    if(url.endsWith('/tx')&&method==='POST')return Response.json({transaction:{id:'t1'}});
+    if(url.endsWith('/tx/t1/commit'))return Response.json({bookmarks:['b1']});
+    if(url.endsWith('/tx/t1')&&method==='POST'){
+      const {statement}=JSON.parse(init.body);
+      if(statement.includes('RETURN properties(r) AS r ORDER BY i.modelId,i.version')){
+        return Response.json({data:{fields:['r'],values:rows.map(row=>[row])}});
+      }
+      if(statement.includes('MATCH (a:OntoKernelActiveModel')&&statement.includes('RETURN a.modelId AS modelId')){
+        return Response.json({data:{fields:['modelId','version','digest'],values:rows.map(row=>[row.modelId,row.version,row.digest])}});
+      }
+    }
+    throw new Error('Unexpected Neo4j request: '+method+' '+url+' '+String(init?.body??''));
+  };
+  const store=new Neo4jKernelStore({origin:'http://neo4j.test',username:'u',password:'p',namespace:'ns',fetch:fakeFetch as any});
+  const result=await store.transaction('w',false,async tx=>{
+    const records=await tx.listPublishedModels!();
+    const active=await tx.listActiveModels!();
+    return {records,active};
+  });
+  assert.deepEqual(result.records.map(record=>record.definition),definitions);
+  assert.deepEqual(result.records.map(record=>record.digest),rows.map(row=>row.digest));
+  assert.deepEqual(result.active,rows.map(row=>({modelId:row.modelId,version:row.version,digest:row.digest})));
+  assert.equal(calls.filter(call=>call==='POST /tx/t1').length,2,'two catalog reads must cost two queries, not one query per model');
+});
+test('model directory pages read current revisions with the page instead of getModel per row',async()=>{
+  const definitions=[
+    {modelId:'a',version:'1',objectTypes:[],relationTypes:[]},
+    {modelId:'b',version:'2',objectTypes:[],relationTypes:[]},
+  ];
+  const rows=definitions.map((definition,index)=>({revision:index+1,status:'published',digest:String(index+1).repeat(64),definition:JSON.stringify(definition),modelId:definition.modelId,version:definition.version}));
+  const calls:string[]=[];
+  const fakeFetch=async(input:any,init:any)=>{
+    const url=String(input),method=init?.method??'GET';
+    calls.push(method+' '+url.replace(/^.*\/db\/neo4j\/query\/v2/,''));
+    if(url.endsWith('/tx')&&method==='POST')return Response.json({transaction:{id:'t1'}});
+    if(url.endsWith('/tx/t1/commit'))return Response.json({bookmarks:['b1']});
+    if(url.endsWith('/tx/t1')&&method==='POST'){
+      const {statement}=JSON.parse(init.body);
+      if(statement.includes('RETURN count(i) AS total'))return Response.json({data:{fields:['total'],values:[[rows.length]]}});
+      if(statement.includes('RETURN i.modelId AS modelId,i.version AS version,properties(r) AS r ORDER BY modelId,version SKIP $offset LIMIT $limit')){
+        return Response.json({data:{fields:['modelId','version','r'],values:rows.map(row=>[row.modelId,row.version,row])}});
+      }
+    }
+    throw new Error('Unexpected Neo4j request: '+method+' '+url+' '+String(init?.body??''));
+  };
+  const store=new Neo4jKernelStore({origin:'http://neo4j.test',username:'u',password:'p',namespace:'ns',fetch:fakeFetch as any});
+  const page=await store.transaction('w',false,tx=>tx.listModels!({offset:0,limit:50}));
+  assert.equal(page.total,rows.length);
+  assert.deepEqual(page.items.map(record=>record.definition),definitions);
+  assert.deepEqual(page.items.map(record=>record.digest),rows.map(row=>row.digest));
+  assert.equal(calls.filter(call=>call==='POST /tx/t1').length,2,'one page must cost a count query and one row query, not getModel per model');
 });

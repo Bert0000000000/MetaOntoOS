@@ -121,6 +121,21 @@ test('active overview returns every active published type at one pinned revision
  const list=f.tx.listPublishedModels;f.tx.listPublishedModels=async()=>{f.setRevision('2');return list();};
  await assert.rejects(api.activeModelOverview(identity),{code:'SEMANTIC_REVISION_CHANGED'});
 });
+test('active overview and catalog consume batched active pointers instead of reading each model separately',async()=>{
+ const f=fixture();
+ const other={definition:{modelId:'other',version:'1',objectTypes:[{id:'other',properties:[]}],relationTypes:[]},digest:'b'.repeat(64),revision:1,status:'published'};
+ f.tx.listPublishedModels=async()=>[model,other];
+ let batches=0,singles=0;
+ (f.tx as any).listActiveModels=async()=>{batches++;return [{modelId:'m',version:'1',digest:model.digest},{modelId:'other',version:'1',digest:other.digest}];};
+ (f.tx as any).getActiveModel=async()=>{singles++;throw new Error('per-model active pointer read is not allowed');};
+ const api=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j'},workspaceId:'w'},f.authority,()=>f.store);
+ const overview=await api.activeModelOverview(identity);
+ assert.deepEqual(overview.models.map((item:any)=>item.model.modelId),['m','other']);
+ assert.equal(batches,1);
+ const catalog=await api.catalog(identity);
+ assert.deepEqual(catalog.models.map((item:any)=>[item.model.modelId,item.active]),[['m',true],['other',true]]);
+ assert.equal(batches,2);assert.equal(singles,0);
+});
 test('object-scoped grants authorize one object through the platform service and deny the next',async()=>{
  const f=fixture();const api=new service.PlatformKernelService({ontologyKernel:{provider:'neo4j'}},f.authority,()=>f.store);
  f.state.roles[0]!.effective!.grants=[{resourceId:'object:o',actions:['read'],effect:'allow',recordScope:'all',hiddenFields:[]}];

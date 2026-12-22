@@ -6,6 +6,7 @@ import {safeTaskId} from '../recognition/review-state';
 import {ontologyObjectFromHash} from '../../../contracts/agent-chart.mjs';
 import {isLegacyArchiveHash} from '../archive/archive-link.ts';
 import {OntologyModelWorkspace} from './OntologyModelWorkspace';
+import {OntologyLifecycleStudio} from './OntologyLifecycleStudio';
 import type {ModelWorkspaceSession} from './workspace-state.ts';
 import type {BusinessPage,ObjectTab} from './workbench/record-templates.ts';
 import type {ModelImpactRender} from '../../../contracts/model-impact-injection.ts';
@@ -39,6 +40,7 @@ export function OntologyCenterPage({
  const [objectId,setObjectId]=useState(()=>initialObjectId??objectLink()??'');
  const [recognitionTaskId,setRecognitionTaskId]=useState(()=>recognitionLink()?.taskId);
  const [recognitionOpen,setRecognitionOpen]=useState(()=>recognitionLink()!==undefined);
+ const legacyRoute=recognitionOpen||objectId!==''||initialPage!==undefined||initialTab!==undefined;
  useEffect(()=>{if(typeof window==='undefined')return;const navigate=()=>{
   if(archiveAvailable&&archiveLink()){setArchiveOpened(true);setTab('archive');return;}
   // Every authoring/deep-link route always lands in the single kernel workbench.
@@ -49,7 +51,10 @@ export function OntologyCenterPage({
  };window.addEventListener('hashchange',navigate);return()=>window.removeEventListener('hashchange',navigate);},[archiveAvailable]);
  const closeArchive=()=>{setArchiveOpened(false);setTab('model');clearLegacyHash();};
  return <div className="ontology-center-page" data-metaontoos-main="ONTO">
-  <section hidden={tab!=='model'} aria-label="本体中心"><OntologyModelWorkspace key={'model:'+objectId} service={service} identityKey={identityKey} session={session} initialPage={initialPage} initialTab={initialTab} initialObjectId={objectId} onOpenDataCenter={onOpenDataCenter} onOpenRecognition={onOpenRecognition} recognition={recognition} initialRecognitionTaskId={recognitionTaskId} initialRecognitionOpen={recognitionOpen} dataPreview={dataPreview} dataCenterImpact={dataCenterImpact} canWrite={canWrite}/></section>
+  <section hidden={tab!=='model'} aria-label="本体中心">
+   {!legacyRoute&&<OntologyLifecycleStudio key={'studio:'+(identityKey??'')} service={service} identityKey={identityKey} canWrite={canWrite}/>}
+   <div hidden={!legacyRoute} data-legacy-workbench="true"><OntologyModelWorkspace key={'model:'+objectId} service={service} identityKey={identityKey} session={session} initialPage={initialPage} initialTab={initialTab} initialObjectId={objectId} onOpenDataCenter={onOpenDataCenter} onOpenRecognition={onOpenRecognition} recognition={recognition} initialRecognitionTaskId={recognitionTaskId} initialRecognitionOpen={recognitionOpen} dataPreview={dataPreview} dataCenterImpact={dataCenterImpact} canWrite={canWrite}/></div>
+  </section>
   {archiveAvailable&&archiveOpened&&<section hidden={tab!=='archive'} aria-label="既有建模只读归档"><div className="moo-object-actions"><button type="button" className="model-secondary" onClick={closeArchive}>返回本体列表</button></div><p className="model-legacy-note">既有建模已冻结为只读归档；旧写入口返回 410，数据可在此查阅或由导出脚本导出。</p>{archive}</section>}
  </div>;
 }

@@ -114,6 +114,8 @@ export interface KernelTransaction {
   hasModelRevision?(key:ModelKey,revision:number):Promise<boolean>;
   saveModel(record:ModelRecord):Promise<void>;
   getActiveModel(modelId:string):Promise<ModelRef|null>;
+  /** Optional batched form for read-only catalog screens; avoids one database round trip per model. */
+  listActiveModels?():Promise<ModelRef[]>;
   setActiveModel(ref:ModelRef):Promise<void>;
   getObjects?(objectIds:string[],typeId?:string):Promise<ObjectRecord[]>;
   appendObjects?(records:ObjectRecord[]):Promise<void>;

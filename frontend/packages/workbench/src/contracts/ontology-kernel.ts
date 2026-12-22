@@ -21,6 +21,9 @@ export type ModelDirectoryQuery={page?:number;pageSize?:number;dataRevision?:str
  */
 export type ModelDirectoryItem=ModelRef&{revision:number;status:ModelRecord['status'];active:boolean;activeInModel?:boolean;workspaceActive?:boolean;objectTypeId?:string;objectTypeName?:string};
 export type ModelDirectory={engine:'neo4j';dataRevision:string;authorizationRevision:string;items:ModelDirectoryItem[];pagination:{page:number;pageSize:number;total:number;totalPages:number}};
+/** One active published model definition at a pinned revision; used by the library directory summary. */
+export type ActiveModelOverviewItem={model:ModelRef;revision:number;definition:ModelDefinition};
+export type ActiveModelOverview={engine:'neo4j';dataRevision:string;authorizationRevision:string;models:ActiveModelOverviewItem[]};
 export type ModelCheck={model:ModelRef;revision:number;status:ModelRecord['status'];valid:boolean;issues:Array<{code:string}>};
 /** Recognition candidate decisions are model-change requests; publication stays a separate command. */
 export type AdoptionPropertyMapping={candidatePropertyId:string;targetPropertyId:string;sourceField:string};
@@ -37,6 +40,8 @@ export type ModelOperation={operationId:string;principalId:string;digest:string;
 export interface OntologyKernelService {
  /** The workspace-bound published active model, exactly as the platform home/semantic APIs resolve it. */
  activeModel?(signal?:AbortSignal):Promise<ModelRecord|null>;
+ /** Every active published object type at one pinned data revision, in one bounded read. */
+ activeModelOverview?(signal?:AbortSignal):Promise<ActiveModelOverview>;
  models(query:ModelDirectoryQuery,signal?:AbortSignal):Promise<ModelDirectory>;
  model(modelId:string,version:string,revision?:number,signal?:AbortSignal):Promise<ModelRecord|null>;
  checkModel(modelId:string,version:string,expectedRevision:number,signal?:AbortSignal):Promise<ModelCheck>;

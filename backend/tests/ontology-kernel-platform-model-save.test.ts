@@ -2,6 +2,9 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createApp} from '../src/app.ts';
 import {COMMAND_BODY_LIMIT,MODEL_SAVE_BODY_LIMIT,semanticCommand,semanticControllers} from '../src/ontology-kernel/controller.ts';
+import {initialSharedState} from '../src/shared/domain.ts';
+import {platformAuthorizer} from '../src/ontology-kernel/platform-authority.ts';
+import {PlatformKernelService} from '../src/ontology-kernel/platform-service.ts';
 // Host-token only; every request stops at the identity gate, so no database or Neo4j is touched.
 const config={databaseUrl:'postgres://metaontoos_ontology_app:fixture@127.0.0.1:56422/postgres',apiToken:'fixture'.repeat(8),port:56654,workspaceId:'unit-semantic',operatorId:'owner',webOrigin:'http://127.0.0.1:56653'};
 // ASCII filler keeps JSON.stringify byte-identical to Buffer.byteLength, so exact envelope sizes hold.
@@ -56,5 +59,38 @@ test('a draft carrying a numeric discovery schema version is a valid saveModel e
  const payload={modelId:'ot-adopted',version:'1.1',objectTypes:[{id:'ot-adopted',properties:[]}],relationTypes:[],sections:{source:{schemaVersion:2,working:{objects:[{id:'ot-adopted',discovery:{version:1,label:'x'}}],relations:[],actions:[],flows:[],bindings:[],rules:[],identityRules:[],valueRules:[],measures:[]},semantics:{items:[]},releases:[]}}};
  const command=semanticCommand({operationId:'adopt-save',expectedRevision:0,kind:'saveModel',payload});
  assert.equal(command.kind,'saveModel');
- assert.equal((command.payload as {version?:string}).version,'1.1');
+  assert.equal((command.payload as {version?:string}).version,'1.1');
+});
+test('active overview and catalog consume batched active pointers instead of reading each model separately',async()=>{
+  const identity={id:'a',principalId:'alice',email:'a@example.test',label:'a',createdAt:new Date().toISOString(),expiresAt:new Date(Date.now()+60000).toISOString(),sessionAgeMinutes:0,sessionId:'s'};
+  const first={definition:{modelId:'m',version:'1',objectTypes:[{id:'thing',properties:[{id:'name',kind:'string',required:false}]}],relationTypes:[]},digest:'a'.repeat(64),revision:2,status:'published'};
+  const other={definition:{modelId:'other',version:'1',objectTypes:[{id:'other',properties:[]}],relationTypes:[]},digest:'b'.repeat(64),revision:1,status:'published'};
+  const state=initialSharedState('alice');
+  const lease={workspaceId:'w',principalId:'alice',authorizationRevision:'0',assertUnexpired:()=>{},authorizer:platformAuthorizer(state,'w',identity,()=>{})};
+  let batches=0,singles=0;
+  const tx={getDataRevision:async()=>'1',listPublishedModels:async()=>[first,other],listActiveModels:async()=>{batches++;return [{modelId:'m',version:'1',digest:first.digest},{modelId:'other',version:'1',digest:other.digest}];},getActiveModel:async()=>{singles++;throw new Error('per-model active pointer read is not allowed');},listEntityIds:async()=>({ids:[],total:0})};
+  const store={initialize:async()=>{},transaction:async(_w:any,_write:any,run:any)=>run(tx)};
+  const authority={withLease:async(_identity:any,run:any)=>run(lease),close:async()=>{}};
+  const api=new PlatformKernelService({...config,ontologyKernel:{provider:'neo4j',origin:'http://127.0.0.1:7474',username:'u',password:'p',namespace:'ns'},workspaceId:'w'},authority,()=>store);
+  const overview=await api.activeModelOverview(identity);
+  assert.deepEqual(overview.models.map((item:any)=>item.model.modelId),['m','other']);
+  assert.equal(batches,1);
+  const catalog=await api.catalog(identity);
+  assert.deepEqual(catalog.models.map((item:any)=>[item.model.modelId,item.active]),[['m',true],['other',true]]);
+  assert.equal(batches,2);assert.equal(singles,0);
+});
+test('model directory pages consume batched active pointers instead of reading each model separately',async()=>{
+  const identity={id:'a',principalId:'alice',email:'a@example.test',label:'a',createdAt:new Date().toISOString(),expiresAt:new Date(Date.now()+60000).toISOString(),sessionAgeMinutes:0,sessionId:'s'};
+  const first={definition:{modelId:'m',version:'1',objectTypes:[{id:'thing',properties:[]}],relationTypes:[]},digest:'a'.repeat(64),revision:2,status:'published'};
+  const other={definition:{modelId:'other',version:'1',objectTypes:[{id:'other',properties:[]}],relationTypes:[]},digest:'b'.repeat(64),revision:1,status:'draft'};
+  const state=initialSharedState('alice');
+  const lease={workspaceId:'w',principalId:'alice',authorizationRevision:'0',assertUnexpired:()=>{},authorizer:platformAuthorizer(state,'w',identity,()=>{})};
+  let batches=0,singles=0;
+  const tx={getDataRevision:async()=>'1',listModels:async()=>({items:[first,other],total:2}),listActiveModels:async()=>{batches++;return [{modelId:'m',version:'1',digest:first.digest}];},getActiveModel:async()=>{singles++;throw new Error('per-model active pointer read is not allowed');}};
+  const store={initialize:async()=>{},transaction:async(_w:any,_write:any,run:any)=>run(tx)};
+  const authority={withLease:async(_identity:any,run:any)=>run(lease),close:async()=>{}};
+  const api=new PlatformKernelService({...config,ontologyKernel:{provider:'neo4j',origin:'http://127.0.0.1:7474',username:'u',password:'p',namespace:'ns'},workspaceId:'w'},authority,()=>store);
+  const directory=await api.models(identity,{page:1,pageSize:50});
+  assert.deepEqual(directory.items.map((item:any)=>[item.modelId,item.active]),[['m',true],['other',false]]);
+  assert.equal(batches,1);assert.equal(singles,0);
 });

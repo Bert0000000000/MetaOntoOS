@@ -1,12 +1,12 @@
 import type {ModelDefinition} from './contracts.ts';
+import {isCanonicalTypeModel} from './model-identity.ts';
+export {isCanonicalTypeModel};
 
 /** The active published version a draft was first saved on top of. Stored in an internal section. */
 export type PublishBase={version:string;revision:number;digest:string};
 export const PUBLISH_BASE_SECTION='publishBase';
 
 const object=(value:unknown):value is Record<string,unknown>=>value!==null&&typeof value==='object'&&!Array.isArray(value);
-export const isCanonicalTypeModel=(definition:ModelDefinition):boolean=>
- Array.isArray(definition?.objectTypes)&&definition.objectTypes.length===1&&definition.objectTypes[0]?.id===definition.modelId;
 
 export function readPublishBase(definition:ModelDefinition|undefined):PublishBase|undefined{
  const sections=definition?.sections;

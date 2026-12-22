@@ -7,15 +7,16 @@ import {objectDraftSnapshot} from '../../../services/object-publication.ts';
 import {modelError} from './model-messages.ts';
 import {DEFAULT_TYPE_VERSION,INVALID_TYPE_IDENTIFIER,TYPE_MODEL_MULTIPLE_OBJECTS,TYPE_MODEL_RESERVED_VERSION,TYPE_NAME_REQUIRED,TYPE_NAME_TOO_LONG,adoptObjectTypeIdentity,emptyTypeModel,isReservedInternalVersion,typeIdentifier,typeKey} from './type-model.ts';
 
-type Navigation={kind:'open';key:ModelKey;revision?:number}|{kind:'create';model:OntologyModel;key:ModelKey;newType?:boolean};
+type Navigation={kind:'open';key:ModelKey;revision?:number}|{kind:'create';model:OntologyModel;key:ModelKey;newType?:boolean;containerDraft?:boolean};
 export type CreateTypeInput={modelId:string;name:string;key?:string};
+export type CreateOntologyInput={modelId:string;name:string;domain?:string;description?:string;version?:string;objectName?:string;objectKey?:string};
 /**
  * The workbench edits one `OntologyModel`; the kernel-shaped definition is projected from it.
  * `definition` is kept as a value (not a getter) so redraws and tests can read it without
  * re-projecting, and so an unsupported local form stays visible instead of throwing mid-render.
  */
 /** `newTypeDraft` distinguishes a brand-new ontology from a version copied for an existing one. */
-export type ModelEditorState={model:OntologyModel;key:ModelKey;saved?:ModelRecord;historical:boolean;definition:ModelDefinition;newTypeDraft?:boolean};
+export type ModelEditorState={model:OntologyModel;key:ModelKey;saved?:ModelRecord;historical:boolean;definition:ModelDefinition;newTypeDraft?:boolean;containerDraft?:boolean};
 export type PendingModelCommand={command:ModelCommand;phase:'sending'|'unknown'|'committed';receipt?:ModelReceipt};
 export type ModelWorkspaceState={directory?:ModelDirectory;directoryBusy:boolean;directoryError?:string;editor?:ModelEditorState;check?:ModelCheck;pending?:PendingModelCommand;busy?:'read'|'check'|'reconcile'|'readback';navigation?:Navigation;error?:string;notice?:string};
 const clone=<T>(v:T):T=>structuredClone(v);
@@ -89,21 +90,25 @@ function payloadFor(editor:ModelEditorState):ModelDefinition{
  if(!Object.keys(extra).length)return projected;
  return {...projected,sections:{...extra,...projected.sections}};
 }
-const editorState=(model:OntologyModel,key:ModelKey,saved?:ModelRecord,historical=false,newTypeDraft=false):ModelEditorState=>({model,key,...(saved?{saved}:{}),historical,definition:deriveDefinition(model,key,saved),...(newTypeDraft?{newTypeDraft:true}:{})});
+const editorState=(model:OntologyModel,key:ModelKey,saved?:ModelRecord,historical=false,newTypeDraft=false,containerDraft=false):ModelEditorState=>({model,key,...(saved?{saved}:{}),historical,definition:deriveDefinition(model,key,saved),...(newTypeDraft?{newTypeDraft:true}:{}),...(containerDraft?{containerDraft:true}:{})});
+const ONTOLOGY_CONTAINER_PREFIX='ontology-';
+/** Mirrors the kernel's `isOntologyContainerModelId`: an `ontology-*` id is an ontology container, never a canonical type model. */
+const isOntologyContainerModelId=(modelId:string):boolean=>typeof modelId==='string'&&modelId.startsWith(ONTOLOGY_CONTAINER_PREFIX)&&modelId.length>ONTOLOGY_CONTAINER_PREFIX.length;
 /**
- * ADR 0024 save guard for a draft that has never been saved: it must become one object type whose
- * id is the model id. A historical `object-*` placeholder is rewritten once (with its references);
- * anything else with more than one object type is refused instead of publishing a model library as
- * an ontology. Saved and published models are never rewritten here.
+ * ADR 0024 save guard for a draft that has never been saved: a canonical type model must become one
+ * object type whose id is the model id. A historical `object-*` placeholder is rewritten once (with
+ * its references); anything else with more than one object type is refused instead of publishing a
+ * model library as an ontology. Saved models, ontology container drafts and `ontology-*` containers
+ * (which may hold several object types and keep their own object ids) are never rewritten here.
  */
 function newTypeIdentity(editor:ModelEditorState):{editor?:ModelEditorState;error?:string}{
- if(editor.saved)return {};
+ if(editor.saved||editor.containerDraft||isOntologyContainerModelId(editor.key.modelId))return {};
  const objects=Array.isArray(editor.model.working?.objects)?editor.model.working.objects:[];
  if(objects.length>1)return {error:TYPE_MODEL_MULTIPLE_OBJECTS};
  if(objects.length!==1)return {};
  const modelId=typeIdentifier(editor.key.modelId);
  if(!modelId||objects[0].id===modelId)return {};
- return {editor:editorState(adoptObjectTypeIdentity(editor.model,modelId),editor.key,undefined,false,editor.newTypeDraft===true)};
+  return {editor:editorState(adoptObjectTypeIdentity(editor.model,modelId),editor.key,undefined,false,editor.newTypeDraft===true,false)};
 }
 
 /** An account-generation scoped, memory-only session. All late results are selection guarded. */
@@ -195,6 +200,34 @@ export class ModelWorkspaceSession {
   void this.navigate({kind:'create',model:emptyTypeModel(modelId,name,key),key:{modelId,version:DEFAULT_TYPE_VERSION},newType:true});
   return true;
  }
+  /**
+   * Create a multi-object ontology container draft. Unlike the legacy single-type shortcut
+   * (`createType`), the container keeps its own `ontology-*` identity and is allowed to hold
+   * several object types, interfaces and shared relation/action definitions.
+   */
+  createOntology(input:CreateOntologyInput):boolean{
+   if(this.disposed)return false;
+   if(this.snapshot.pending){this.set({notice:'原操作尚未核对完成，请先核对操作或恢复已提交读回。'});return false;}
+   if(this.dirty){this.set({notice:'当前有未保存修改。请先保存草稿，再新建本体。'});return false;}
+   const modelId=typeIdentifier(input.modelId);
+   if(!modelId){this.set({error:INVALID_TYPE_IDENTIFIER});return false;}
+   const name=typeof input.name==='string'?input.name.trim():'';
+   if(!name){this.set({error:TYPE_NAME_REQUIRED});return false;}
+   if(name.length>120){this.set({error:TYPE_NAME_TOO_LONG});return false;}
+   const version=typeof input.version==='string'&&input.version.trim()?input.version.trim():DEFAULT_TYPE_VERSION;
+   if(!identifier(version)||isReservedInternalVersion(version)){this.set({error:TYPE_MODEL_RESERVED_VERSION});return false;}
+   const objectName=(typeof input.objectName==='string'&&input.objectName.trim())||`${name}核心对象`;
+   if(objectName.length>120){this.set({error:TYPE_NAME_TOO_LONG});return false;}
+   const objectKey=typeKey(input.objectKey,objectName,`object_type_${modelId}`);
+   const objectId=`obj-${crypto.randomUUID()}`;
+   const base=emptyTypeModel(modelId,objectName,objectKey);
+   const object=base.working.objects[0];object.id=objectId;
+   const domain=(typeof input.domain==='string'&&input.domain.trim())||'业务本体';
+   const model=normalizeOntologyModel({...base,meta:{name,domain,description:typeof input.description==='string'?input.description.trim():''}} as OntologyModel);
+   this.cancelRead();
+   void this.navigate({kind:'create',model,key:{modelId,version},containerDraft:true});
+   return true;
+  }
  /**
   * Create a version of an existing ontology. The ontology identity never changes; only the
   * version label is new. Content is copied from the selected published/active version so the
@@ -209,7 +242,7 @@ export class ModelWorkspaceSession {
    const record=await this.service.model(base.modelId,base.version);
    if(!record)throw Error('本体版本不存在，无法创建新版本。');
    const model=normalizeOntologyModel(workbenchModelFromDefinition(record.definition));
-   await this.navigate({kind:'create',model,key:{modelId:base.modelId,version}});
+   await this.navigate({kind:'create',model,key:{modelId:base.modelId,version},...(isOntologyContainerModelId(base.modelId)?{containerDraft:true}:{})});
    return true;
   }catch(error){this.set({error:modelError(error)});return false;}
  }
@@ -219,16 +252,16 @@ export class ModelWorkspaceSession {
   if(patch.version!==undefined&&isReservedInternalVersion(patch.version)){this.set({error:TYPE_MODEL_RESERVED_VERSION});return;}
  const key={modelId:patch.modelId??e.key.modelId,version:patch.version??e.key.version};
   if(e.saved&&(key.modelId!==e.key.modelId||key.version!==e.key.version)){this.set({error:'已保存本体版本的标识和版本不能更换，请使用复制到新版本。'});return;}
-  this.cancelRead();this.set({editor:editorState(e.model,key,e.saved,e.historical,e.newTypeDraft===true),check:undefined,busy:undefined,error:undefined,notice:undefined});
+  this.cancelRead();this.set({editor:editorState(e.model,key,e.saved,e.historical,e.newTypeDraft===true,e.containerDraft===true),check:undefined,busy:undefined,error:undefined,notice:undefined});
  }
  /** A new version copies the whole workbench model (all partitions and extra sections). */
- copyVersion(version:string){const e=this.snapshot.editor;if(!e||this.snapshot.pending)return;if(!identifier(e.key.modelId)){this.set({error:'请先保存本体标识，再创建新版本。'});return;}if(isReservedInternalVersion(version)){this.set({error:TYPE_MODEL_RESERVED_VERSION});return;}if(!identifier(version)||version===e.key.version){this.set({error:'请输入不同的有效新版本标识。'});return;}void this.navigate({kind:'create',model:clone(e.model),key:{modelId:e.key.modelId,version}});}
+ copyVersion(version:string){const e=this.snapshot.editor;if(!e||this.snapshot.pending)return;if(!identifier(e.key.modelId)){this.set({error:'请先保存本体标识，再创建新版本。'});return;}if(isReservedInternalVersion(version)){this.set({error:TYPE_MODEL_RESERVED_VERSION});return;}if(!identifier(version)||version===e.key.version){this.set({error:'请输入不同的有效新版本标识。'});return;}const containerDraft=e.containerDraft===true||isOntologyContainerModelId(e.key.modelId);void this.navigate({kind:'create',model:clone(e.model),key:{modelId:e.key.modelId,version},...(containerDraft?{containerDraft:true}:{})});}
  async resolveNavigation(choice:'keep'|'discard'){
   const intent=this.snapshot.navigation;this.set({navigation:undefined});if(choice==='discard'&&intent)await this.performNavigation(intent);
  }
  private async performNavigation(intent:Navigation){
   this.cancelRead();this.set({editor:undefined,check:undefined,error:undefined,notice:undefined,busy:undefined,navigation:undefined});
-  if(intent.kind==='create'){this.set({editor:editorState(clone(intent.model),clone(intent.key),undefined,false,intent.newType===true)});return;}
+  if(intent.kind==='create'){this.set({editor:editorState(clone(intent.model),clone(intent.key),undefined,false,intent.newType===true,intent.containerDraft===true)});return;}
   const abort=new AbortController();this.readAbort=abort;const token=this.task;this.set({busy:'read'});
   try{const result=await this.service.model(intent.key.modelId,intent.key.version,intent.revision,abort.signal);
    if(this.disposed||token!==this.task||abort.signal.aborted)return;
@@ -258,11 +291,20 @@ export class ModelWorkspaceSession {
    model=normalizeOntologyModel(synthesizeWorkbenchModel(value2));
   }
   this.cancelRead();
-  this.set({editor:editorState(model,key,e?.saved,e?.historical??false,e?.newTypeDraft===true),check:undefined,busy:undefined,error:undefined,notice:undefined});
+  this.set({editor:editorState(model,key,e?.saved,e?.historical??false,e?.newTypeDraft===true,e?.containerDraft===true),check:undefined,busy:undefined,error:undefined,notice:undefined});
  }
  /** Convenience for the editor's object/property/collection mutations. */
  editModel(mutate:(model:OntologyModel)=>OntologyModel){
   const e=this.snapshot.editor;if(!e)return;this.edit(mutate(clone(e.model)));
+ }
+ /** Drop unsaved local edits and return to the last committed revision (or close an unsaved draft). */
+ discardChanges():boolean{
+  const e=this.snapshot.editor;if(!e||this.snapshot.pending)return false;
+  if(!e.saved){this.cancelRead();this.set({editor:undefined,check:undefined,error:undefined,notice:undefined,navigation:undefined});return true;}
+  const model=normalizeOntologyModel(workbenchModelFromDefinition(e.saved.definition));
+  this.cancelRead();
+  this.set({editor:editorState(model,e.key,e.saved,e.historical),check:undefined,error:undefined,notice:'已放弃未保存修改。',navigation:undefined});
+  return true;
  }
  async check(){
   const e=this.snapshot.editor;if(!e?.saved||this.readonly||this.dirty||this.snapshot.busy)return;
@@ -295,6 +337,18 @@ export class ModelWorkspaceSession {
   return this.send({operationId:crypto.randomUUID(),expectedRevision:e.saved?.revision??0,kind:'saveModel',payload});
  }
  async publish():Promise<boolean>{if(!this.canPublish)return false;const e=this.snapshot.editor!;return this.send({operationId:crypto.randomUUID(),expectedRevision:e.saved!.revision,kind:'publishModel',payload:{modelId:e.key.modelId,version:e.key.version}});}
+ /**
+  * Roll back the active publication to an already-published immutable version. This is a pointer
+  * move: `expectedRevision` pins the currently active record so a concurrent publish cannot be
+  * silently overwritten. No model content is edited or rewritten here.
+  */
+ async activateVersion(version:string, activeRevision:number):Promise<boolean>{
+  const e=this.snapshot.editor;
+  if(!e?.saved||this.dirty||this.snapshot.pending||this.snapshot.busy){this.set({error:'请先保存或放弃当前修改，再切换生效版本。'});return false;}
+  if(!identifier(version)||isReservedInternalVersion(version)){this.set({error:'目标版本标识无效，无法切换生效版本。'});return false;}
+  if(!Number.isInteger(activeRevision)||activeRevision<1){this.set({error:'未找到当前生效版本，请刷新版本历史后重试。'});return false;}
+  return this.send({operationId:crypto.randomUUID(),expectedRevision:activeRevision,kind:'activateModel',payload:{modelId:e.key.modelId,version}});
+ }
  /**
   * Publish one object version from the saved draft and let the kernel derive the next whole-model
   * snapshot. The draft must be clean so the server can prove no other object changed.
@@ -353,9 +407,9 @@ export class ModelWorkspaceSession {
    const result=await this.service.model(key.modelId,key.version,p.receipt.revision,abort.signal);
    if(this.disposed||this.snapshot.pending?.command!==p.command)return false;
    if(!result)throw Error('已提交修订的本体版本标识、状态或摘要不一致。');
-   const expectedDigest=p.command.kind==='saveModel'?await acknowledgedSaveDigest(p.command.payload,result.definition):p.command.kind==='publishObjectRelease'?undefined:this.snapshot.editor?.saved?.digest;
+   const expectedDigest=p.command.kind==='saveModel'?await acknowledgedSaveDigest(p.command.payload,result.definition):p.command.kind==='publishObjectRelease'||p.command.kind==='activateModel'?undefined:this.snapshot.editor?.saved?.digest;
    if(this.disposed||this.snapshot.pending?.command!==p.command)return false;
-   const expectedStatus=p.command.kind==='publishModel'||p.command.kind==='publishObjectRelease'?'published':'draft';
+   const expectedStatus=p.command.kind==='publishModel'||p.command.kind==='publishObjectRelease'||p.command.kind==='activateModel'?'published':'draft';
    if(!await modelRecord(result,key,p.receipt.revision)||(expectedDigest!==undefined&&result.digest!==expectedDigest)||result.status!==expectedStatus)throw Error('已提交修订的本体版本标识、状态或摘要不一致。');
    if(this.disposed||this.snapshot.pending?.command!==p.command)return false;
    const latest=await this.service.model(key.modelId,key.version,undefined,abort.signal);
