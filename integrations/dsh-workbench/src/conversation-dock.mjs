@@ -4,6 +4,10 @@ import { observeComposerCanvas } from './composer-canvas.mjs';
 const h = React.createElement;
 const DOCK_SLOT = 'metaontoos.conversation.dock';
 const DockPresentation = createContext(false);
+// Keep the compact card above bottom-pinned page controls (for example the
+// ontology graph zoom/reset bar). The seat also contains an interactive footer
+// and bottom padding, hence we measure the card edge instead of guessing it.
+const COMPACT_BOTTOM_INSET = 80;
 
 // The shell overlay sits above native resize handles. Expanded content leaves
 // a pointer-transparent 4px gutter next to the native 8px rightbar handle.
@@ -16,7 +20,10 @@ const css = `
 .metaontoos-chat-dock[data-presentation="compact"]>.metaontoos-chat-dock-body{pointer-events:none}
 .metaontoos-chat-dock[data-presentation="compact"] [data-conversation-content]{--dsh-composer-card-max-width:100%;--dsh-composer-side-clearance:0px}
 .metaontoos-chat-dock[data-presentation="compact"] [data-conversation-scroll]{flex:none;overflow:visible;margin-right:0;scrollbar-gutter:auto}
-.metaontoos-chat-dock[data-presentation="compact"] [data-composer-seat]{--dsh-composer-text-max-height:64px;background:transparent;pointer-events:auto}
+.metaontoos-chat-dock[data-presentation="compact"] [data-composer-seat]{--dsh-composer-text-max-height:64px;background:transparent;pointer-events:none}
+.metaontoos-chat-dock[data-presentation="compact"] [data-composer-card]{pointer-events:auto}
+.metaontoos-chat-dock[data-presentation="compact"] [data-composer-dock]{pointer-events:none}
+.metaontoos-chat-dock[data-presentation="compact"] [data-composer-dock] :is(a,button,input,select,textarea,[role="button"],[tabindex]:not([tabindex="-1"])){pointer-events:auto}
 .metaontoos-chat-dock[data-presentation="compact"] .metaontoos-chat-dock-empty{pointer-events:auto;padding:12px;gap:8px;line-height:1.5;border:1px solid var(--dsw-alias-border-l3,#ddd);border-radius:16px;background:var(--dsw-alias-bg-base,#fff);box-shadow:0 8px 24px #00000014}
 .metaontoos-chat-dock-expand{display:grid;place-items:center;flex:none;width:28px;height:28px;padding:0;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-secondary,#666);cursor:pointer;pointer-events:auto}
 .metaontoos-chat-dock-expand:hover{background:var(--dsw-alias-interactive-bg-hover,#eee);color:var(--dsw-alias-label-primary,#222)}
@@ -39,7 +46,7 @@ const css = `
 `;
 
 function createDockState() {
-  let current = { expanded: false, rect: null, mainRect: null, anchorRect: null, composerHeight: 106, canvasBlocked: false, occludedHeight: 0 };
+  let current = { expanded: false, rect: null, mainRect: null, anchorRect: null, composerHeight: 106, composerCardBottom: 106, canvasBlocked: false, occludedHeight: 0 };
   const listeners = new Set();
   return {
     getSnapshot: () => current,
@@ -48,7 +55,8 @@ function createDockState() {
       const next = { ...current, ...patch };
       if (next.expanded === current.expanded && sameRect(next.rect, current.rect)
         && sameRect(next.mainRect, current.mainRect) && sameRect(next.anchorRect, current.anchorRect)
-        && next.composerHeight === current.composerHeight && next.canvasBlocked === current.canvasBlocked
+        && next.composerHeight === current.composerHeight && next.composerCardBottom === current.composerCardBottom
+        && next.canvasBlocked === current.canvasBlocked
         && next.occludedHeight === current.occludedHeight) return;
       current = next;
       for (const listener of [...listeners]) listener();
@@ -56,15 +64,21 @@ function createDockState() {
   };
 }
 
-function compactPosition(rect, anchor = rect, desiredHeight = 106) {
+function compactPosition(rect, anchor = rect, desiredHeight = 106, cardBottom = desiredHeight) {
   if (!rect) return { visibility: 'hidden', width: 0, height: 0 };
   const left = Math.max(rect.left, anchor?.left ?? rect.left);
   const right = Math.min(rect.left + rect.width, (anchor?.left ?? rect.left) + (anchor?.width ?? rect.width));
   const available = Math.max(0, right - left);
   const margin = available < 600 ? 12 : 24;
   const width = Math.min(800, Math.max(0, available - margin * 2));
-  const height = Math.min(desiredHeight, Math.max(0, rect.height - margin * 2));
-  return { left: left + (available - width) / 2, top: rect.top + rect.height - margin - height, width, height, visibility: 'visible' };
+  const bottom = rect.top + rect.height;
+  const seatHeight = Math.max(0, desiredHeight);
+  const cardEdge = Math.min(seatHeight, Math.max(0, cardBottom));
+  // The native wrapper is pointer-transparent outside the card. Positioning
+  // still keeps the whole seat inside the visible column whenever it fits.
+  const top = Math.max(rect.top + margin, Math.min(bottom - margin - seatHeight, bottom - COMPACT_BOTTOM_INSET - cardEdge));
+  const height = Math.min(seatHeight, Math.max(0, bottom - margin - top));
+  return { left: left + (available - width) / 2, top, width, height, visibility: 'visible' };
 }
 
 function sameRect(left, right) {
@@ -76,9 +90,10 @@ function sameRect(left, right) {
 function canvasClearance(presentation) {
   if (!presentation.mainRect) return 0;
   if (presentation.expanded) return presentation.occludedHeight;
-  const position = compactPosition(presentation.mainRect, presentation.anchorRect, presentation.composerHeight);
+  const position = compactPosition(presentation.mainRect, presentation.anchorRect, presentation.composerHeight, presentation.composerCardBottom);
+  if (position.visibility !== 'visible') return presentation.occludedHeight;
   // Full-height content must also scroll past the part hidden by a keyboard.
-  return position.height + (presentation.anchorRect?.width < 600 ? 24 : 48) + presentation.occludedHeight;
+  return Math.max(0, presentation.mainRect.top + presentation.mainRect.height - position.top) + presentation.occludedHeight;
 }
 
 /**
@@ -99,7 +114,7 @@ export function registerConversationDock(ctx) {
   const useDockState = () => useSyncExternalStore(state.subscribe, state.getSnapshot, state.getSnapshot);
 
   function DockTrack({ width, viewportWidth, canShow, usePanelInfo }) {
-    const { expanded, composerHeight, occludedHeight } = useDockState();
+    const { expanded, composerHeight, composerCardBottom, occludedHeight } = useDockState();
     const activePanel = usePanelInfo(value => value.activePanelId);
     const ref = useRef(null);
     const canvasRef = useRef(null);
@@ -176,7 +191,7 @@ export function registerConversationDock(ctx) {
 
     useLayoutEffect(() => {
       canvasRef.current?.setClearance(canvasClearance(state.getSnapshot()));
-    }, [expanded, composerHeight, occludedHeight]);
+    }, [expanded, composerHeight, composerCardBottom, occludedHeight]);
 
     return h('div', {
       ref,
@@ -219,7 +234,7 @@ export function registerConversationDock(ctx) {
       width: presentation.rect?.width ?? 0,
       height: presentation.rect?.height ?? 0,
       visibility: presentation.rect ? 'visible' : 'hidden',
-    } : compactPosition(presentation.mainRect, presentation.anchorRect, presentation.composerHeight);
+    } : compactPosition(presentation.mainRect, presentation.anchorRect, presentation.composerHeight, presentation.composerCardBottom);
     const obstructed = !expanded && presentation.canvasBlocked;
     if (obstructed) position.visibility = 'hidden';
 
@@ -228,8 +243,11 @@ export function registerConversationDock(ctx) {
       const seat = ref.current?.querySelector('[data-composer-seat]');
       if (!seat) return undefined;
       const measure = () => {
-        const height = Math.ceil(seat.getBoundingClientRect().height);
-        if (height > 0) state.update({ composerHeight: height });
+        const seatBox = seat.getBoundingClientRect();
+        const height = Math.ceil(seatBox.height);
+        const cardBox = seat.querySelector('[data-composer-card]')?.getBoundingClientRect();
+        const cardBottom = cardBox && cardBox.height > 0 ? Math.round(cardBox.bottom - seatBox.top) : height;
+        if (height > 0) state.update({ composerHeight: height, composerCardBottom: cardBottom });
       };
       measure();
       const observer = new ResizeObserver(measure);
@@ -291,7 +309,7 @@ export function registerConversationDock(ctx) {
     // Synchronously unmount our Factory whenever the official main one returns.
     return h(React.Fragment, null,
       h('style', { 'data-metaontoos-conversation-dock-css': '' }, css),
-      h('style', null, `:root{--metaontoos-composer-clearance:${inset}px}`),
+      h('style', null, `:root{--metaontoos-composer-clearance:${inset}px;--metaontoos-panel-clearance:${inset}px}`),
       activePanel === null ? null : renderSlot(DOCK_SLOT, {}));
   }
 

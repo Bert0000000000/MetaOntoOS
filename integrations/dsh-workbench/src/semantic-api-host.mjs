@@ -1,5 +1,5 @@
 import {readOntologyApiConfig,sessionCookieHeader} from './ontology-api-host.mjs';
-import {readRequestBody,closeIncompleteRequest} from './recognition-body.mjs';
+import {readRequestBody,closeIncompleteRequest,finishOversizedRequest} from './recognition-body.mjs';
 const semantic='/metaontoos-platform/semantic-data-api',kernel='/metaontoos-platform/ontology-kernel-api';
 // The backend kernel route and the frontend command preparation both accept a 256 KiB envelope,
 // except for a whole-model `saveModel` management write, which owns a larger envelope on both
@@ -287,7 +287,7 @@ export function createSemanticApiHandler({config,authorize,origin,timeoutMs=1500
     // Only `/commands` may carry the wider envelope; `model-check`/`mapping-*` keep 256 KiB.
     const readLimit=target.kind==='command'?modelSaveBytes:maxCommandBytes,tooLarge=readLimit===modelSaveBytes?modelTooLarge:commandTooLarge;
     const declared=Number(req.headers['content-length']);
-    if(Number.isFinite(declared)&&declared>readLimit)return finish(413,tooLarge);
+    if(Number.isFinite(declared)&&declared>readLimit)return finishOversizedRequest(req,()=>finish(413,tooLarge));
     try{body=await readRequestBody(req,readLimit,signal);}catch(e){return finish(signal.aborted?503:e.status??400,e.status===413?tooLarge:'请求读取失败。');}
     let value;try{value=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(body));}catch{const large=body.length>maxCommandBytes;return finish(large?413:400,large?commandTooLarge:'本体维护请求无效。');}
     // The kind is only knowable after parsing: saveModel alone may exceed the legacy envelope, so

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import {readRequestBody,closeIncompleteRequest} from './recognition-body.mjs';
+import {readRequestBody,closeIncompleteRequest,finishOversizedRequest} from './recognition-body.mjs';
 import recognitionPolicy from '../../../frontend/packages/workbench/src/contracts/recognition-policy.json' with {type:'json'};
 import {OBJECT_QUERY_LIMITS,validateObjectQueryEnvelope} from '../../../frontend/packages/workbench/src/contracts/object-query.mjs';
 
@@ -92,7 +92,7 @@ export function createOntologyApiHandler({config, authorize, origin, maxBytes = 
       let body;
       if(req.method!=='GET') {
         if(String(req.headers['content-type']||'').split(';',1)[0].trim().toLowerCase()!=='application/json') return finish(415,'请使用JSON业务请求。');
-        if(Number(req.headers['content-length'])>bodyLimit) return finish(413,'提交内容超过允许大小，当前输入仍保留。');
+        if(Number(req.headers['content-length'])>bodyLimit) return finishOversizedRequest(req,()=>finish(413,'提交内容超过允许大小，当前输入仍保留。'));
         try { body=await readRequestBody(req,bodyLimit,signal); }
         catch(error) { return finish(signal.aborted?503:error.status??400,'请求读取失败或超时，当前输入仍保留。'); }
       }

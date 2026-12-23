@@ -122,7 +122,9 @@ export function observeComposerCanvas(main, schedule) {
 
   return {
     horizontalBounds() {
-      const node = home || content || main.querySelector('[data-metaontoos-input-bounds]') || nativeScroll;
+      // A canvas can expose the region that stays visible beside its inspectors
+      // (for example the ontology graph stage shrinks when the detail panel opens).
+      const node = main.querySelector('[data-metaontoos-composer-bounds]') || home || content || main.querySelector('[data-metaontoos-input-bounds]') || nativeScroll;
       if (!node?.isConnected) return null;
       const box = node.getBoundingClientRect();
       const offset = documentOwner && frame ? frame.getBoundingClientRect().left : 0;

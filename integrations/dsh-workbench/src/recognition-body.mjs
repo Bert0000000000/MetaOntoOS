@@ -46,3 +46,22 @@ export function closeIncompleteRequest(req,res){
  if(res.writableFinished||res.destroyed)stop();
  else {res.once('finish',stop);res.once('close',stop);}
 }
+
+/**
+ * Answer a declared oversized upload only after its body has arrived (within a short grace).
+ * Ending the response while fetch is still writing resets the connection before it can read 413;
+ * incomplete or stalled uploads still get the error response and are closed by closeIncompleteRequest.
+ */
+export function finishOversizedRequest(req,reply,graceMs=150){
+ let timer,settled=false;
+ const ignore=()=>{};
+ const finish=()=>{
+  if(settled)return;settled=true;clearTimeout(timer);
+  req.off('data',ignore);req.off('end',finish);req.off('error',finish);req.off('aborted',finish);
+  reply();
+ };
+ if(req.complete||req.readableEnded||req.destroyed)return reply();
+ req.on('data',ignore);req.once('end',finish);req.once('error',finish);req.once('aborted',finish);
+ timer=setTimeout(finish,graceMs);timer.unref?.();
+ req.resume();
+}

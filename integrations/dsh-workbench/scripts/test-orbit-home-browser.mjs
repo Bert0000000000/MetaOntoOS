@@ -90,11 +90,27 @@ const statsOf = state => ({
   relations: state.working.relations.length,
   properties: state.working.objects.reduce((sum, object) => sum + (object.properties?.length ?? 0), 0),
 });
-function assertDockSeparated(layout, label) {
+function assertDockAvoidsPageControls(layout, label) {
   assert.ok(layout.dock, `${label}: 未找到对话 dock`);
   assert.ok(layout.body, `${label}: 未找到图谱主体`);
-  assert.ok(layout.body.bottom <= layout.dock.y + 1,
-    `${label}: 图谱底部 ${layout.body.bottom.toFixed(1)}px 与 dock 顶部 ${layout.dock.y.toFixed(1)}px 重叠`);
+  assert.ok(layout.card, `${label}: 未找到输入卡片`);
+  assert.ok(layout.root, `${label}: 未找到首页主体`);
+  assert.ok(layout.root.bottom >= layout.innerHeight - 2,
+    `${label}: 首页主体底部 ${layout.root.bottom.toFixed(1)}px 未铺满视口 ${layout.innerHeight}px`);
+  assert.ok(layout.dock.x >= layout.root.x - 1 && layout.dock.right <= layout.root.right + 1,
+    `${label}: 输入区超出首页主体横向边界`);
+  assert.ok(layout.dock.bottom <= layout.innerHeight + 1,
+    `${label}: 输入区底部 ${layout.dock.bottom.toFixed(1)}px 超出视口 ${layout.innerHeight}px`);
+  assert.ok(layout.controls.length >= 3, `${label}: 未找到完整的图谱页面控件`);
+  for (const control of layout.controls) {
+    const overlapsCard = !(control.right <= layout.card.x || control.x >= layout.card.right
+      || control.bottom <= layout.card.y || control.y >= layout.card.bottom);
+    assert.ok(!overlapsCard,
+      `${label}: 输入卡片遮挡页面控件 ${control.name}（控件 ${JSON.stringify(control)}，卡片 ${JSON.stringify(layout.card)}）`);
+    const blocked = control.hits.find(hit => !hit.ok && hit.byComposer);
+    assert.ok(!blocked,
+      `${label}: 页面控件 ${control.name} 在 ${JSON.stringify(blocked?.point)} 被悬浮输入区 ${JSON.stringify(blocked?.target)} 拦截`);
+  }
 }
 function assertNoHorizontalOverflow(layout, label) {
   assert.ok(layout.documentScrollWidth <= layout.innerWidth + 1,
@@ -108,6 +124,35 @@ const measureLayout = () => page.evaluate(() => {
     const box = element.getBoundingClientRect();
     return { x: box.x, y: box.y, width: box.width, height: box.height, right: box.right, bottom: box.bottom };
   };
+  const dock = document.querySelector('[data-testid="metaontoos-chat-dock"]');
+  const controls = [...document.querySelectorAll('[data-graph-control], [data-testid="home-new-chat"], [data-testid="ontology-graph-open-center"], [data-testid="ontology-graph-detail-close"]')]
+    .filter(element => {
+      const box = element.getBoundingClientRect();
+      return box.width > 0 && box.height > 0 && getComputedStyle(element).visibility !== 'hidden';
+    })
+    .map(element => {
+      const box = element.getBoundingClientRect();
+      const points = [
+        [box.left + box.width / 2, box.top + box.height / 2],
+        [box.left + 3, box.top + box.height / 2],
+        [box.right - 3, box.top + box.height / 2],
+        [box.left + box.width / 2, box.top + 3],
+        [box.left + box.width / 2, box.bottom - 3],
+      ];
+      return {
+        name: element.getAttribute('data-graph-control') || element.getAttribute('data-testid') || element.getAttribute('aria-label') || element.textContent?.trim(),
+        ...rect(element),
+        hits: points.map(point => {
+          const target = document.elementFromPoint(point[0], point[1]);
+          return {
+            point,
+            ok: Boolean(target) && (target === element || element.contains(target)),
+            byComposer: Boolean(target?.closest('[data-composer-seat]')),
+            target: target ? `${target.tagName.toLowerCase()}${target.getAttribute('data-graph-control') ? `[data-graph-control="${target.getAttribute('data-graph-control')}"]` : target.getAttribute('data-testid') ? `[data-testid="${target.getAttribute('data-testid')}"]` : ''}` : null,
+          };
+        }),
+      };
+    });
   return {
     innerWidth: window.innerWidth,
     innerHeight: window.innerHeight,
@@ -115,7 +160,9 @@ const measureLayout = () => page.evaluate(() => {
     bodyScrollWidth: document.body.scrollWidth,
     root: rect(document.querySelector('[data-testid="platform-home"]')),
     body: rect(document.querySelector('.moo-ontology-graph__body')),
-    dock: rect(document.querySelector('[data-testid="metaontoos-chat-dock"]')),
+    dock: rect(dock),
+    card: rect(dock?.querySelector('[data-composer-card]')),
+    controls,
   };
 });
 async function waitUntil(predicate, label, timeout = 10000) {
@@ -300,7 +347,7 @@ try {
       assert.ok(relationText.includes(`目标：${target.name}`), `详情应标注出向目标 ${target.name}`);
     }
     assert.equal(await page.getByTestId('platform-home-orbit').count(), 0);
-    assertDockSeparated(await measureLayout(), '1440px 详情展开');
+    assertDockAvoidsPageControls(await measureLayout(), '1440px 详情展开');
     await page.screenshot({ path: resolve(out, 'desktop-detail.png'), fullPage: true });
     const incomingLink = detail.locator('[data-testid="ontology-graph-relation-link"][data-direction="incoming"]').first();
     const otherId = await incomingLink.getAttribute('data-other-id');
@@ -447,7 +494,7 @@ try {
 
   await check('既有 header 身份/退出入口、新建对话、本体中心入口与底部 dock 均可用且不重叠', async () => {
     const layout = await measureLayout();
-    assertDockSeparated(layout, '1440px 桌面首页');
+    assertDockAvoidsPageControls(layout, '1440px 桌面首页');
     assertNoHorizontalOverflow(layout, '1440px 桌面首页');
     assert.ok(layout.root.y >= 0 && layout.root.bottom <= layout.innerHeight + 1, '首页应位于视口内');
     const dock = page.getByTestId('metaontoos-chat-dock');
@@ -483,7 +530,7 @@ try {
     await input.fill('首页本体图谱核验草稿，未发送');
     assert.match(await input.innerText().catch(() => input.inputValue()), /首页本体图谱核验草稿/);
     const finalLayout = await measureLayout();
-    assertDockSeparated(finalLayout, '1440px 输入草稿后');
+    assertDockAvoidsPageControls(finalLayout, '1440px 输入草稿后');
     await page.screenshot({ path: resolve(out, 'desktop-composer.png'), fullPage: true });
   });
 
@@ -494,7 +541,7 @@ try {
     const layout = await measureLayout();
     assertNoHorizontalOverflow(layout, '390px 手机首页');
     assert.ok(layout.root.x >= -1 && layout.root.right <= layout.innerWidth + 1, `手机首页超出视口 ${JSON.stringify(layout.root)}`);
-    assertDockSeparated(layout, '390px 手机首页');
+    assertDockAvoidsPageControls(layout, '390px 手机首页');
     assert.equal(await page.getByRole('heading', { level: 1, name: '本体图谱', exact: true }).isVisible(), true);
     await page.screenshot({ path: resolve(out, 'mobile.png'), fullPage: true });
 
@@ -507,7 +554,7 @@ try {
     assert.ok(detailBox && detailBox.x >= -1 && detailBox.x + detailBox.width <= 391, `手机详情超出视口 ${JSON.stringify(detailBox)}`);
     const openLayout = await measureLayout();
     assertNoHorizontalOverflow(openLayout, '390px 展开详情');
-    assertDockSeparated(openLayout, '390px 展开详情');
+    assertDockAvoidsPageControls(openLayout, '390px 展开详情');
     const actions = await page.evaluate(() => ['home-new-chat', 'ontology-graph-open-center'].map(testId => {
       const element = document.querySelector(`[data-testid="${testId}"]`);
       if (!element) return null;
@@ -519,6 +566,12 @@ try {
       assert.ok(action.left >= -1 && action.right <= 391, `手机端 ${action.testId} 超出视口`);
     }
     await page.screenshot({ path: resolve(out, 'mobile-detail.png'), fullPage: true });
+    const mobileIncoming = detail.locator('[data-testid="ontology-graph-relation-link"][data-direction="incoming"]').first();
+    const mobileOtherId = await mobileIncoming.getAttribute('data-other-id');
+    const mobileOther = fixture.working.objects.find(object => object.id === mobileOtherId);
+    await mobileIncoming.click();
+    await waitUntil(async () => (await page.getByTestId('ontology-graph-detail-name').innerText()) === mobileOther.name, '手机端详情关系跳转');
+    assert.equal(await page.locator(`[data-testid="ontology-graph-node-${mobileOther.id}"]`).getAttribute('aria-pressed'), 'true');
     await page.getByTestId('ontology-graph-detail-close').click();
     await detail.waitFor({ state: 'detached' });
     assertNoHorizontalOverflow(await measureLayout(), '390px 关闭详情');

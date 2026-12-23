@@ -1,5 +1,5 @@
 import {readOntologyApiConfig,sessionCookieHeader} from './ontology-api-host.mjs';
-import {readRequestBody,closeIncompleteRequest} from './recognition-body.mjs';
+import {readRequestBody,closeIncompleteRequest,finishOversizedRequest} from './recognition-body.mjs';
 
 const prefix='/metaontoos-platform/data-api';
 const requestBytes=16*1024,metadataProposalBytes=24*1024,importBytes=24*1024*1024,operationBytes=64*1024,platformRecordBytes=64*1024,modelImpactBytes=512*1024,responseBytes=2*1024*1024;
@@ -384,9 +384,9 @@ export function createDataApiHandler({config,authorize,origin,timeoutMs=15000}){
    if(req.method==='PUT'||req.method==='POST'){
     const limit=target.kind==='integrationImport'?importBytes:target.kind==='metadataProposals'?metadataProposalBytes:target.kind==='modelImpact'?modelImpactBytes:target.kind==='sourceOperationInvoke'?operationBytes:target.kind==='platformRecordWrite'?platformRecordBytes:requestBytes;
     if(String(req.headers['content-type']??'').split(';',1)[0].trim().toLowerCase()!=='application/json')return finish(415,'请使用 JSON 业务请求。');
-    // Let the bounded reader consume imports before closing a rejected large upload.
-    // Closing on its headers can reset an active browser upload before it reads 413.
-    if(target.kind!=='integrationImport'&&Number(req.headers['content-length'])>limit)return finish(413,'提交内容超过允许大小，当前输入仍保留。');
+    // Answer declared oversized uploads after a short bounded drain: fetch sends 413 reliably
+    // instead of seeing a reset while its body is still in flight. Nothing is retained or forwarded.
+    if(Number(req.headers['content-length'])>limit)return finishOversizedRequest(req,()=>finish(413,'提交内容超过允许大小，当前输入仍保留。'));
     try{body=await readRequestBody(req,limit,signal);}
     catch(error){return finish(signal.aborted?503:error.status??400,'请求读取失败或超时，当前输入仍保留。');}
     let value;try{value=JSON.parse(utf8.decode(body));}catch{return finish(400,'数据配置请求无效，当前输入仍保留。');}

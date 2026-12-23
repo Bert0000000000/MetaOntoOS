@@ -390,7 +390,7 @@ function OntologyGraphCanvas({ model, selectedId, onSelect }: CanvasProps) {
 
   return (
     <div className="moo-graph__workspace" ref={workspaceRef} data-testid="ontology-graph-workspace" data-layout={compact ? 'compact' : 'wide'}>
-      <div className="moo-graph__stage">
+      <div className="moo-graph__stage" data-metaontoos-composer-bounds="">
         <div
           ref={viewportRef}
           className={`moo-graph__viewport${dragging ? ' is-panning' : ''}`}

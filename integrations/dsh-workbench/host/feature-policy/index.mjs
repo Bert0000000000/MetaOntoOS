@@ -179,6 +179,16 @@ export async function apply(ctx, config) {
       state.ready = teamEnabled ? (async () => {
         if (previousCleanup) await previousCleanup;
         if (state.disposed || !active || !owns(agent)) return;
+        // rc.4 makes Team mode a per-Session selection that defaults to off.
+        // A newly governed root inherits the published preset's Team choice;
+        // an explicit Session selection (including an opt-out) is retained.
+        const teams = ctx.get('agentTeams');
+        const subagents = ctx.get('subagents');
+        if (teams && subagents?.rootOf(agent) === agent && !teams.isEnabled(agent)
+          && !agent.session.snapshotEvents().some(event => event.type === 'team/mode')) {
+          await teams.setEnabled(agent, true);
+        }
+        if (state.disposed || !active || !owns(agent)) return;
         // The official implementation is unchanged. Its initialization scan
         // sees this exact live Agent only, under an Agent-owned plugin fiber.
         // Save the pending fiber before awaiting it so rapid select/dispose
