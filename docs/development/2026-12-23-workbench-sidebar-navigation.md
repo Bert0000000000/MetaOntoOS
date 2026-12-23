@@ -51,3 +51,10 @@
 ## 5. 提交
 
 本轮改动与证据文件按范围单独提交（仅上述源码、测试、文档与 `verification/sidebar-nav-20261223`），不包含工作区中其他会话的未提交改动。
+
+## 6. 固定本地实例复核与发布状态
+
+- 首次交付时固定本地实例（`http://127.0.0.1:3103/workbench`）仍运行 `dd763ca2`，因此页面上看不到本轮侧栏改动；两个提交仅存在于源码与隔离预览。
+- 随后执行 `npm run dev:restart`（退出码 0），`npm run dev:status` 显示 `currentRevision` 与 `runningRevision` 均为 `ca6537fc`，平台与 API 运行中。
+- 使用运行配置中的开发账号经真实登录表单只读复核：侧栏为 `业务工作台` 与 `平台管理` 分组，导航中无「平台首页」；首页显示真实图谱数据，进入本体中心后显示 `领域本体总览` 与正式数据，`pageErrors=[]`。截图见 `integrations/dsh-workbench/verification/sidebar-nav-20261223/live-3103-home.png` 与 `live-3103-onto.png`。
+- 仍未推送、未执行生产发布；生产页面不会自动更新，需另行按既有 CI/发布流程处理。
