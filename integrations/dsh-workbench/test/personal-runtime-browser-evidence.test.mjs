@@ -4,7 +4,7 @@ import {loginOwner,waitForNativeWorkspace,isKnownOfficialShellDenial,nativeChat,
 
 test('native model setup keeps rc.4 rows that start expanded open and only expands collapsed rows',async()=>{
  const calls=[];let expanded=true;
- const toggle={async getAttribute(name){assert.equal(name,'aria-expanded');return String(expanded);},async click(){calls.push('toggle');expanded=!expanded;}};
+ const toggle={async count(){return 1;},async getAttribute(name){assert.equal(name,'aria-expanded');return String(expanded);},async click(){calls.push('toggle');expanded=!expanded;}};
  const editor={getByRole(role,options){assert.equal(role,'button');assert.equal(options.name,'模型选项 1');assert.equal(options.exact,true);return toggle;}};
  await expandModelOptions(editor);
  assert.equal(expanded,true);assert.deepEqual(calls,[]);

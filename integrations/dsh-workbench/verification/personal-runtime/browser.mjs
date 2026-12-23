@@ -66,7 +66,7 @@ export async function expandModelOptions(editor,position=1) {
  // toggle a collapsed row so model options and their input-type checkboxes
  // stay mounted across official shell versions.
  const toggle=editor.getByRole('button',{name:'模型选项 '+position,exact:true});
- if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
+ if(await toggle.count()&&await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
 }
 export async function expandAdvancedSettings(editor) {
  // rc.4 renders the provider's advanced section as a FoldSection button named
@@ -182,6 +182,7 @@ export async function captureThemes(page,output,secrets) {
  const primary=dialog.getByRole('listitem').filter({hasText:'acceptance-primary'});await primary.getByRole('button',{name:/^编辑/}).click();
  await dialog.getByLabel('API 密钥',{exact:true}).waitFor();assert.equal(await dialog.getByLabel('API 密钥',{exact:true}).inputValue(),'','Existing key must never be read back into editor');
  await expandAdvancedSettings(dialog);
+ await expandModelOptions(dialog,1);
  layout.controls=[];
  for(const label of ['API 密钥','API 地址','模型 ID 1']){
   const field=dialog.getByLabel(label,{exact:true});await field.scrollIntoViewIfNeeded();const bounds=await field.boundingBox();assert.ok(bounds);
