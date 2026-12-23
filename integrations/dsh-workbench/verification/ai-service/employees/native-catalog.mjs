@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {resolve} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {safeScreenshot,openModels,closeSettings} from '../../personal-runtime/browser.mjs';
+import {MODEL_CATALOG_RPC} from '../../personal-runtime/native-rpc.mjs';
 import {dismissNativeSetup,openPlatformHome} from '../../../scripts/browser-support.mjs';
 import {employeeCatalogRoles} from './catalog-fixture.mjs';
 
@@ -27,8 +28,10 @@ export async function verifyEmployeeNativeCatalog({pages,owners,origin,command,a
  const waitPair=(tab,value)=>tab.waitForFunction(value=>{const select=document.querySelector('[aria-label="个人提供方与模型"]');return select&&[...select.querySelectorAll('optgroup option')].some(option=>option.value===value);},value);
  async function catalogDiagnosis(tab){
   const owner=ownerFor(tab);
-  const response=await tab.request.post(origin+'/api/session/modelCatalog',{headers:{Origin:origin,'X-MetaOntoOS-Account-Match':owner.accountId},data:{type:'client-request',rpcId:randomUUID(),method:'session/modelCatalog',payload:{args:{}}}}),body=await response.json(),value=body.result?.value;
-  const metadata={owner:owner.id,status:response.status(),ok:body.result?.ok===true,keys:value&&typeof value==='object'?Object.keys(value):[],groups:Array.isArray(value?.groups)?value.groups.map(g=>({id:g.id,name:g.name,models:g.models?.map(m=>({id:m.id,name:m.name}))})):[],unavailableProviders:Array.isArray(value?.failures)?value.failures.map(p=>({id:p.id,name:p.name})):[]};
+  const response=await tab.request.post(origin+'/api/'+MODEL_CATALOG_RPC,{headers:{Origin:origin,'X-MetaOntoOS-Account-Match':owner.accountId},data:{type:'client-request',rpcId:randomUUID(),method:MODEL_CATALOG_RPC,payload:{args:{}}}}),raw=await response.text();
+  let body;try{body=JSON.parse(raw);}catch{body=null;}
+  const value=body?.result?.value;
+  const metadata={owner:owner.id,rpc:MODEL_CATALOG_RPC,status:response.status(),contentType:response.headers()['content-type']??null,json:body!==null,ok:body?.result?.ok===true,keys:value&&typeof value==='object'?Object.keys(value):[],groups:Array.isArray(value?.groups)?value.groups.map(g=>({id:g.id,name:g.name,models:g.models?.map(m=>({id:m.id,name:m.name}))})):[],unavailableProviders:Array.isArray(value?.failures)?value.failures.map(p=>({id:p.id,name:p.name})):[]};
   safeMetadata(metadata);report.employeeNativeCatalogDiagnostics??=[];report.employeeNativeCatalogDiagnostics.push(metadata);
  }
  await page.getByTestId('metaontoos-center-AI').click();await catalog(page).getByRole('button',{name:'新建数字员工',exact:true}).click();
