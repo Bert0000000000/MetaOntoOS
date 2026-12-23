@@ -61,6 +61,13 @@ export async function openModels(page) {
  assert.equal(await dialog.getByRole('button',{name:'AI 配置',exact:true}).count(),0);
  return dialog;
 }
+export async function expandModelOptions(editor,position=1) {
+ // rc.4 opens a newly appended unnamed model row in the expanded state. Only
+ // toggle a collapsed row so model options and their input-type checkboxes
+ // stay mounted across official shell versions.
+ const toggle=editor.getByRole('button',{name:'模型选项 '+position,exact:true});
+ if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
+}
 export async function configureProviders(page,owner,baseURL,onProgress=()=>{}) {
  const dialog=await openModels(page);
  for(const channel of owner.channels){
@@ -76,7 +83,7 @@ export async function configureProviders(page,owner,baseURL,onProgress=()=>{}) {
   await editor.getByLabel('API 密钥',{exact:true}).fill(channel.key);
   await editor.getByRole('button',{name:'添加模型',exact:true}).click();
   await editor.getByLabel('模型 ID 1',{exact:true}).fill(channel.model);
-  await editor.getByRole('button',{name:'模型选项 1',exact:true}).click();await editor.getByRole('checkbox',{name:'图片',exact:true}).check();
+  await expandModelOptions(editor);await editor.getByRole('checkbox',{name:'图片',exact:true}).check();
   await editor.getByRole('button',{name:'创建提供商',exact:true}).click();
   const card=dialog.getByRole('listitem').filter({hasText:route});
   await card.getByText(route,{exact:true}).waitFor();await card.getByRole('button',{name:/^编辑/}).waitFor();

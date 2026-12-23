@@ -1,6 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {loginOwner,waitForNativeWorkspace,isKnownOfficialShellDenial,nativeChat} from '../verification/personal-runtime/browser.mjs';
+import {loginOwner,waitForNativeWorkspace,isKnownOfficialShellDenial,nativeChat,expandModelOptions} from '../verification/personal-runtime/browser.mjs';
+
+test('native model setup keeps rc.4 rows that start expanded open and only expands collapsed rows',async()=>{
+ const calls=[];let expanded=true;
+ const toggle={async getAttribute(name){assert.equal(name,'aria-expanded');return String(expanded);},async click(){calls.push('toggle');expanded=!expanded;}};
+ const editor={getByRole(role,options){assert.equal(role,'button');assert.equal(options.name,'模型选项 1');assert.equal(options.exact,true);return toggle;}};
+ await expandModelOptions(editor);
+ assert.equal(expanded,true);assert.deepEqual(calls,[]);
+ expanded=false;
+ await expandModelOptions(editor);
+ assert.equal(expanded,true);assert.deepEqual(calls,['toggle']);
+});
 
 test('only the official shell remoteConnection loginUrl probe is classified as known 403 noise',()=>{
  const probe={path:'/api/remoteConnection/loginUrl',method:'POST',status:403};
