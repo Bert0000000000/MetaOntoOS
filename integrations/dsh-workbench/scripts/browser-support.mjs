@@ -27,34 +27,32 @@ export async function dismissNativeSetup(page, timeout = 3000) {
 }
 
 /**
- * The grouped center menu lives in the DSH sidebar and deliberately has no
- * platform-home entry. Inside a center frame the breadcrumb returns home; from
- * a native session or another host panel the account row in the sidebar footer
- * does. An already visible home is left untouched.
+ * alpha.5 restores a native session as a sidebar panel; select the platform
+ * home explicitly instead of assuming it is the initially visible main panel.
  */
 export async function openPlatformHome(page) {
-  const home=page.getByTestId('platform-home');
-  if(await home.isVisible().catch(()=>false)){ await home.waitFor(); return; }
-  const crumb=page.getByTestId('metaontoos-home').first();
-  const account=page.locator('[aria-label="返回平台首页与账户"]').first();
-  const back=await crumb.isVisible().catch(()=>false)?crumb:account;
-  // A native setup/preview overlay can keep fading over the sidebar right
-  // after admission; retry after closing it instead of clicking through it.
-  for(let attempt=0;attempt<3;attempt++){
-    try { await back.click({timeout:2500}); break; }
-    catch {
-      await page.keyboard.press('Escape');
-      await page.waitForTimeout(400);
-      if(attempt===2)await back.click({force:true});
+  // The persistent home entry is the sidebar account row. It is available
+  // from native DSH sessions as well as from the platform's own pages.
+  const home=page.getByTestId('metaontoos-home').first();
+  if(await home.count() && await home.isVisible()){
+    // A native setup/preview overlay can keep fading over the sidebar right
+    // after admission; retry after closing it instead of clicking through it.
+    for(let attempt=0;attempt<3;attempt++){
+      try { await home.click({timeout:2500}); break; }
+      catch {
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(400);
+        if(attempt===2)await home.click({force:true});
+      }
     }
   }
-  await home.waitFor();
+  await page.getByTestId('platform-home').waitFor();
 }
 
 /**
- * Center links live in the MetaOntoOS group of DSH's native sidebar. Return to
- * platform home first when a native conversation or another host panel hides
- * the sidebar to the collapsed rail, then enter the requested center.
+ * Center links live in the MetaOntoOS workbench header, not in DSH's native
+ * sidebar. Return to platform home first when a native conversation or another
+ * host panel is currently active, then enter the requested center.
  */
 export async function openCenter(page, center) {
   const target=page.getByTestId(`metaontoos-center-${center}`).first();

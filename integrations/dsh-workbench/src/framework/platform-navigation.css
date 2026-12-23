@@ -1,167 +1,102 @@
 /*
- * MetaOntoOS-owned navigation skin. DSH keeps rendering the sidebar, the
- * New-session row and its native panel rows; every selector below belongs to
- * MetaOntoOS (`moo-*`), and the sidebar block only styles the layer that
- * MetaOntoOS contributes through the documented `sidebar.session.action`
- * HOC slot. No host node, class or variable is targeted.
+ * MetaOntoOS-owned top navigation. No selectors target DSH host nodes:
+ * the frame wraps only the registered platform page, and the home variant
+ * lives inside HomePage's own header.
  */
 
-.moo-sidebar-slot {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-}
-
-.moo-sidebar-slot__native {
+.moo-platform-nav {
+  --moo-nav-track-bg: var(--moo-color-accent-soft, #efede8);
+  --moo-nav-border: color-mix(in srgb, var(--moo-color-border, #e8e5de) 86%, transparent);
+  --moo-nav-idle: var(--moo-color-text-secondary, #56534c);
+  --moo-nav-hover: color-mix(in srgb, var(--moo-color-surface, #ffffff) 58%, transparent);
+  --moo-nav-active-bg: var(--moo-color-surface, #ffffff);
+  --moo-nav-active-fg: var(--moo-color-text, #24231f);
+  --moo-nav-active-border: var(--moo-color-border, #e8e5de);
+  --moo-nav-active-shadow: 0 1px 2px rgb(36 35 31 / .07), 0 2px 7px rgb(36 35 31 / .05);
   display: flex;
   align-items: center;
-  gap: 6px;
-  width: 100%;
+  justify-content: center;
+  flex: 1 1 auto;
   min-width: 0;
-}
-
-.moo-sidebar-slot[data-wide="false"] {
-  align-items: flex-start;
-}
-
-.moo-sidebar-nav {
-  --moo-sidebar-idle: var(--moo-color-text-secondary, #56534c);
-  --moo-sidebar-hover-bg: color-mix(in srgb, var(--moo-color-hover, #efede8) 70%, transparent);
-  --moo-sidebar-active-bg: var(--moo-color-accent-soft, #efede8);
-  --moo-sidebar-active-fg: var(--moo-color-text, #24231f);
-  --moo-sidebar-caption: var(--moo-color-muted, #6e695f);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  width: 100%;
-  min-width: 0;
-  margin: 0;
-  padding: 4px 0 6px;
-  box-sizing: border-box;
   font-family: var(--moo-font-sans, "Inter", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", sans-serif);
 }
 
-body[data-ds-dark-theme] .moo-sidebar-nav {
-  --moo-sidebar-hover-bg: color-mix(in srgb, var(--moo-color-accent, #ece5d8) 9%, transparent);
-  --moo-sidebar-active-bg: color-mix(in srgb, var(--moo-color-accent, #ece5d8) 15%, transparent);
+body[data-ds-dark-theme] .moo-platform-nav {
+  --moo-nav-track-bg: #24221e;
+  --moo-nav-border: #3c372f;
+  --moo-nav-idle: #c9c2b4;
+  --moo-nav-hover: rgb(236 229 216 / .08);
+  --moo-nav-active-bg: var(--moo-color-accent, #ece5d8);
+  --moo-nav-active-fg: var(--moo-color-on-accent, #1b1915);
+  --moo-nav-active-border: var(--moo-color-accent, #ece5d8);
+  --moo-nav-active-shadow: 0 2px 8px rgb(0 0 0 / .38);
 }
 
-.moo-sidebar-nav__group {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.moo-sidebar-nav__group + .moo-sidebar-nav__group {
-  margin-top: 8px;
-}
-
-.moo-sidebar-nav__caption {
-  display: block;
-  margin: 0;
-  padding: 4px 10px 5px;
-  color: var(--moo-sidebar-caption);
-  font-size: 11px;
-  font-weight: 550;
-  line-height: 18px;
-  letter-spacing: .04em;
-  white-space: nowrap;
-  user-select: none;
-}
-
-.moo-sidebar-nav__item {
-  appearance: none;
+.moo-platform-nav-track {
   display: flex;
   align-items: center;
-  gap: 9px;
-  width: 100%;
+  justify-content: center;
+  gap: 2px;
+  max-width: 100%;
+  padding: 3px;
+  border: 1px solid var(--moo-nav-border);
+  border-radius: 14px;
+  background: var(--moo-nav-track-bg);
+  box-shadow: inset 0 1px 1px rgb(36 35 31 / .025);
+  box-sizing: border-box;
+}
+
+.moo-platform-nav-button {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: none;
+  width: auto;
+  height: 32px;
   min-height: 32px;
   margin: 0;
-  padding: 5px 10px;
-  box-sizing: border-box;
+  padding: 0 13px;
   border: 1px solid transparent;
   border-radius: 10px;
   background: transparent;
-  color: var(--moo-sidebar-idle);
+  color: var(--moo-nav-idle);
   box-shadow: none;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 22px;
-  text-align: left;
+  font: 550 12px/1 var(--moo-font-sans, "Inter", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", sans-serif);
+  letter-spacing: .01em;
   white-space: nowrap;
   cursor: pointer;
-  transition: color .16s ease, background-color .16s ease, border-color .16s ease;
+  transition: color .16s ease, background-color .16s ease, border-color .16s ease, box-shadow .16s ease;
 }
 
-.moo-sidebar-nav__item > svg {
+.moo-platform-nav-button > span {
+  display: inline-block;
+  line-height: 1;
+}
+
+.moo-platform-nav-button > svg {
   flex: none;
   width: 16px;
   height: 16px;
 }
 
-.moo-sidebar-nav__label {
-  display: inline-block;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.moo-sidebar-nav__item:hover {
+.moo-platform-nav-button:hover {
   color: var(--moo-color-text, #24231f);
-  background: var(--moo-sidebar-hover-bg);
+  background: var(--moo-nav-hover);
 }
 
-.moo-sidebar-nav__item[aria-current="page"] {
-  color: var(--moo-sidebar-active-fg);
-  background: var(--moo-sidebar-active-bg);
-  border-color: color-mix(in srgb, var(--moo-color-border, #e8e5de) 75%, transparent);
-  font-weight: 600;
+.moo-platform-nav-button[aria-current="page"] {
+  color: var(--moo-nav-active-fg);
+  background: var(--moo-nav-active-bg);
+  border-color: var(--moo-nav-active-border);
+  box-shadow: var(--moo-nav-active-shadow);
 }
 
-.moo-sidebar-nav__item:focus-visible {
+.moo-platform-nav-button:focus-visible {
   outline: 2px solid var(--moo-color-accent, #24231f);
-  outline-offset: 1px;
+  outline-offset: 2px;
 }
-
-/* The host collapses the New-session row into its 56px rail; mirror only the
-   aspect of that state that affects MetaOntoOS-owned buttons. */
-.moo-sidebar-slot[data-wide="false"] .moo-sidebar-nav {
-  align-items: center;
-  padding: 2px 0 0;
-}
-
-.moo-sidebar-slot[data-wide="false"] .moo-sidebar-nav__group {
-  align-items: center;
-  gap: 8px;
-}
-
-.moo-sidebar-slot[data-wide="false"] .moo-sidebar-nav__group + .moo-sidebar-nav__group {
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid color-mix(in srgb, var(--moo-color-border, #e8e5de) 75%, transparent);
-}
-
-.moo-sidebar-slot[data-wide="false"] .moo-sidebar-nav__caption,
-.moo-sidebar-slot[data-wide="false"] .moo-sidebar-nav__label {
-  display: none;
-}
-
-.moo-sidebar-slot[data-wide="false"] .moo-sidebar-nav__item {
-  width: 36px;
-  height: 36px;
-  min-height: 36px;
-  justify-content: center;
-  gap: 0;
-  padding: 0;
-  border-radius: 10px;
-}
-
-/* Center frames ---------------------------------------------------------- */
 
 .moo-platform-frame {
   width: 100%;
@@ -180,79 +115,15 @@ body[data-ds-dark-theme] .moo-sidebar-nav {
   position: relative;
   z-index: 5;
   flex: none;
-  min-height: 52px;
+  min-height: 66px;
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: center;
   gap: 16px;
-  padding: 8px clamp(20px, 4vw, 40px);
+  padding: 12px clamp(20px, 4vw, 40px);
   border-bottom: 1px solid var(--moo-color-border, #e8e5de);
   background: var(--moo-color-surface, #ffffff);
   box-sizing: border-box;
-}
-
-.moo-platform-frame__crumbs {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  margin: 0;
-  font-family: var(--moo-font-sans, "Inter", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", sans-serif);
-  font-size: 13px;
-  line-height: 22px;
-}
-
-.moo-platform-frame__home {
-  appearance: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-  margin: 0;
-  padding: 4px 10px 4px 8px;
-  border: 1px solid transparent;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--moo-color-text-secondary, #56534c);
-  box-shadow: none;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 550;
-  line-height: 20px;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color .16s ease, background-color .16s ease, border-color .16s ease;
-}
-
-.moo-platform-frame__home > svg {
-  flex: none;
-  width: 15px;
-  height: 15px;
-}
-
-.moo-platform-frame__home:hover {
-  color: var(--moo-color-text, #24231f);
-  background: var(--moo-color-accent-soft, #efede8);
-  border-color: color-mix(in srgb, var(--moo-color-border, #e8e5de) 80%, transparent);
-}
-
-.moo-platform-frame__home:focus-visible {
-  outline: 2px solid var(--moo-color-accent, #24231f);
-  outline-offset: 2px;
-}
-
-.moo-platform-frame__separator {
-  flex: none;
-  color: var(--moo-color-dim, #6e695f);
-}
-
-.moo-platform-frame__current {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--moo-color-text, #24231f);
-  font-weight: 600;
 }
 
 .moo-platform-frame__body {
@@ -268,12 +139,11 @@ body[data-ds-dark-theme] .moo-sidebar-nav {
   min-height: 0;
 }
 
-/* Home header: breadcrumb on the left, actions on the right. The primary
-   switcher now lives in the DSH sidebar, so the header only needs two tracks. */
+/* Three-column home header: breadcrumb, centered switcher, actions. */
 @container (min-width: 1px) {
   .moo-home--graph .moo-home__header {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
     column-gap: 16px;
     row-gap: 0;
@@ -286,8 +156,14 @@ body[data-ds-dark-theme] .moo-sidebar-nav {
     min-width: 0;
   }
 
-  .moo-home--graph .moo-home__header > .moo-home__header-actions {
+  .moo-home--graph .moo-home__header > .moo-platform-nav {
     grid-column: 2;
+    grid-row: 1;
+    justify-self: center;
+  }
+
+  .moo-home--graph .moo-home__header > .moo-home__header-actions {
+    grid-column: 3;
     grid-row: 1;
     justify-self: end;
     width: auto;
@@ -296,20 +172,66 @@ body[data-ds-dark-theme] .moo-sidebar-nav {
   }
 }
 
-@container (max-width: 720px) {
-  .moo-platform-frame__header {
-    min-height: 48px;
-    padding: 7px 14px;
+/* On home the switcher shares one row with two side columns. Tighten the
+   gutters first so the full switcher still fits at 1440px-class desktops. */
+@container (max-width: 1250px) {
+  .moo-home--graph .moo-home__header {
+    column-gap: 8px;
+    padding-inline: clamp(20px, 2vw, 32px);
+  }
+}
+
+/* Below that, compact idle labels before either side column can collide. */
+@container (max-width: 1119px) {
+  .moo-home--graph .moo-home__header .moo-platform-nav-button:not([aria-current="page"]) > span {
+    display: none;
   }
 
-  .moo-platform-frame__home {
-    padding-inline: 6px 8px;
+  .moo-home--graph .moo-home__header .moo-platform-nav-button {
+    padding-inline: 10px;
+  }
+}
+
+/* Center frames own the whole header row and only need compaction on narrow screens. */
+@container (max-width: 760px) {
+  .moo-platform-frame .moo-platform-nav-button:not([aria-current="page"]) > span {
+    display: none;
+  }
+
+  .moo-platform-frame .moo-platform-nav-button {
+    padding-inline: 10px;
+  }
+}
+
+@container (max-width: 720px) {
+  .moo-home--graph .moo-home__header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 8px;
+  }
+
+  .moo-home--graph .moo-home__header > .moo-platform-nav {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+  }
+
+  .moo-home--graph .moo-home__header > .moo-home__header-actions {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .moo-platform-frame__header {
+    min-height: 58px;
+    padding: 10px 16px;
+  }
+
+  .moo-platform-nav-button {
+    padding-inline: 9px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .moo-sidebar-nav__item,
-  .moo-platform-frame__home {
+  .moo-platform-nav-button {
     transition: none;
   }
 }

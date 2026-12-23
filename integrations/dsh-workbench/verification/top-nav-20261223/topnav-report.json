@@ -1,0 +1,62 @@
+{
+  "checks": [
+    {
+      "name": "sidebar account row is the persistent home entry",
+      "ok": true
+    },
+    {
+      "name": "home shows the six-item top navigation",
+      "ok": true,
+      "detail": [
+        "首页",
+        "本体中心",
+        "数据中心",
+        "AI 中心",
+        "应用中心",
+        "共享配置"
+      ]
+    },
+    {
+      "name": "home marks 首页 active",
+      "ok": true
+    },
+    {
+      "name": "home navigation sits in the top frame, not in the sidebar",
+      "ok": true
+    },
+    {
+      "name": "native sidebar has no 平台首页 row",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "name": "center keeps the same top navigation",
+      "ok": true
+    },
+    {
+      "name": "本体中心 is active in the center",
+      "ok": true
+    },
+    {
+      "name": "top bar 首页 returns to the platform home",
+      "ok": true
+    },
+    {
+      "name": "top navigation is not shown inside a native DSH session",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "account row returns home from a native DSH session",
+      "ok": true
+    },
+    {
+      "name": "no page errors",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "url": "http://127.0.0.1:3103/workbench",
+  "errors": [],
+  "capturedAt": "2026-12-23T07:46:29.160Z"
+}

@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {createOntologySeed} from '../../../frontend/packages/workbench/src/services/ontology-service.ts';
-import {dismissNativeSetup, openCenter, openPlatformHome} from './browser-support.mjs';
+import {dismissNativeSetup, openCenter} from './browser-support.mjs';
 
 const require = createRequire(process.env.METAONTOOS_PLAYWRIGHT_PACKAGE || 'C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/package.json');
 const { chromium } = require('playwright');
@@ -105,7 +105,8 @@ try {
   await dismissNativeSetup(page);
   await page.getByRole('button', { name: '进入本地预览', exact: true }).click();
   await dismissNativeSetup(page);
-  await openPlatformHome(page);
+  if(await page.getByTestId('metaontoos-home').count())await page.getByTestId('metaontoos-home').click();
+  await page.getByTestId('platform-home').waitFor();
   await check('首页输入区悬浮在主区内，侧栏保持整页高度', async () => {
     await presentation('compact');
     report.desktop = await compactGeometry();

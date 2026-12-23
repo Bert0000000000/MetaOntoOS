@@ -1,16 +1,18 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { PlatformIcon } from '../icons.mjs';
 import { OntologyGraphHome } from './ontology-graph/OntologyGraphHome';
+import { PlatformNavigation, type PlatformCenterId } from './PlatformNavigation';
 
 export interface HomePageProps {
   onOpenCenter: (id: string) => void;
+  onSelectCenter: (id: PlatformCenterId) => void;
   onOpenConversation: () => void;
   onSignOut: () => void;
   identityLabel: string;
   isPreview: boolean;
 }
 
-export function HomePage({ onOpenCenter, onOpenConversation, onSignOut, identityLabel, isPreview }: HomePageProps) {
+export function HomePage({ onOpenCenter, onSelectCenter, onOpenConversation, onSignOut, identityLabel, isPreview }: HomePageProps) {
   const [accountOpen, setAccountOpen] = useState(false);
   const accountRef = useRef<HTMLDivElement>(null);
   const accountButtonRef = useRef<HTMLButtonElement>(null);
@@ -26,6 +28,7 @@ export function HomePage({ onOpenCenter, onOpenConversation, onSignOut, identity
   return <div className="moo-home moo-home--graph" data-testid="platform-home">
     <header className="moo-home__header">
       <div className="moo-home__breadcrumb"><span>工作台</span><span aria-hidden="true">/</span><span>首页</span></div>
+      <PlatformNavigation active="HOME" onSelectCenter={onSelectCenter} />
       <div className="moo-home__header-actions">
         <button type="button" className="moo-graph__new-chat" data-testid="home-new-chat" title="新建对话" onClick={onOpenConversation}>
           <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
