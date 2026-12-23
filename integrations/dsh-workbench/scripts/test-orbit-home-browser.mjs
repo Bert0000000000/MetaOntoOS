@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
-import { dismissNativeSetup } from './browser-support.mjs';
+import { dismissNativeSetup, openPlatformHome } from './browser-support.mjs';
 import { createOntologySeed } from '../../../frontend/packages/workbench/src/services/ontology-service.ts';
 
 /*
@@ -146,8 +146,7 @@ async function openHome() {
   if (await preview.count()) await preview.click();
   await page.locator('.moo-auth-layer').waitFor({ state: 'hidden' });
   await dismissNativeSetup(page);
-  if (await page.getByTestId('metaontoos-home').count()) await page.getByTestId('metaontoos-home').click();
-  await page.getByTestId('platform-home').waitFor();
+  await openPlatformHome(page);
   await page.getByTestId('ontology-graph-home').waitFor();
 }
 async function waitForStats(state, label = '图谱统计') {
@@ -464,7 +463,8 @@ try {
 
     await page.getByTestId('home-new-chat').click();
     await page.getByTestId('platform-home').waitFor({ state: 'hidden' });
-    await page.getByTestId('metaontoos-home').click();
+    // The native conversation panel has no breadcrumb: the sidebar account row returns home.
+    await openPlatformHome(page);
     await page.getByTestId('platform-home').waitFor({ state: 'visible' });
     await page.locator('[data-testid="ontology-graph-node-home-order"]').waitFor();
     await waitForStats(fixture, '新建对话返回首页');

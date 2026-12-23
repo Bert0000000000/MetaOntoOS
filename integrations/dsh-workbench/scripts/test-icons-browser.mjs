@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {openCenter} from './browser-support.mjs';
+import {openCenter, openPlatformHome} from './browser-support.mjs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -51,7 +51,7 @@ async function drawn(svg) {
   assert.ok(geometry.width >= 12 && geometry.width <= 32 && geometry.height >= 12 && geometry.height <= 32, JSON.stringify(geometry));
   assert.ok(geometry.inkWidth > 0 && geometry.inkHeight > 0 && geometry.display !== 'none', JSON.stringify(geometry));
 }
-async function home() { await page.getByTestId('metaontoos-home').click(); await page.getByTestId('platform-home').waitFor(); }
+async function home() { await openPlatformHome(page); }
 try {
   await page.goto(runtime.entryUrl);
   await page.waitForLoadState('networkidle');
@@ -63,9 +63,9 @@ try {
     try { await button.waitFor({ state: 'visible', timeout: 1200 }); } catch { break; }
     await button.click();
   }
-  await page.getByTestId('platform-home').waitFor();
-  await check('首页和五中心侧栏使用实际绘制的 SVG 图标', async () => {
-    for (const id of ['metaontoos-home', ...['ONTO', 'DATA', 'AI', 'APP', 'SHARED'].map(id => `metaontoos-center-${id}`)]) {
+  await openPlatformHome(page);
+  await check('侧栏五个中心入口使用实际绘制的 SVG 图标', async () => {
+    for (const id of ['ONTO', 'DATA', 'AI', 'APP', 'SHARED'].map(id => `metaontoos-center-${id}`)) {
       await drawn(page.getByTestId(id).locator('svg[data-metaontoos-icon]'));
     }
     await page.screenshot({ path: resolve(output, 'home-light.png') });
@@ -100,13 +100,13 @@ try {
   await check('明暗主题中图标继承当前颜色并保持可见', async () => {
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.waitForFunction(() => document.body.hasAttribute('data-ds-dark-theme'));
-    const darkColor = await page.getByTestId('metaontoos-home').locator('svg').evaluate(node => getComputedStyle(node).color);
+    const darkColor = await page.getByTestId('metaontoos-center-ONTO').locator('svg').evaluate(node => getComputedStyle(node).color);
     await openCenter(page,'ONTO');
     await drawn(page.getByTestId('metaontoos-center-ONTO').locator('svg[data-metaontoos-icon]'));
     await page.screenshot({ path: resolve(output, 'home-dark.png') });
     await page.emulateMedia({ colorScheme: 'light' });
     await page.waitForFunction(() => !document.body.hasAttribute('data-ds-dark-theme'));
-    const restoredColor = await page.getByTestId('metaontoos-home').locator('svg').evaluate(node => getComputedStyle(node).color);
+    const restoredColor = await page.getByTestId('metaontoos-center-ONTO').locator('svg').evaluate(node => getComputedStyle(node).color);
     assert.notEqual(darkColor, restoredColor);
   });
   await check('侧栏收起后的图标仍清晰可点，五中心导航保持可用', async () => {

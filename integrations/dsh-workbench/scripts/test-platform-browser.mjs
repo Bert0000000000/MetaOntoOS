@@ -54,11 +54,25 @@ try {
     }
     await page.getByRole('button', { name: '进入本地预览', exact: true }).click();
     await onboarding();
-    // alpha.5 restores the native session after sign-in; the platform home is a sidebar panel.
+    // The native session can be restored after sign-in; openPlatformHome uses the breadcrumb or account row.
     await openPlatformHome(page);
     await page.frameLocator('[data-testid="platform-home-orbit"]').locator('#stat-objects').waitFor();
     await noOverflow('.moo-home');
     await page.screenshot({ path: resolve(output, 'home-desktop.png') });
+  });
+  await check('侧栏按业务工作台与平台管理分组，平台首页不在侧栏', async () => {
+    const nav = page.locator('[data-metaontoos-primary-nav]');
+    await nav.waitFor();
+    const groups = await nav.locator('.moo-sidebar-nav__group').evaluateAll(nodes => nodes.map(node => ({
+      label: node.querySelector('.moo-sidebar-nav__caption')?.textContent?.trim(),
+      items: [...node.querySelectorAll('.moo-sidebar-nav__item')].map(item => item.textContent.trim()),
+    })));
+    assert.deepEqual(groups, [
+      { label: '业务工作台', items: ['本体中心', '数据中心', 'AI 中心', '应用中心'] },
+      { label: '平台管理', items: ['共享配置'] },
+    ]);
+    assert.equal(await nav.getByRole('button', { name: '平台首页', exact: true }).count(), 0);
+    assert.equal(await page.locator('[data-metaontoos-sidebar] .moo-sidebar-slot__native').getByRole('button', { name: '新建会话', exact: true }).count(), 1, 'the native New-session row stays host-owned and is not duplicated');
   });
   await check('刷新恢复星图首页，五中心都进入各自业务页面', async () => {
     await page.evaluate(()=>window.stop()).catch(()=>{});await page.reload({waitUntil:"domcontentloaded"});
@@ -82,7 +96,7 @@ try {
     await page.getByRole('button', { name: '新建会话', exact: true }).first().click();
     await page.locator('[data-conversation-content] [contenteditable="true"]').waitFor();
     assert.equal(await page.locator('[data-conversation-content]').count(), 1);
-    await page.getByTestId('metaontoos-home').click();
+    await openPlatformHome(page);
     await page.frameLocator('[data-testid="platform-home-orbit"]').locator('#stat-objects').waitFor();
   });
   await check('390px登录和首页不溢出，账户退出清除预览恢复', async () => {

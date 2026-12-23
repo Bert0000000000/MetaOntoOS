@@ -36,14 +36,17 @@ test('loginOwner verifies the owner session and waits for mounted native UI with
    first(){return this;},
    async waitFor(options={}){
     if(kind==='testid'&&arg==='platform-home'){calls.push(['platform-home']);return;}
+    if(kind==='account'){calls.push(['account-home']);return;}
     if(kind==='conversation'){calls.push(['conversation',options.timeout]);return;}
     if(kind==='optional-button'||kind==='welcome'){const error=new Error('not shown in this fixture');error.name='TimeoutError';throw error;}
     throw new Error('unexpected waitFor '+kind+' '+String(arg));
    },
    async fill(value){calls.push(['fill',String(arg),value]);},
-   async click(){calls.push(['click',String(arg)]);},
+   async click(){calls.push(['click',kind,String(arg)]);},
    async count(){assert.equal(kind,'testid');assert.equal(arg,'metaontoos-home');return 0;},
-   async isVisible(){throw new Error('absent locator must not report visible');},
+   // The grouped sidebar has no platform-home row, so the home is not visible yet, the
+   // center-frame breadcrumb is absent, and only the sidebar account row is visible.
+   async isVisible(){if(kind==='account')return true;if(kind==='testid'&&(arg==='platform-home'||arg==='metaontoos-home'))return false;throw new Error('locator must not report visible '+kind+' '+String(arg));},
   };
  }
  const page={
@@ -56,7 +59,11 @@ test('loginOwner verifies the owner session and waits for mounted native UI with
   },
   getByText(text,options){assert.equal(text,'开始使用');assert.equal(options?.exact,true);return locator('welcome',text);},
   getByTestId(id){return locator('testid',id);},
-  locator(selector){assert.equal(selector,'[data-conversation-session]');return locator('conversation',selector);},
+  locator(selector){
+   if(selector==='[data-conversation-session]')return locator('conversation',selector);
+   assert.equal(selector,'[aria-label="返回平台首页与账户"]');
+   return locator('account',selector);
+  },
   async waitForURL(predicate,options){
    assert.equal(options.waitUntil,'domcontentloaded');assert.equal(options.timeout,100000);
    assert.equal(predicate(new URL(origin+'/workbench')),true);assert.equal(predicate(new URL(origin+'/login')),false);
@@ -73,10 +80,12 @@ test('loginOwner verifies the owner session and waits for mounted native UI with
  };
  await loginOwner(page,origin,{accountId:'acct-a',email:'a@example.test'},'correct horse');
  assert.deepEqual(calls.filter(entry=>entry[0]==='fill'),[['fill','工作邮箱','a@example.test'],['fill','密码','correct horse']]);
- assert.ok(calls.some(entry=>entry[0]==='click'&&entry[1]==='登录并进入工作台'));
- const names=calls.map(entry=>entry[0]);
- assert.ok(names.indexOf('session-probe')<names.indexOf('conversation'));
- assert.ok(names.indexOf('conversation')<names.indexOf('document-complete'));
+  assert.ok(calls.some(entry=>entry[0]==='click'&&entry[1]==='login-button'));
+  const names=calls.map(entry=>entry[0]);
+  assert.ok(names.indexOf('account-home')<names.indexOf('platform-home'),'home opens through the visible account row, not a duplicate sidebar row');
+  assert.ok(names.indexOf('platform-home')<names.indexOf('conversation'),'home is ready before the native session barrier');
+  assert.ok(names.indexOf('session-probe')<names.indexOf('conversation'));
+  assert.ok(names.indexOf('conversation')<names.indexOf('document-complete'));
 });
 
 test('native image chat waits for the official upload-ready state before pressing Enter',async()=>{

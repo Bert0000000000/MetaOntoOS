@@ -26,7 +26,7 @@ import { panelFromWorkbenchSearch,aiAreaFromWorkbenchSearch } from './workbench-
 import { AuthGate } from './framework/AuthGate';
 import type { PlatformConfig, PlatformIdentity } from './framework/auth';
 import { HomePage } from './framework/HomePage';
-import { PlatformCenterFrame, type PlatformCenterId } from './framework/PlatformNavigation';
+import { PlatformCenterFrame, PlatformSidebarSlotLayer, type PlatformCenterId } from './framework/PlatformNavigation';
 import { WebsitePanel } from './framework/WebsitePanel';
 import { useLoginBarrier } from './framework/use-login-barrier';
 import frameworkStyles from './framework/login.css';
@@ -418,7 +418,6 @@ export function apply(ctx: Context) {
     if (!user) return <div aria-busy="true" />;
     return <HomePage key={platformIdentityKey(user)} identityLabel={user?.label || '正在准备…'} isPreview={user?.isPreview ?? false}
       onOpenCenter={id => ctx.layout.selectPanel(`metaontoos-center-${id}` as MainPanelId)}
-      onSelectCenter={selectCenter}
       onOpenConversation={() => ctx.layout.selectPanel(null)} onSignOut={() => { void signOut(); }} />;
   }
   function selectCenter(id: PlatformCenterId) {
@@ -502,7 +501,8 @@ export function apply(ctx: Context) {
     const dispose = ctx.slots.register({ name: 'main', key: HOME }, PlatformHome);
     const disposeWebsite = ctx.slots.register({ name: 'main', key: WEBSITE }, PlatformWebsite);
     // Let the official Workspace restoration reveal the signed-in account's
-    // personal Session. The platform home remains available from the sidebar.
+    // personal Session. The platform home stays reachable from the center
+    // frame breadcrumb and from the account row, never as a sidebar row.
     const stopNavigation=observeRecognitionNavigation(window,id=>ctx.layout.selectPanel(id as MainPanelId));
     const stopChartNavigation=observeOntologyObjectNavigation(window,(id:string)=>ctx.layout.selectPanel(id as MainPanelId));
     const stopApplicationNavigation=observeProposalNavigation(window,(id:string)=>ctx.layout.selectPanel(id as MainPanelId));
@@ -516,7 +516,19 @@ export function apply(ctx: Context) {
   }, 'metaontoos.brand.title');
   function SidebarBrandName() { const brand = useBrand(); return <span>{brand.platformName}</span>; }
   function SidebarBrandMark({ size }: { size: number }) { return <BrandMark size={size} />; }
-  ctx.effect(() => ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id: HOME, label: '平台首页', order: -60 }, () => <span data-testid={HOME} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 18, height: 18 }}><PlatformIcon name="home" size={18} /></span>)));
+  // Grouped primary menu inside the official `sidebar.session.action` HOC layer:
+  // DSH keeps the native New-session button (forwarded `children`), its collapse
+  // rail and its own panel rows. MetaOntoOS only contributes the grouped rows;
+  // HOME is intentionally not a sidebar row (frame breadcrumb + account return).
+  function SidebarSessionAction({ wide, children, usePanelInfo }: {
+    wide: boolean;
+    children?: React.ReactNode;
+    usePanelInfo: <T>(selector: (info: { activePanelId: string | null }) => T) => T;
+  }) {
+    const activePanelId = usePanelInfo(info => info.activePanelId);
+    return <PlatformSidebarSlotLayer wide={wide} activePanelId={activePanelId} onSelectCenter={selectCenter}>{children}</PlatformSidebarSlotLayer>;
+  }
+  ctx.effect(() => ctx.slots.inject('sidebar.session.action', () => ctx.slots.register({ name: 'sidebar.session.action', id: 'metaontoos-sidebar-nav', order: 0 }, SidebarSessionAction)));
   ctx.effect(() => ctx.slots.inject('sidebar.panellist.actions', () => ctx.slots.register({ name: 'sidebar.panellist.actions', id: 'metaontoos-panel-more', order: -10 }, PanelMoreMenu)));
   ctx.effect(() => ctx.slots.inject('sidebar.brand.name', () => ctx.slots.register({ name: 'sidebar.brand.name', priority: -10 }, SidebarBrandName)));
   ctx.effect(() => ctx.slots.inject('sidebar.brand.mark', () => ctx.slots.register({ name: 'sidebar.brand.mark', priority: -10 }, SidebarBrandMark)));
