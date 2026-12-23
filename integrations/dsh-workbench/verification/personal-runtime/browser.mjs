@@ -68,6 +68,19 @@ export async function expandModelOptions(editor,position=1) {
  const toggle=editor.getByRole('button',{name:'模型选项 '+position,exact:true});
  if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
 }
+export async function expandAdvancedSettings(editor) {
+ // rc.4 renders the provider's advanced section as a FoldSection button named
+ // 高级设置 (collapsed by default). Older shells use a summary named 自定义设置.
+ // Open only a collapsed section so an already-expanded editor stays visible.
+ const toggle=editor.getByRole('button',{name:'高级设置',exact:true});
+ if(await toggle.count()){
+  if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
+  return;
+ }
+ const legacy=editor.locator('summary').filter({hasText:'自定义设置'});
+ if(await legacy.count()){await legacy.click();return;}
+ assert.fail('模型提供商编辑器缺少可展开的设置区域');
+}
 export async function configureProviders(page,owner,baseURL,onProgress=()=>{}) {
  const dialog=await openModels(page);
  for(const channel of owner.channels){
@@ -168,7 +181,7 @@ export async function captureThemes(page,output,secrets) {
  const layout=await dialog.evaluate(node=>({viewport:innerWidth,clientWidth:node.clientWidth,scrollWidth:node.scrollWidth,rect:node.getBoundingClientRect().toJSON()}));
  const primary=dialog.getByRole('listitem').filter({hasText:'acceptance-primary'});await primary.getByRole('button',{name:/^编辑/}).click();
  await dialog.getByLabel('API 密钥',{exact:true}).waitFor();assert.equal(await dialog.getByLabel('API 密钥',{exact:true}).inputValue(),'','Existing key must never be read back into editor');
- await dialog.locator('summary').filter({hasText:'自定义设置'}).click();
+ await expandAdvancedSettings(dialog);
  layout.controls=[];
  for(const label of ['API 密钥','API 地址','模型 ID 1']){
   const field=dialog.getByLabel(label,{exact:true});await field.scrollIntoViewIfNeeded();const bounds=await field.boundingBox();assert.ok(bounds);
