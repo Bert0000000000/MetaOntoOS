@@ -56,7 +56,12 @@ try {
     await onboarding();
     // alpha.5 restores the native session after sign-in; the platform home is a sidebar panel.
     await openPlatformHome(page);
-    await page.frameLocator('[data-testid="platform-home-orbit"]').locator('#stat-objects').waitFor();
+    // The formal home renders the live published-model ontology graph directly,
+    // not the retired OrbitHome iframe. In this unconfigured preview it settles
+    // in one of the three explicit graph states.
+    await page.getByTestId('ontology-graph-home').waitFor();
+    await page.locator('[data-testid="ontology-graph-viewport"], [data-testid="ontology-graph-empty"], [data-testid="ontology-graph-error"]').first().waitFor();
+    assert.equal(await page.locator('[data-testid="platform-home"] iframe').count(), 0, '正式首页不能再渲染旧 iframe 星图');
     await noOverflow('.moo-home');
     await page.screenshot({ path: resolve(output, 'home-desktop.png') });
   });
@@ -66,7 +71,7 @@ try {
     await openPlatformHome(page);
     for (const [id, name] of [['ONTO','本体中心'],['DATA','数据中心'],['AI','AI 中心'],['APP','应用中心'],['SHARED','共享配置']]) {
       await openCenter(page,id);
-      if (id === 'ONTO') { await page.getByRole('button',{name:'新建 / 编辑本体',exact:true}).waitFor(); }
+      if (id === 'ONTO') { await page.locator('[data-ols="new-ontology"]').waitFor(); }
       else if(id==='SHARED')await page.getByTestId('shared-frontend').waitFor();
       else if(id==='AI')await page.getByTestId('ai-frontend').waitFor();
       else if(id==='DATA')await page.getByTestId('data-center').waitFor();
@@ -83,7 +88,9 @@ try {
     await page.locator('[data-conversation-content] [contenteditable="true"]').waitFor();
     assert.equal(await page.locator('[data-conversation-content]').count(), 1);
     await page.getByTestId('metaontoos-home').click();
-    await page.frameLocator('[data-testid="platform-home-orbit"]').locator('#stat-objects').waitFor();
+    await page.getByTestId('platform-home').waitFor();
+    await page.getByTestId('ontology-graph-home').waitFor();
+    await page.locator('[data-testid="ontology-graph-viewport"], [data-testid="ontology-graph-empty"], [data-testid="ontology-graph-error"]').first().waitFor();
   });
   await check('390px登录和首页不溢出，账户退出清除预览恢复', async () => {
     await page.setViewportSize({ width: 390, height: 844 });

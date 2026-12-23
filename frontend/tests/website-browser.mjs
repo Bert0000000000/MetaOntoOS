@@ -142,9 +142,9 @@ try {
   });
   await check('平台中心、主区官网保留会话草稿与退出返回正式登录均可用', async () => {
     await page.getByTestId('metaontoos-center-ONTO').click();
-    // alpha.5 opens the ontology center on its model workspace; the module main
-    // The ontology center now opens the kernel model workspace directly.
-    await page.getByRole('button',{name:'新建 / 编辑本体',exact:true}).waitFor();
+    // The ontology center now opens the domain lifecycle overview with its
+    // canonical "新建本体" action instead of the retired model landing button.
+    await page.locator('[data-ols="new-ontology"]').waitFor();
     await page.locator('[data-metaontoos-main="ONTO"]').waitFor();
     await page.getByTestId('metaontoos-home').click();
     await page.getByRole('button',{name:'新建会话',exact:true}).filter({hasText:'新会话'}).click();await onboarding();

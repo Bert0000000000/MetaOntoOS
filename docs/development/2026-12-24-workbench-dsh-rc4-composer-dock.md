@@ -14,6 +14,8 @@
 - `src/recognition-body.mjs`：新增 `finishOversizedRequest`，对带 `Content-Length` 的超限上传短时丢弃读取（不保留字节、不转发），读完或 150 ms 后给出可读 413；仍超时的不完整上传由既有 `closeIncompleteRequest` 关闭并清理监听。语义、数据与本体代理宿主共用该入口（本体代理覆盖 recognition 的 24 MiB / 2 MiB / 1 MiB 分路上限）；未声明长度的流式超限继续由有界读取即时拒绝。
 - `scripts/test-orbit-home-browser.mjs`：按 rc.4 新 DOM 与浮动叠层测量停靠根/卡片/图谱控件，断言卡片不遮控件且控件命中点不被宿主输入层拦截；补充窄屏详情滚动到操作项与节点跳转断言。
 - `scripts/test-shared-service-browser.mjs`：不为原生 DSH 新会话恢复已退役的侧栏中心入口，也不弱化断言；验收的 `openSharedCenter` 改走 `browser-support.openCenter`，从常驻账户行返回平台首页后再打开共享配置中心（rc.4 原生会话没有平台顶部导航）。配置路径支持 `METAONTOOS_API_CONFIG`，以便在隔离探针工作区运行；新增 `test/shared-acceptance-navigation.test.mjs` 锁定该导航前置与 `shared-frontend` 就绪断言。
+- `scripts/test-platform-browser.mjs` 与 `frontend/tests/website-browser.mjs`：只迁移已退役的界面选择器，保留原验收目标。正式首页现在直接渲染 `ontology-graph-home`（无 `platform-home-orbit` iframe），平台验收改为等待正式图谱首页及其显式落定状态；本体中心现为领域本体生命周期总览，两个验收通过规范的 `[data-ols="new-ontology"]` 新建本体动作确认到达，不再等待旧模型落页按钮「新建 / 编辑本体」。五中心到达、无旧 iframe/原型、会话草稿、官网往返、移动端不溢出与退出等断言保持不变。
+- 新增 `test/formal-acceptance-ui-contract.test.mjs`：静态锁定上述两个浏览器验收等待正式图谱首页/落定状态与当前本体中心动作，不得回退到旧 Orbit iframe 或旧按钮文案。
 - 新增 `test/oversized-upload-response.test.mjs`，覆盖 4 MiB 完整上传可读 413 以及不完整声明超限上传在 300 ms 内拒绝并释放监听。
 - 扩展 `test/composer-clearance-layout.test.mjs`：锁定 rc.4 紧凑 dock 的命中范围、卡片上移与实测底边净空、图谱舞台边界标记及窄屏详情留白的静态回归。
 
@@ -23,14 +25,18 @@
 - `npm run typecheck --prefix integrations/dsh-workbench` → 退出码 **0**。
 - `npm run build:platform --prefix integrations/dsh-workbench` → 退出码 **0**（611 files）。
 - `npm test --prefix integrations/dsh-workbench` → 加入验收导航回归后退出码 **0**；728 tests，719 pass，9 skipped，0 fail。`node --test integrations/dsh-workbench/test/recognition-proxy.test.mjs integrations/dsh-workbench/test/recognition-body-timeout.test.mjs integrations/dsh-workbench/test/oversized-upload-response.test.mjs` 连续六次退出码 **0**。
+- 加入正式验收 UI 契约回归后的最终 `npm test --prefix integrations/dsh-workbench` → 退出码 **0**；730 tests，721 pass，9 skipped，0 fail。`node scripts/quality-gate.mjs` → 退出码 **0**；29/29 通过（含 QA-01）。
 - 双运行时：`METAONTOOS_DSH_REQUIRE_DUAL_RUNTIME=true node --test integrations/dsh-workbench/test/dsh-feature-policy.test.mjs integrations/dsh-workbench/test/dsh-runtime-config.test.mjs integrations/dsh-workbench/test/dsh-runtime-host.test.mjs` → 退出码 **0**；27/27 pass。
 - 独立 rc.4 浏览器探针：`node .local/rc4-probe/run-probe.mjs orbit` → 退出码 **0**；10/10 通过，仅 4 条预期上游不可达 503 日志。
 - 独立 rc.4 共享服务验收（隔离随机工作区；`CI=true METAONTOOS_PLAYWRIGHT_PACKAGE=.github/ci/package.json`，经探针运行完整 `scripts/test-shared-service-browser.mjs`）→ 退出码 **0**；13/13 PASS，包括「发布Team后官方网页可新建会话，原生输入区可编辑且无模型请求」及后续并发、断网恢复、390px 与数据库一致检查。未触及固定开发实例。
+- 验收选择器迁移后的独立 rc.4 探针：`node .local/rc4-probe/run-probe.mjs platform` → 退出码 **0**，`test-platform-browser.mjs` 8/8 PASS；`node .local/rc4-probe/run-probe.mjs frontend/tests/website-browser.mjs`（临时自有 Vite 5174 代理至探针 3201，验完关闭）→ 退出码 **0**，`website-browser.mjs` 9/9 PASS。探针产生的 `frontend/verification` 截图与报告已恢复，不进入提交。
+- `node --test integrations/dsh-workbench/test/formal-acceptance-ui-contract.test.mjs` → 退出码 **0**，2/2 pass。
 - `npm run build --prefix frontend` → 退出码 **0**。
 - `node scripts/quality-gate.mjs` → 退出码 **0**；29/29 通过。
 - CI 的完整 source 测试命令（本地 Linux 命令在 Windows 展开）→ 退出码 **1**；2130 tests，2119 pass，2 fail，9 skipped。两项失败均为与本轮无关的既有 Windows ACL 用例 `scripts/tests/ontology-storage-runtime.test.mjs` 的 `EXTERNAL_COMMAND_FAILED`（`scripts/ontology-storage.mjs secureDirectory`），不在本轮修改范围；本地 source 不报告全绿。
-- 首次提交 `ad735f9e` 的 GitHub Actions run `51390478667`：**Source tests and builds、Workflow validation、Merge quality gate 与五个 prototype Browser job 均 success**；仅 `Browser (website and official dsh)` failure。失败定位为上述验收 helper 在原生 DSH 新会话里直接点击未挂载的 `metaontoos-center-SHARED`，超时；基线 `e1301b86` 同一用例也已同样超时。隔离 rc.4 探针实跑修复后的完整验收 13/13，待本 helper 提交后的新 CI 复验。
+- 首次提交 `ad735f9e` 的 GitHub Actions run `51390478667`：**Source tests and builds、Workflow validation、Merge quality gate 与五个 prototype Browser job 均 success**；仅 `Browser (website and official dsh)` failure。失败定位为上述验收 helper 在原生 DSH 新会话里直接点击未挂载的 `metaontoos-center-SHARED`，超时；基线 `e1301b86` 同一用例也已同样超时。隔离 rc.4 探针实跑修复后的完整验收 13/13。
+- 第二次提交 `d4e36017` 的 GitHub Actions run `51398663683`（`Browser (website and official dsh)`）：共享服务验收三阶段 **均退出码 0**，隔离 rc.4 证据 `shared-service/report.json` 的 15 项 checks 全部 `passed=true`，`servedClientMatches=true`、`serviceRestartReadback=true`、`readOnlyVerified=true`，`errors` 与 `modelRequests` 为空；同时该 job 仍因两个独立旧选择器失败：`frontend/tests/website-browser.mjs` 等待已退役按钮「新建 / 编辑本体」、`scripts/test-platform-browser.mjs` 等待已退役的 `platform-home-orbit` iframe。CI 其余脚本（orbit、state、effects、globe、layout、performance、runtime、modal、motion、account/bootstrap/entry 等）均退出码 0。本轮已按正式 UI 迁移这两个验收并在隔离 rc.4 探针全量通过，待提交推送后的新 CI 复验。
 
 ## 状态
 
-本地已修复，首轮修复 `ad735f9e` 已推送；就该提交而言，除共享服务验收入口外 CI 其余已报告门禁均通过，验收 helper 修复后的新 CI 与生产验证仍待完成。未重启固定开发实例，未执行生产发布或生产数据库操作。
+本地已修复并完成选择器迁移：`ad735f9e` 的共享服务验收 helper 修复已在 `d4e36017` 的 CI 中三阶段实跑通过；旧平台/官网选择器迁移后的完整 `platform` 验收脚本已在独立 rc.4 探针实跑通过，待提交推送后的新 CI 与生产验证完成。未重启固定开发实例，未执行生产发布或生产数据库操作。
