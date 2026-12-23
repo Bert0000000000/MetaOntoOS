@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import React from 'react';
 import {modelComponentDriver,dataText,findDataElement} from './model-workspace-component-driver.mjs';
 import {canonicalModelDigest} from '../src/services/model-contract-validation.ts';
@@ -29,6 +30,7 @@ test('the nine-tab Studio exposes document recognition on its catalog and respec
  try{
   await view.waitFor(tree=>entry(tree).length===1,{label:'catalog document recognition entry rendered'});
   assert.match(dataText(entry(view.tree)[0]),/上传文档识别/);
+  assert.equal(entry(view.tree)[0].props['aria-label'],'上传文档识别','the decorative upload glyph must not leak into the accessible name');
   entry(view.tree)[0].props.onClick();
   assert.equal(opened,1,'the catalog entry requests the recognition overlay');
  }finally{view.unmount();}
@@ -42,6 +44,13 @@ test('the nine-tab Studio exposes document recognition on its catalog and respec
   await noService.flush();
   assert.equal(entry(noService.tree).length,0,'no entry is shown without a recognition implementation');
  }finally{noService.unmount();}
+});
+
+test('every formal recognition entry exposes the clean accessible name used by browser acceptance',async()=>{
+ const source=await readFile(new URL('../src/features/ontology/kernel/OntologyLifecycleStudio.tsx',import.meta.url),'utf8');
+ const buttons=[...source.matchAll(/<button\b[^>]*className="ols-btn ols-btn--recognition"[^>]*>/g)].map(match=>match[0]);
+ assert.equal(buttons.length,3,'domain, catalog overview and concept headers each render a recognition entry');
+ for(const button of buttons)assert.match(button,/aria-label="上传文档识别"/,'the exact role name must not include the visible decorative glyph');
 });
 
 test('opening recognition from the Studio keeps the authoring surface mounted and closes back to it',async()=>{

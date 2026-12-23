@@ -879,7 +879,7 @@ export function OntologyLifecycleStudio({service,identityKey,canWrite=true,sessi
          <div><h1>{selectedDomain}</h1><p className="ols-lede">{selectedMeta?.desc??'自定义业务领域'} · 共 {selectedGroup?.items.length??0} 个本体概念，各自维护版本、对象类型与共享资产。</p></div>
         </div>
        </div>
-       <div className="ols-page-actions">{canWrite&&onOpenRecognition&&<button type="button" className="ols-btn ols-btn--recognition" data-ols="open-recognition" onClick={onOpenRecognition}>⇪ 上传文档识别</button>}<button type="button" className="ols-btn ols-btn--primary" data-ols="new-ontology" disabled={!canWrite||!!snapshot.pending} onClick={()=>openDialog({kind:'ontology'})}>＋ 新建本体</button></div>
+       <div className="ols-page-actions">{canWrite&&onOpenRecognition&&<button type="button" aria-label="上传文档识别" className="ols-btn ols-btn--recognition" data-ols="open-recognition" onClick={onOpenRecognition}>⇪ 上传文档识别</button>}<button type="button" className="ols-btn ols-btn--primary" data-ols="new-ontology" disabled={!canWrite||!!snapshot.pending} onClick={()=>openDialog({kind:'ontology'})}>＋ 新建本体</button></div>
       </header>
      </>:<>
       <header className="ols-page-head">
@@ -888,7 +888,7 @@ export function OntologyLifecycleStudio({service,identityKey,canWrite=true,sessi
         <h1>领域本体总览</h1>
         <p className="ols-lede">从业务领域进入本体容器，查看其中按版本管理的本体概念，再向内展开对象类型与共享资产；每一次修改都经过保存草稿、校验与发布。</p>
        </div>
-        <div className="ols-page-actions">{canWrite&&onOpenRecognition&&<button type="button" className="ols-btn ols-btn--recognition" data-ols="open-recognition" onClick={onOpenRecognition}>⇪ 上传文档识别</button>}<button type="button" className="ols-btn ols-btn--primary" data-ols="new-ontology" disabled={!canWrite||!!snapshot.pending} onClick={()=>openDialog({kind:'ontology'})}>＋ 新建本体</button></div>
+        <div className="ols-page-actions">{canWrite&&onOpenRecognition&&<button type="button" aria-label="上传文档识别" className="ols-btn ols-btn--recognition" data-ols="open-recognition" onClick={onOpenRecognition}>⇪ 上传文档识别</button>}<button type="button" className="ols-btn ols-btn--primary" data-ols="new-ontology" disabled={!canWrite||!!snapshot.pending} onClick={()=>openDialog({kind:'ontology'})}>＋ 新建本体</button></div>
       </header>
       <div className="ols-hierarchy" aria-label="本体层级说明">
        <div className="ols-hierarchy-step"><span className="ols-hierarchy-num">L1</span><div><strong>业务领域</strong><small>一个领域就是一个本体容器</small></div></div>
@@ -983,7 +983,7 @@ export function OntologyLifecycleStudio({service,identityKey,canWrite=true,sessi
      <header className="ols-hero">
       <div className="ols-hero-copy"><p className="ols-eyebrow">{domain} / 本体容器</p><h1>{modelName}</h1><p>{typeof meta.description==='string'&&meta.description?meta.description:'尚未填写本体说明。'}</p><div className="ols-hero-meta"><code>{editor.key.modelId}</code><span>版本 {versionLabel(editor.key.version)}</span><span>{statusLabel(savedStatus)}</span>{editor.saved&&<span>修订 {editor.saved.revision}</span>}</div></div>
       <div className="ols-hero-actions">
-      {canWrite&&onOpenRecognition&&<button type="button" className="ols-btn ols-btn--recognition" data-ols="open-recognition" title="上传 Excel、CSV、Word 或 PDF，经识别候选审核后采纳为本体定义" onClick={onOpenRecognition}>⇪ 上传文档识别</button>}
+      {canWrite&&onOpenRecognition&&<button type="button" aria-label="上传文档识别" className="ols-btn ols-btn--recognition" data-ols="open-recognition" title="上传 Excel、CSV、Word 或 PDF，经识别候选审核后采纳为本体定义" onClick={onOpenRecognition}>⇪ 上传文档识别</button>}
       <button type="button" className="ols-btn" data-ols="export-definition" data-export-state={exportState?.kind} aria-label={`导出定义（${exportState?.label??'工作草稿'}）`} title={`${exportState?.label??'工作草稿'}：仅导出当前真实模型的正式定义，不含实例事实、凭据或执行数据`} onClick={exportDefinition}>导出定义</button>
       <button type="button" className="ols-btn" data-ols="validate" disabled={!writable||busy||dirty||!editor.saved||savedStatus==='published'} onClick={()=>void check()}>{snapshot.busy==='check'?'校验中…':'校验草稿'}</button>
       <button type="button" className="ols-btn ols-btn--primary" data-ols="publish" disabled={!canWrite||!session.canPublish||busy} onClick={()=>void publish()}>{savedStatus==='published'?'已发布':'发布生效'}</button>
