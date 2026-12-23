@@ -776,3 +776,8 @@
   .ols-onboarding-hint{padding:11px 12px;gap:9px}
   .ols-onboarding-hint p{line-height:1.65}
 }
+
+/* `.ols button{color:inherit}` outranks single-class button rules, which left filled
+   buttons (primary accent / solid danger) inheriting the page ink and turning
+   invisible in light and dark palettes. Keep the on-accent text on filled controls. */
+.ols .ols-btn--primary,.ols .ols-btn--danger-solid{color:var(--ols-on-accent)}

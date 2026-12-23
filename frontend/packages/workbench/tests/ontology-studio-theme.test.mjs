@@ -93,6 +93,28 @@ test('formal lifecycle studio consumes only host theme roles outside its token d
   }
 });
 
+test('filled studio buttons keep on-accent text above the generic button color reset', () => {
+  const lifecycle = read('../src/features/ontology/kernel/ontology-lifecycle-studio.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.match(lifecycle, /\.ols button,[^{]*\{font:inherit;color:inherit\}/);
+  // Regression: `.ols button{color:inherit}` (one class + one type) outranked the
+  // single-class `.ols-btn--primary` / `.ols-btn--danger-solid` rules, so filled
+  // buttons inherited the page ink and became unreadable in light and dark palettes.
+  const rule = lifecycle.match(/([^{}]+)\{color:var\(--ols-on-accent\)\}/g)?.find(entry => entry.includes('.ols-btn--primary'));
+  assert.ok(rule, 'filled studio buttons need an explicit on-accent color rule');
+  const [selectorText] = rule.split('{');
+  const specificity = (selector) => {
+    const classes = (selector.match(/\.[a-zA-Z_][\w-]*/g) ?? []).length;
+    const types = (selector.replace(/\.[a-zA-Z_][\w-]*/g, '').match(/\b(button|input|select|textarea|a)\b/g) ?? []).length;
+    return classes * 100 + types;
+  };
+  for (const selector of selectorText.split(',').map(value => value.trim())) {
+    assert.ok(specificity(selector) > specificity('.ols button'), `${selector} must outrank the generic reset`);
+  }
+  assert.ok(lifecycle.indexOf(rule) > lifecycle.indexOf('.ols button,.ols input,.ols select,.ols textarea{font:inherit;color:inherit}'));
+  assert.ok(rule.includes('.ols-btn--danger-solid') || lifecycle.includes('.ols-btn--danger-solid{color:var(--ols-on-accent)'), 'solid danger buttons also need the on-accent color');
+  assert.match(lifecycle, /\.ols-btn--primary\{[^}]*background:linear-gradient\(135deg,var\(--ols-accent\),var\(--ols-accent-strong\)\)/);
+});
+
 test('role mapping covers neutral layers, semantic states, accents, overlays and fills', () => {
   const expect = (token, prop, needle, gradient = false) => {
     const mapped = studioThemedColor(token, prop, gradient);
