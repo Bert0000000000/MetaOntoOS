@@ -13,6 +13,7 @@
 - `host/feature-policy/index.mjs`：受管根 Agent 在应用启用 Team 的预设时继承 Team 选择；已有显式 `team/mode` 会话事件（含主动关闭）保持不变。`test/dsh-feature-policy.test.mjs` 仅迁移到 rc.4 插件依赖顺序与工具目录 API（`tools.getAll` / 新错误文案），断言强度不变。
 - `src/recognition-body.mjs`：新增 `finishOversizedRequest`，对带 `Content-Length` 的超限上传短时丢弃读取（不保留字节、不转发），读完或 150 ms 后给出可读 413；仍超时的不完整上传由既有 `closeIncompleteRequest` 关闭并清理监听。语义、数据与本体代理宿主共用该入口（本体代理覆盖 recognition 的 24 MiB / 2 MiB / 1 MiB 分路上限）；未声明长度的流式超限继续由有界读取即时拒绝。
 - `scripts/test-orbit-home-browser.mjs`：按 rc.4 新 DOM 与浮动叠层测量停靠根/卡片/图谱控件，断言卡片不遮控件且控件命中点不被宿主输入层拦截；补充窄屏详情滚动到操作项与节点跳转断言。
+- `scripts/test-shared-service-browser.mjs`：不为原生 DSH 新会话恢复已退役的侧栏中心入口，也不弱化断言；验收的 `openSharedCenter` 改走 `browser-support.openCenter`，从常驻账户行返回平台首页后再打开共享配置中心（rc.4 原生会话没有平台顶部导航）。配置路径支持 `METAONTOOS_API_CONFIG`，以便在隔离探针工作区运行；新增 `test/shared-acceptance-navigation.test.mjs` 锁定该导航前置与 `shared-frontend` 就绪断言。
 - 新增 `test/oversized-upload-response.test.mjs`，覆盖 4 MiB 完整上传可读 413 以及不完整声明超限上传在 300 ms 内拒绝并释放监听。
 - 扩展 `test/composer-clearance-layout.test.mjs`：锁定 rc.4 紧凑 dock 的命中范围、卡片上移与实测底边净空、图谱舞台边界标记及窄屏详情留白的静态回归。
 
@@ -21,13 +22,15 @@
 - `npm run setup --prefix integrations/dsh-workbench` → 退出码 **0**；在独立 `.local/node_modules` 安装 rc.4 并重建（683 packages）。
 - `npm run typecheck --prefix integrations/dsh-workbench` → 退出码 **0**。
 - `npm run build:platform --prefix integrations/dsh-workbench` → 退出码 **0**（611 files）。
-- `npm test --prefix integrations/dsh-workbench` → 连续两次退出码 **0**；727 tests，718 pass，9 skipped，0 fail。`node --test integrations/dsh-workbench/test/recognition-proxy.test.mjs integrations/dsh-workbench/test/recognition-body-timeout.test.mjs integrations/dsh-workbench/test/oversized-upload-response.test.mjs` 连续六次退出码 **0**。
+- `npm test --prefix integrations/dsh-workbench` → 加入验收导航回归后退出码 **0**；728 tests，719 pass，9 skipped，0 fail。`node --test integrations/dsh-workbench/test/recognition-proxy.test.mjs integrations/dsh-workbench/test/recognition-body-timeout.test.mjs integrations/dsh-workbench/test/oversized-upload-response.test.mjs` 连续六次退出码 **0**。
 - 双运行时：`METAONTOOS_DSH_REQUIRE_DUAL_RUNTIME=true node --test integrations/dsh-workbench/test/dsh-feature-policy.test.mjs integrations/dsh-workbench/test/dsh-runtime-config.test.mjs integrations/dsh-workbench/test/dsh-runtime-host.test.mjs` → 退出码 **0**；27/27 pass。
 - 独立 rc.4 浏览器探针：`node .local/rc4-probe/run-probe.mjs orbit` → 退出码 **0**；10/10 通过，仅 4 条预期上游不可达 503 日志。
+- 独立 rc.4 共享服务验收（隔离随机工作区；`CI=true METAONTOOS_PLAYWRIGHT_PACKAGE=.github/ci/package.json`，经探针运行完整 `scripts/test-shared-service-browser.mjs`）→ 退出码 **0**；13/13 PASS，包括「发布Team后官方网页可新建会话，原生输入区可编辑且无模型请求」及后续并发、断网恢复、390px 与数据库一致检查。未触及固定开发实例。
 - `npm run build --prefix frontend` → 退出码 **0**。
 - `node scripts/quality-gate.mjs` → 退出码 **0**；29/29 通过。
-- CI 的完整 source 测试命令（本地 Linux 命令在 Windows 展开）→ 退出码 **1**；2130 tests，2119 pass，2 fail，9 skipped。两项失败均为与本轮无关的既有 Windows ACL 用例 `scripts/tests/ontology-storage-runtime.test.mjs` 的 `EXTERNAL_COMMAND_FAILED`（`scripts/ontology-storage.mjs secureDirectory`），不在本轮修改范围；不报告 source 全绿。CI 的 Linux 浏览器/数据库/镜像/发布门禁本轮未触发，均为**未验证**。
+- CI 的完整 source 测试命令（本地 Linux 命令在 Windows 展开）→ 退出码 **1**；2130 tests，2119 pass，2 fail，9 skipped。两项失败均为与本轮无关的既有 Windows ACL 用例 `scripts/tests/ontology-storage-runtime.test.mjs` 的 `EXTERNAL_COMMAND_FAILED`（`scripts/ontology-storage.mjs secureDirectory`），不在本轮修改范围；本地 source 不报告全绿。
+- 首次提交 `ad735f9e` 的 GitHub Actions run `51390478667`：**Source tests and builds、Workflow validation、Merge quality gate 与五个 prototype Browser job 均 success**；仅 `Browser (website and official dsh)` failure。失败定位为上述验收 helper 在原生 DSH 新会话里直接点击未挂载的 `metaontoos-center-SHARED`，超时；基线 `e1301b86` 同一用例也已同样超时。隔离 rc.4 探针实跑修复后的完整验收 13/13，待本 helper 提交后的新 CI 复验。
 
 ## 状态
 
-本地已修复待生产验证。未重启固定开发实例，未执行生产发布、数据库操作或推送；CI 全绿与生产验证需提交后在仓库既有流程完成。
+本地已修复，首轮修复 `ad735f9e` 已推送；就该提交而言，除共享服务验收入口外 CI 其余已报告门禁均通过，验收 helper 修复后的新 CI 与生产验证仍待完成。未重启固定开发实例，未执行生产发布或生产数据库操作。

@@ -4,10 +4,10 @@ import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
 import {createHash,randomUUID,randomBytes} from 'node:crypto';
-import {dismissNativeSetup} from './browser-support.mjs';
+import {dismissNativeSetup,openCenter} from './browser-support.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),platformDir=process.env.METAONTOOS_PLATFORM_DIR||'.local/platform';
 const runtime=JSON.parse(await readFile(process.env.METAONTOOS_RUNTIME_FILE||resolve(root,platformDir,'runtime.json'),'utf8'));
-const config=JSON.parse(await readFile(resolve(root,'../../backend/.local/runtime-config.json'),'utf8'));
+const config=JSON.parse(await readFile(process.env.METAONTOOS_API_CONFIG||resolve(root,'../../backend/.local/runtime-config.json'),'utf8'));
 const restarting=process.argv.includes('--restart-readback'),readonly=process.argv.includes('--read-only');
 if(!restarting&&!readonly&&process.env.CI!=='true'&&process.env.METAONTOOS_ACCEPTANCE_MUTATIONS!=='true')throw Error('Explicit acceptance mutation authorization is required.');
 if(process.env.CI!=='true'&&!config.workspaceId.startsWith('shared-acceptance-'))throw Error('Local browser acceptance requires a separate shared-acceptance workspace.');
@@ -34,11 +34,10 @@ async function ensurePlatformShell(current){
     try{await overlay.waitFor({state:'hidden',timeout:6000});return;}catch{await current.waitForTimeout(500);}
   }
 }
-/** Select the shared center, re-entering the shell if a login overlay appears between admission and the click. */
+/** Select the shared center, returning from a native conversation or re-entering the shell if admission intercepts the click. */
 async function openSharedCenter(current){
-  const shared=current.getByTestId('metaontoos-center-SHARED');
   for(let attempt=0;attempt<3;attempt++){
-    try{await shared.click({timeout:5000});break;}
+    try{await openCenter(current,'SHARED');break;}
     catch{await ensurePlatformShell(current);await current.waitForTimeout(300);}
   }
   await current.getByTestId('shared-frontend').waitFor();
