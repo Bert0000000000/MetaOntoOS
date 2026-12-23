@@ -18,6 +18,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync } fr
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
+import { openCenter } from './browser-support.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, '../../..');
@@ -478,8 +479,7 @@ async function ensureCatalog() {
       const back = ols.locator('[data-ols="back-catalog"]');
       if (await back.count()) { await back.first().click().catch(() => {}); await sleep(500); continue; }
     }
-    const nav = page.locator('[data-testid="metaontoos-center-ONTO"]');
-    if (await nav.isVisible().catch(() => false)) await nav.click().catch(() => {});
+    await openCenter(page, 'ONTO').catch(() => {});
     await sleep(600);
   }
   const loading = await ols.locator('.ols-loading').allInnerTexts().catch(() => []);
@@ -879,7 +879,7 @@ try {
     await page.waitForURL(u => u.pathname === '/workbench', { waitUntil: 'domcontentloaded', timeout: 60000 });
   }
   await page.locator('[data-testid="metaontoos-center-ONTO"]').waitFor({ state: 'visible', timeout: 30000 });
-  await page.locator('[data-testid="metaontoos-center-ONTO"]').click();
+  await openCenter(page, 'ONTO');
   await ols.locator('[data-ols="domain-card"]').first().waitFor({ state: 'visible', timeout: 30000 });
   await waitUntil(async () => (await ols.locator('[data-ols="catalog"] h1').first().innerText()).includes('领域本体总览'), { timeout: 10000, label: '本体中心目录加载' });
   log('[setup] logged in; ONTO center catalog ready');
@@ -1443,7 +1443,7 @@ try {
 
   await step('S17', '刷新后持久化 + P0-1 回归：目录卡片反映内核状态；从目录重新打开草稿可继续编辑（非只读），保存 #3 后 1.0 修订递增', async () => {
     await reloadWorkbench('S17');
-    await page.locator('[data-testid="metaontoos-center-ONTO"]').click();
+    await openCenter(page, 'ONTO');
     const sr = await searchCatalogFor(S.ontologyId);
     const card = sr.locator(`[data-ols="ontology-card"][data-model-id="${S.ontologyId}"]`);
     await card.waitFor({ state: 'visible', timeout: 10000 });
@@ -1700,7 +1700,7 @@ try {
 
   await step('S23', '最终刷新读回：页面刷新后目录仍可检索到隔离本体并展示草稿摘要；无未捕获前端异常', async () => {
     await reloadWorkbench('S23');
-    await page.locator('[data-testid="metaontoos-center-ONTO"]').click();
+    await openCenter(page, 'ONTO');
     const sr = await searchCatalogFor(S.ontologyId);
     const card = sr.locator(`[data-ols="ontology-card"][data-model-id="${S.ontologyId}"]`);
     await card.waitFor({ state: 'visible', timeout: 10000 });
@@ -1728,7 +1728,7 @@ try {
       if (page && !page.isClosed()) {
         try {
           await reloadWorkbench('cleanup');
-          await page.locator('[data-testid="metaontoos-center-ONTO"]').click();
+          await openCenter(page, 'ONTO');
           const sr = await searchCatalogFor(S.ontologyId);
           await waitUntil(async () => { const t = await text(sr); return t.includes('找到 0 个匹配') && t.includes('没有匹配的本体'); }, { timeout: 15000, label: '回滚后目录搜索不到测试本体' });
           cleanup.uiAfterRestore = { searchResults: await text(sr.locator('header p')) };

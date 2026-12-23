@@ -4,7 +4,7 @@ import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
-import {dismissNativeSetup} from './browser-support.mjs';
+import {dismissNativeSetup, openCenter} from './browser-support.mjs';
 import {createOntologySeed} from '../../../frontend/packages/workbench/src/services/ontology-service.ts';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -36,7 +36,7 @@ async function open(){
   current.on('response',async response=>{if(new URL(response.url()).pathname==='/plugins/'){const delivered=await response.body().catch(()=>Buffer.alloc(0));if(readbackOnly)report.restartServedClientMatches ||= delivered.includes(client);else report.servedClientMatches ||= delivered.includes(client);}});
   await current.goto(runtime.entryUrl,{waitUntil:'domcontentloaded'});await dismissNativeSetup(current);
   const preview=current.getByRole('button',{name:'进入本地预览',exact:true});if(await preview.isVisible())await preview.click();
-  await dismissNativeSetup(current);if(await current.getByTestId('metaontoos-home').count())await current.getByTestId('metaontoos-home').click();await current.getByTestId('metaontoos-center-ONTO').click();await current.getByRole('button',{name:'既有建模'}).click();await current.getByTestId('ontology-frontend').waitFor();
+  await dismissNativeSetup(current);if(await current.getByTestId('metaontoos-home').count())await current.getByTestId('metaontoos-home').click();await openCenter(current,'ONTO');await current.getByRole('button',{name:'既有建模'}).click();await current.getByTestId('ontology-frontend').waitFor();
   return {page:current,context};
 }
 async function api(current,path,method='GET',body){return await current.evaluate(async({path,method,body,prefix})=>{const response=await fetch(prefix+path,{method,credentials:'same-origin',headers:body===undefined?{}:{'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});return {status:response.status,body:await response.json()};},{path,method,body,prefix});}
@@ -53,7 +53,7 @@ async function chatSession(current){
   await current.getByRole('button',{name:'新建会话',exact:true}).first().click();
   const workspace=current.getByRole('button',{name:'选择工作区',exact:true});await workspace.waitFor();
   if(await workspace.innerText()!=='默认工作区'){await workspace.click();try{await current.getByRole('menuitem',{name:'默认工作区',exact:true}).click({timeout:5000});}catch{/* default workspace stays active */}}
-  await current.getByTestId('metaontoos-center-ONTO').click();await current.getByRole('button',{name:'既有建模'}).click();await current.getByTestId('ontology-frontend').waitFor();await officialEditor(current).waitFor();await officialEditor(current).fill(chatDraft);
+  await openCenter(current,'ONTO');await current.getByRole('button',{name:'既有建模'}).click();await current.getByTestId('ontology-frontend').waitFor();await officialEditor(current).waitFor();await officialEditor(current).fill(chatDraft);
 }
 async function create(current){await current.getByRole('button',{name:/^[+＋] 创建$/}).click();await wizard(current).waitFor();}
 async function next(current){await wizard(current).getByRole('button',{name:'下一步',exact:true}).click();}

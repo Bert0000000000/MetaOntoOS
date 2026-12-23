@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assertRecognitionAcceptanceScope } from '../../../scripts/recognition-acceptance-scope.mjs';
-import { dismissNativeSetup } from './browser-support.mjs';
+import { dismissNativeSetup, openCenter} from './browser-support.mjs';
 
 // The review surface is the unified RecognitionToolPanel: files are parsed by the real
 // parser/API, analysis is explicitly requested, and candidates are read-only unless an
@@ -83,7 +83,7 @@ try {
   const preview = page.getByRole('button', { name: '进入本地预览', exact: true });
   try { await preview.waitFor({ timeout: 5000 }); await preview.click(); } catch { /* account deployments enter the workbench directly */ }
   await dismissNativeSetup(page);
-  await page.getByTestId('metaontoos-center-ONTO').click();
+  await openCenter(page,'ONTO');
   await page.getByRole('button', { name: '上传文档识别', exact: true }).click();
   await dialog().waitFor();
 

@@ -47,6 +47,20 @@ export async function openPlatformHome(page) {
   await page.getByTestId('platform-home').waitFor();
 }
 
+/**
+ * Center links live in the MetaOntoOS workbench header, not in DSH's native
+ * sidebar. Return to platform home first when a native conversation or another
+ * host panel is currently active, then enter the requested center.
+ */
+export async function openCenter(page, center) {
+  const target=page.getByTestId(`metaontoos-center-${center}`).first();
+  if(!(await target.isVisible().catch(()=>false))){
+    await openPlatformHome(page);
+  }
+  await target.waitFor({state:'visible'});
+  await target.click();
+}
+
 /** Media emulation resolves before dsh's native presenter applies the resolved palette. */
 export async function setNativeColorScheme(page, colorScheme) {
   await page.emulateMedia({colorScheme});

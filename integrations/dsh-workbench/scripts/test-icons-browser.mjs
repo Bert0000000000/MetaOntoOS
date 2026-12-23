@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {openCenter} from './browser-support.mjs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -100,6 +101,7 @@ try {
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.waitForFunction(() => document.body.hasAttribute('data-ds-dark-theme'));
     const darkColor = await page.getByTestId('metaontoos-home').locator('svg').evaluate(node => getComputedStyle(node).color);
+    await openCenter(page,'ONTO');
     await drawn(page.getByTestId('metaontoos-center-ONTO').locator('svg[data-metaontoos-icon]'));
     await page.screenshot({ path: resolve(output, 'home-dark.png') });
     await page.emulateMedia({ colorScheme: 'light' });
@@ -111,8 +113,8 @@ try {
     await page.getByRole('button', { name: '收起侧边栏', exact: true }).click();
     await page.waitForFunction(() => document.querySelector('[data-sidebar-collapsed="true"]'));
     for (const id of ['ONTO', 'DATA', 'AI', 'APP', 'SHARED']) {
+      await openCenter(page,id);
       await drawn(page.getByTestId(`metaontoos-center-${id}`).locator('svg[data-metaontoos-icon]'));
-      await page.getByTestId(`metaontoos-center-${id}`).click();
       await page.locator(`[data-metaontoos-main="${id}"]`).waitFor();
     }
     await home();

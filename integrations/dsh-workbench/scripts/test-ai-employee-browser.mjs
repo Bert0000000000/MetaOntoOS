@@ -7,7 +7,7 @@ import {createHash,randomUUID} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {setTimeout as delay} from 'node:timers/promises';
 import {assertAiAcceptanceScope} from '../../../scripts/ai-acceptance-scope.mjs';
-import {dismissNativeSetup,setNativeColorScheme} from './browser-support.mjs';
+import {dismissNativeSetup,setNativeColorScheme, openCenter} from './browser-support.mjs';
 
 const integration=fileURLToPath(new URL('../',import.meta.url)),project=resolve(integration,'../..');
 const runtime=JSON.parse(await readFile(process.env.METAONTOOS_RUNTIME_FILE,'utf8')),config=JSON.parse(await readFile(process.env.METAONTOOS_API_CONFIG,'utf8'));
@@ -47,7 +47,7 @@ async function open(){
  tab.on('response',async response=>{if(new URL(response.url()).pathname==='/plugins/'){const data=await response.body().catch(()=>Buffer.alloc(0));report.servedClientMatches ||= data.includes(client);}});
  await tab.goto(runtime.origin+'/login',{waitUntil:'domcontentloaded'});await tab.getByLabel('工作邮箱',{exact:true}).fill(account.email);await tab.getByLabel('密码',{exact:true}).fill(account.password);await tab.getByRole('button',{name:'登录并进入工作台',exact:true}).click();await tab.waitForURL(url=>url.pathname==='/workbench',{waitUntil:'domcontentloaded',timeout:100000});
  const session=await tab.request.get(runtime.origin+'/metaontoos-platform/auth/session',{headers:{Origin:runtime.origin}});assert.equal(session.status(),200,'Employee browser must establish the real account session');assert.equal((await session.json()).user?.id,account.accountId,'Employee browser must confirm the owned account identity');
- await tab.locator('.moo-auth-layer').waitFor({state:'hidden'}).catch(()=>{});await dismissNativeSetup(tab);await tab.getByTestId('metaontoos-center-AI').click();await catalog(tab).waitFor();report.accountSession={mode:'account',verified:true,accountId:account.accountId};return tab;
+ await tab.locator('.moo-auth-layer').waitFor({state:'hidden'}).catch(()=>{});await dismissNativeSetup(tab);await openCenter(tab,'AI');await catalog(tab).waitFor();report.accountSession={mode:'account',verified:true,accountId:account.accountId};return tab;
 }
 async function api(path,method='GET',payload,tab=page,shared=false){const response=await tab.request.fetch(runtime.origin+(shared?'/metaontoos-platform/shared-api':prefix)+path,{method,headers:{Origin:runtime.origin,...(payload===undefined?{}:{'Content-Type':'application/json'})},...(payload===undefined?{}:{data:payload})});return {status:response.status(),body:await response.json()};}
 async function command(action,payload){const state=(await api('/state','GET',undefined,page,true)).body.state;const response=await api('/commands','POST',{revision:state.revision,action,payload},page,true);assert.equal(response.status,200);return response.body.state;}
@@ -74,7 +74,7 @@ async function changes(id){return sql.begin(async tx=>{await tx`select set_confi
 async function select(name,tab=page){await catalog(tab).getByRole('button').filter({hasText:name}).click();await detail(tab).getByRole('heading',{name,exact:true}).waitFor();}
 async function save(name){await detail().getByRole('button',{name:'保存草稿',exact:true}).click();await detail().getByRole('heading',{name,exact:true}).waitFor();await detail().getByRole('status').filter({hasText:'有未保存'}).waitFor({state:'hidden'});await detail().getByRole('status').filter({hasText:'正在提交'}).waitFor({state:'hidden'});}
 async function reloadDraft(discard=false){await detail().getByRole('button',{name:'读取最新草稿',exact:true}).click();const modal=page.getByRole('dialog',{name:'读取最新草稿',exact:true});await modal.getByRole('button',{name:discard?'放弃当前修改并读取':'读取最新草稿',exact:true}).click();}
-async function centerRoundTrip(){await page.getByTestId('metaontoos-center-SHARED').click();await page.getByTestId('shared-frontend').waitFor();await page.getByTestId('metaontoos-center-AI').click();await detail().waitFor();}
+async function centerRoundTrip(){await openCenter(page,'SHARED');await page.getByTestId('shared-frontend').waitFor();await openCenter(page,'AI');await detail().waitFor();}
 try{
  page=await open();
  await check('实际主入口只有四个区域，默认员工空目录，未开放服务有明确状态',async()=>{
@@ -165,7 +165,7 @@ try{
  await check('API 真正重启与独立浏览器仍从数据库读回同一员工和不可变版本',async()=>{
   assert.equal(typeof process.send,'function','Owned launcher IPC is required for restart');const restarted=new Promise((ok,no)=>{const timer=setTimeout(()=>no(Error('Owned API restart timed out')),30000);process.once('message',message=>{clearTimeout(timer);message?.type==='api-restarted'?ok(message):no(Error('Owned API restart failed'));});});process.send({type:'restart-api'});const receipt=await restarted;assert.notEqual(receipt.beforePid,receipt.afterPid);report.restart={beforePid:receipt.beforePid,afterPid:receipt.afterPid};
   const tab=await open();await catalog(tab).getByLabel('搜索数字员工',{exact:true}).fill(expectedEmployee.key);await catalog(tab).getByRole('button',{name:'搜索',exact:true}).click();await select(expectedEmployee.name,tab);assert.deepEqual(await assertEmployeePersistence(employee.id,expectedEmployee,tab),employee);await assertEmployeeForm(expectedEmployee,tab);const fixed=(await api('/resources/'+employee.id+'/versions/1','GET',undefined,tab)).body;assert.equal(fixed.version,1);assert.equal(fixed.name,expectedPublished.name);assert.deepEqual(fixed.config,expectedPublished.config);await tab.close();
-  await page.reload({waitUntil:'networkidle'});await dismissNativeSetup(page);await page.getByTestId('metaontoos-center-AI').click();await catalog().getByLabel('搜索数字员工',{exact:true}).fill(expectedEmployee.key);await catalog().getByRole('button',{name:'搜索',exact:true}).click();await select(expectedEmployee.name);await assertEmployeePersistence(employee.id,expectedEmployee);await assertEmployeeForm(expectedEmployee);
+  await page.reload({waitUntil:'networkidle'});await dismissNativeSetup(page);await openCenter(page,'AI');await catalog().getByLabel('搜索数字员工',{exact:true}).fill(expectedEmployee.key);await catalog().getByRole('button',{name:'搜索',exact:true}).click();await select(expectedEmployee.name);await assertEmployeePersistence(employee.id,expectedEmployee);await assertEmployeeForm(expectedEmployee);
  });
  await check('390px 的角色技能和最终保存操作均可触达，浅深主题无横向溢出',async()=>{
   await page.setViewportSize({width:390,height:844});await detail().getByLabel('工作指令',{exact:true}).fill('移动端保存完整员工 '+suffix);

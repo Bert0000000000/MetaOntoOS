@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {createOntologySeed} from '../../../frontend/packages/workbench/src/services/ontology-service.ts';
-import {dismissNativeSetup} from './browser-support.mjs';
+import {dismissNativeSetup, openCenter} from './browser-support.mjs';
 
 const require = createRequire(process.env.METAONTOOS_PLAYWRIGHT_PACKAGE || 'C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/package.json');
 const { chromium } = require('playwright');
@@ -88,14 +88,14 @@ async function singleComposer() {
   }
 }
 async function center(id) {
-  await page.getByTestId(`metaontoos-center-${id}`).click();
+  await openCenter(page,id);
   await page.locator(`[data-metaontoos-main="${id}"]`).waitFor();
   await singleComposer();
-  await page.locator('[data-metaontoos-main] [data-metaontoos-scroll]').waitFor();
+  await page.locator('[data-metaontoos-main] [data-metaontoos-scroll], [data-metaontoos-main] [data-metaontoos-composer-scroll]').waitFor();
   assert.equal(await page.locator('[data-metaontoos-main] iframe').count(),0);
 }
 async function canvasEnd() {
-  return page.locator('[data-metaontoos-main] [data-metaontoos-scroll]').evaluate(node => {
+  return page.locator('[data-metaontoos-main] [data-metaontoos-scroll], [data-metaontoos-main] [data-metaontoos-composer-scroll]').evaluate(node => {
     node.scrollTo({top:node.scrollHeight,behavior:'instant'});
     return {bottom:node.lastElementChild.getBoundingClientRect().bottom,clearance:parseFloat(node.style.getPropertyValue('--metaontoos-composer-clearance'))};
   });
@@ -126,12 +126,14 @@ try {
     sessionId = await page.locator('[data-conversation-content]').getAttribute('data-conversation-session');
     roster = await page.locator('[data-row-key^="session:"]').evaluateAll(nodes => nodes.map(node => node.dataset.rowKey).sort());
     await editor().fill(draft);
-    await check('五中心主区内保持单个官方输入区和当前草稿', async () => {
+    await check('五中心主区铺满宿主列直到下边缘，单个悬浮输入区不挤压页面且草稿保留', async () => {
       for (const id of ['ONTO', 'DATA', 'AI', 'APP', 'SHARED']) {
-        await center(id); await presentation('compact'); await compactGeometry();
-        const main = await page.locator(`[data-metaontoos-main="${id}"]`).boundingBox();
+        await center(id); await presentation('compact'); const column = (await compactGeometry()).main;
+        const root = await page.locator(`[data-platform-frame="${id}"]`).boundingBox();
         const input = await dock().boundingBox();
-        assert.ok(input.y + input.height < main.y + main.height);
+        assert.ok(Math.abs(root.y - column.top) < 1, `${id} root starts at host column top`);
+        assert.ok(Math.abs(root.y + root.height - column.bottom) < 1, `${id} root fills behind floating composer to host column bottom`);
+        assert.ok(input.y > root.y && input.y + input.height <= column.bottom + 1, `${id} composer floats inside the full-height page`);
       }
       await center('ONTO');
       await page.screenshot({ path: resolve(output, 'module-desktop.png') });
@@ -141,7 +143,7 @@ try {
       for (const id of ['ONTO', 'DATA', 'AI', 'APP', 'SHARED']) {
         await center(id); await compactGeometry();
         const main = await page.locator(`[data-metaontoos-main="${id}"]`).boundingBox();
-        const canvas = page.locator('[data-metaontoos-main] [data-metaontoos-scroll]');
+        const canvas = page.locator('[data-metaontoos-main] [data-metaontoos-scroll], [data-metaontoos-main] [data-metaontoos-composer-scroll]');
         const box = await canvas.boundingBox();
         const input = await dock().boundingBox();
         assert.ok(Math.abs(box.y + box.height - main.y - main.height) < 1, 'native canvas reaches the bottom of the main area');
@@ -150,10 +152,10 @@ try {
         await compactGeometry();
         // Canvas replacement schedules its business-column alignment through the
         // host MutationObserver/rAF; being inside main is an earlier condition.
-        const alignmentBefore=await page.evaluate(()=>{const dock=document.querySelector('[data-testid="metaontoos-chat-dock"]')?.getBoundingClientRect(),bounds=document.querySelector('[data-metaontoos-input-bounds]')?.getBoundingClientRect();return dock&&bounds?dock.left+dock.width/2-bounds.left-bounds.width/2:null;});
-        await page.waitForFunction(()=>{const dock=document.querySelector('[data-testid="metaontoos-chat-dock"]')?.getBoundingClientRect(),bounds=document.querySelector('[data-metaontoos-input-bounds]')?.getBoundingClientRect();return dock&&bounds&&Math.abs(dock.left+dock.width/2-bounds.left-bounds.width/2)<1;});
+        const alignmentBefore=await page.evaluate(()=>{const dock=document.querySelector('[data-testid="metaontoos-chat-dock"]')?.getBoundingClientRect(),bounds=document.querySelector('[data-metaontoos-input-bounds]')?.getBoundingClientRect()||document.querySelector('[data-metaontoos-main] [data-metaontoos-composer-scroll], [data-metaontoos-main] [data-metaontoos-scroll]')?.getBoundingClientRect();return dock&&bounds?dock.left+dock.width/2-bounds.left-bounds.width/2:null;});
+        await page.waitForFunction(()=>{const dock=document.querySelector('[data-testid="metaontoos-chat-dock"]')?.getBoundingClientRect(),bounds=document.querySelector('[data-metaontoos-input-bounds]')?.getBoundingClientRect()||document.querySelector('[data-metaontoos-main] [data-metaontoos-composer-scroll], [data-metaontoos-main] [data-metaontoos-scroll]')?.getBoundingClientRect();return dock&&bounds&&Math.abs(dock.left+dock.width/2-bounds.left-bounds.width/2)<1;});
         const current = await dock().boundingBox();
-        const bounds=await page.locator('[data-metaontoos-input-bounds]').boundingBox();
+        const bounds=await page.locator('[data-metaontoos-input-bounds]').count()?await page.locator('[data-metaontoos-input-bounds]').boundingBox():await page.locator('[data-metaontoos-main] [data-metaontoos-composer-scroll], [data-metaontoos-main] [data-metaontoos-scroll]').first().boundingBox();
         assert.ok(Math.abs(current.x + current.width / 2 - bounds.x - bounds.width / 2) < 1, 'input is centred on business content');
         assert.ok(metrics.clearance >= current.height + 24);
         assert.ok(metrics.bottom < current.y, 'last content can scroll above the input');
@@ -186,7 +188,7 @@ try {
       report.aiLongFormLayouts=[];
       for(const size of [{width:1680,height:1050},{width:390,height:844}]){
         await page.setViewportSize(size);await compactGeometry();await singleComposer();
-        const canvas=page.locator('[data-metaontoos-main="AI"] [data-metaontoos-scroll]');
+        const canvas=page.locator('[data-metaontoos-main="AI"] [data-metaontoos-scroll], [data-metaontoos-main="AI"] [data-metaontoos-composer-scroll]');
         const scroll=await canvas.evaluate(node=>({height:node.clientHeight,total:node.scrollHeight,overflow:getComputedStyle(node).overflowY}));
         assert.match(scroll.overflow,/^(auto|scroll)$/,'the marked AI canvas is the actual scrollport');
         assert.ok(scroll.total>scroll.height+500,'long employee configuration overflows the marked scrollport');
@@ -396,7 +398,7 @@ try {
         await page.setViewportSize({ width: 960, height: 844 });
         await presentation('expanded'); await singleComposer();
         await page.waitForFunction(() => {
-          return document.querySelector('[data-metaontoos-main] [data-metaontoos-scroll]')?.style.getPropertyValue('--metaontoos-composer-clearance') === '344px';
+          return document.querySelector('[data-metaontoos-main] [data-metaontoos-scroll], [data-metaontoos-main] [data-metaontoos-composer-scroll]')?.style.getPropertyValue('--metaontoos-composer-clearance') === '344px';
         });
         const end = await canvasEnd();
         assert.ok(end.bottom <= 500, 'the last left-canvas control remains reachable with an expanded chat and keyboard');

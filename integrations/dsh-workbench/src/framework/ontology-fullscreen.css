@@ -1,6 +1,7 @@
 /* Keep the formal ontology studio inside the official shell's main panel.
-   It fills that panel, never the viewport: the DSH navigation stays visible
-   on the left, and the host composer keeps its reserved band at the bottom.
+   It fills that panel to its lower edge, never the viewport: the DSH
+   navigation stays visible on the left, and the floating composer overlays
+   the canvas without reserving a layout band in the page root.
    Do not use position:fixed, inset:0 or viewport units here. */
 .ontology-center-page {
   position: relative !important;
@@ -14,7 +15,7 @@
   max-width: none !important;
   max-height: none !important;
   margin: 0 !important;
-  padding: 0 0 var(--metaontoos-composer-clearance, 0px) !important;
+  padding: 0 !important;
   border: 0 !important;
   border-radius: 0 !important;
   overflow: hidden !important;
@@ -26,10 +27,6 @@
   height: auto !important;
   padding: 0 !important;
   overflow: hidden !important;
-}
-.ontology-center-page > section[data-metaontoos-composer-scroll]::after {
-  content: none !important;
-  display: none !important;
 }
 .ontology-center-page .ols {
   width: 100% !important;

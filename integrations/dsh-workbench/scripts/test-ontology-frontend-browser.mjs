@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
-import { dismissNativeSetup } from './browser-support.mjs';
+import { dismissNativeSetup, openCenter} from './browser-support.mjs';
 import { createOntologySeed, ONTOLOGY_STORAGE_KEY } from '../../../frontend/packages/workbench/src/services/ontology-service.ts';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -40,7 +40,7 @@ async function open(context) {
   await page.goto(runtime.entryUrl); await page.waitForLoadState('networkidle');
   if (await page.getByRole('button', { name: '进入本地预览', exact: true }).isVisible()) await page.getByRole('button', { name: '进入本地预览', exact: true }).click();
   await dismissNativeSetup(page);
-  await page.getByTestId('metaontoos-center-ONTO').click();
+  await openCenter(page,'ONTO');
   return page;
 }
 const context = await browser.newContext({ viewport: { width: 1440, height: 980 } });
@@ -95,7 +95,7 @@ try {
     await dialog.getByLabel('必填', { exact: true }).check();
     await dialog.getByRole('button', { name: '保存模拟草稿', exact: true }).click();
     await page.getByRole('row').filter({ hasText: 'equipment_status' }).waitFor();
-    await page.reload(); await dismissNativeSetup(page); await page.getByTestId('metaontoos-center-ONTO').click();
+    await page.reload(); await dismissNativeSetup(page); await openCenter(page,'ONTO');
     await page.getByRole('button', { name: '选择设备示例', exact: true }).click();
     await page.getByRole('tab', { name: /属性/ }).click();
     const row = page.getByRole('row').filter({ hasText: 'equipment_status' });
@@ -131,7 +131,7 @@ try {
   await check('未保存的编辑缓冲刷新后可继续，取消明确放弃', async () => {
     await page.getByRole('button', { name: '编辑对象', exact: true }).click();
     await page.getByLabel('业务说明', { exact: true }).fill('尚未提交的编辑缓冲');
-    await page.reload(); await dismissNativeSetup(page); await page.getByTestId('metaontoos-center-ONTO').click();
+    await page.reload(); await dismissNativeSetup(page); await openCenter(page,'ONTO');
     const dialog = page.getByRole('dialog', { name: '编辑对象', exact: true });
     await dialog.waitFor(); assert.equal(await dialog.getByLabel('业务说明', { exact: true }).inputValue(), '尚未提交的编辑缓冲');
     await dialog.getByRole('button', { name: '取消', exact: true }).click();
@@ -182,7 +182,7 @@ try {
     }
     await page.locator('[data-conversation-content] [contenteditable="true"]').waitFor();
     await page.locator('[data-conversation-content] [contenteditable="true"]').fill('本体建模输入草稿（不发送）');
-    await page.getByTestId('metaontoos-center-ONTO').click();
+    await openCenter(page,'ONTO');
     const collapse = page.getByRole('button', { name: '收起对话', exact: true }); if (await collapse.isVisible()) await collapse.click();
     await page.getByTestId('metaontoos-chat-dock').waitFor({ state: 'visible' });
     assert.equal(await page.locator('[data-conversation-content] [contenteditable="true"]').innerText(), '本体建模输入草稿（不发送）', '切换本体时必须恢复官方会话草稿');
@@ -201,13 +201,13 @@ try {
     await page.getByTestId('metaontoos-home').click();
     await page.frameLocator('[data-testid="platform-home-orbit"]').locator('#stat-objects').waitFor();
     assert.equal((await page.frameLocator('[data-testid="platform-home-orbit"]').locator('#stat-objects').textContent()).trim(), '3');
-    await page.getByTestId('metaontoos-center-ONTO').click();
+    await openCenter(page,'ONTO');
     await page.getByRole('button', { name: '原型参考', exact: true }).click();
     await page.locator('iframe[title="本体中心 · HuntianOS"]').waitFor();
     await page.getByRole('button', { name: '返回对象建模', exact: true }).click();
     await page.getByTestId('ontology-frontend').waitFor();
-    await page.getByTestId('metaontoos-center-DATA').click(); await page.locator('iframe[title="数据中心 · HuntianOS"]').waitFor();
-    await page.getByTestId('metaontoos-center-ONTO').click(); await page.getByTestId('ontology-frontend').waitFor();
+    await openCenter(page,'DATA'); await page.locator('iframe[title="数据中心 · HuntianOS"]').waitFor();
+    await openCenter(page,'ONTO'); await page.getByTestId('ontology-frontend').waitFor();
   });
   await check('损坏保存明确错误，重试读取不覆盖保存内容', async () => {
     await page.evaluate(() => localStorage.setItem('metaontoos-ontology-frontend-v1', '{corrupt'));

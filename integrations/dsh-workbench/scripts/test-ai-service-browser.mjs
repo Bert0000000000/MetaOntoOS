@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
 import {assertAiAcceptanceScope} from '../../../scripts/ai-acceptance-scope.mjs';
-import {dismissNativeSetup} from './browser-support.mjs';
+import {dismissNativeSetup, openCenter} from './browser-support.mjs';
 
 const integration=fileURLToPath(new URL('../',import.meta.url));
 const runtime=JSON.parse(await readFile(process.env.METAONTOOS_RUNTIME_FILE,'utf8'));
@@ -38,7 +38,7 @@ async function open(){
   await tab.goto(runtime.entryUrl,{waitUntil:'networkidle'});
   await tab.getByRole('button',{name:'进入本地预览',exact:true}).click();
   await tab.locator('.moo-auth-layer').waitFor({state:'hidden'});await dismissNativeSetup(tab);
-  await tab.getByTestId('metaontoos-center-AI').click();await tab.getByTestId('ai-frontend').waitFor();
+  await openCenter(tab,'AI');await tab.getByTestId('ai-frontend').waitFor();
   return tab;
 }
 async function api(path,method='GET',payload,tab=page,shared=false){
@@ -99,9 +99,9 @@ try{
       await page.getByRole('button',{name:'新建方法',exact:true}).click();await editor().getByLabel('方法标识',{exact:true}).fill(pendingKey);await editor().getByLabel('方法名称',{exact:true}).fill(pendingName);
       await editor().getByLabel('方法目标',{exact:true}).fill('延迟回执核对');await editor().getByLabel('适用情形 1',{exact:true}).fill('保存时切换中心');await editor().getByLabel('假设 1',{exact:true}).fill('服务已经写入');
       await editor().getByRole('button',{name:'保存草稿',exact:true}).click();const receipt=await observed;assert.equal(receipt.status,200);
-      await page.getByTestId('metaontoos-center-SHARED').click();await page.getByTestId('shared-frontend').waitFor();
+      await openCenter(page,'SHARED');await page.getByTestId('shared-frontend').waitFor();
       if(returnWhen==='settled'){release();await work;await page.evaluate(()=>Promise.resolve());}
-      await page.getByTestId('metaontoos-center-AI').click();await page.getByTestId('ai-frontend').waitFor();
+      await openCenter(page,'AI');await page.getByTestId('ai-frontend').waitFor();
       if(returnWhen==='pending'){
         await editor().getByRole('button',{name:/保存|读取/}).waitFor();assert.equal(await editor().getByRole('button',{name:/保存|读取/}).isDisabled(),true,'A restored pending write must not allow a second mutation.');release();await work;
       }
@@ -119,7 +119,7 @@ try{
   });
   await check('独立浏览器与刷新从服务重新读取，无浏览器业务缓存依赖',async()=>{
     const other=await open();assert.equal((await catalog(other)).resources.find(item=>item.id===resourceId).name,name);await select(name,other);await other.close();
-    await page.reload({waitUntil:'networkidle'});await dismissNativeSetup(page);await page.getByTestId('metaontoos-center-AI').click();await select(name);
+    await page.reload({waitUntil:'networkidle'});await dismissNativeSetup(page);await openCenter(page,'AI');await select(name);
     await page.getByText('形成带出处的差异结论',{exact:true}).waitFor();
     await page.getByLabel('搜索方法',{exact:true}).fill('不会命中的查询');await page.getByRole('button',{name:'搜索目录',exact:true}).click();await page.getByText('没有匹配的方法。',{exact:true}).waitFor();await page.getByLabel('搜索方法',{exact:true}).fill('');await page.getByLabel('搜索方法',{exact:true}).press('Enter');await page.getByRole('button').filter({hasText:name}).waitFor();
   });
@@ -183,7 +183,7 @@ try{
   });
   await check('跨中心返回恢复未提交输入，保持原修订且不自动写入',async()=>{
     await select(name);await page.getByRole('button',{name:'编辑草稿',exact:true}).click();await editor().getByLabel('方法目标',{exact:true}).fill('切换中心前未保存的目标');
-    await page.getByTestId('metaontoos-center-SHARED').click();await page.getByTestId('shared-frontend').waitFor();await page.getByTestId('metaontoos-center-AI').click();
+    await openCenter(page,'SHARED');await page.getByTestId('shared-frontend').waitFor();await openCenter(page,'AI');
     await editor().getByLabel('方法目标',{exact:true}).waitFor();assert.equal(await editor().getByLabel('方法目标',{exact:true}).inputValue(),'切换中心前未保存的目标');assert.equal((await dbResource()).draft.goal,'形成带出处的差异结论');
     await editor().getByRole('button',{name:'取消编辑',exact:true}).click();await page.getByRole('dialog',{name:'放弃未保存的输入？',exact:true}).getByRole('button',{name:'放弃输入并继续',exact:true}).click();
   });
@@ -243,9 +243,9 @@ try{
     const routePattern='**/ai-api/resources/'+resourceId+'/publish';await page.route(routePattern,hold);
     try{
       await page.getByRole('button',{name:'核对并发布',exact:true}).click();await page.getByRole('dialog',{name:'核对已保存草稿并发布',exact:true}).getByRole('button',{name:'确认发布此草稿',exact:true}).click();
-      assert.equal((await observed).status,200);await page.getByTestId('metaontoos-center-SHARED').click();await page.getByTestId('shared-frontend').waitFor();
+      assert.equal((await observed).status,200);await openCenter(page,'SHARED');await page.getByTestId('shared-frontend').waitFor();
       if(returnWhen==='settled'){release();await work;await page.evaluate(()=>Promise.resolve());}
-      await page.getByTestId('metaontoos-center-AI').click();await page.getByTestId('ai-frontend').waitFor();
+      await openCenter(page,'AI');await page.getByTestId('ai-frontend').waitFor();
       if(returnWhen==='pending'){await page.getByRole('button',{name:'核对并发布',exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'核对并发布',exact:true}).isDisabled(),true);release();await work;}
       await page.getByTestId('ai-draft-version').filter({hasText:'可引用版本 v'+expected}).waitFor();assert.equal(writes,1);assert.equal((await dbVersions()).length,expected);assert.equal((await api('/resources/'+resourceId)).body.publishedVersion,expected);
     }finally{release();await work?.catch(()=>{});await page.unroute(routePattern,hold);}
@@ -292,7 +292,7 @@ try{
   });
   await check('跨页方法未提交输入离开中心后按授权ID恢复，未落在首屏也不丢失',async()=>{
     await page.getByRole('button',{name:'编辑草稿',exact:true}).click();await editor().getByLabel('方法目标',{exact:true}).fill('未落在目录首屏的未提交输入');
-    await page.getByTestId('metaontoos-center-SHARED').click();await page.getByTestId('shared-frontend').waitFor();await page.getByTestId('metaontoos-center-AI').click();await editor().getByLabel('方法目标',{exact:true}).waitFor();
+    await openCenter(page,'SHARED');await page.getByTestId('shared-frontend').waitFor();await openCenter(page,'AI');await editor().getByLabel('方法目标',{exact:true}).waitFor();
     assert.equal(await editor().getByLabel('方法目标',{exact:true}).inputValue(),'未落在目录首屏的未提交输入');assert.equal((await api('/resources/'+pagedTarget.id)).body.revision,pagedTarget.revision);assert.equal(await methodCatalog().getByRole('button').filter({hasText:pagedTarget.name}).count(),0);
     await editor().getByRole('button',{name:'取消编辑',exact:true}).click();await page.getByRole('dialog',{name:'放弃未保存的输入？',exact:true}).getByRole('button',{name:'放弃输入并继续',exact:true}).click();
   });
@@ -302,7 +302,7 @@ try{
     const routePattern='**/ai-api/resources/'+pagedTarget.id+'/publish';await page.route(routePattern,hold);
     try{
       await page.getByRole('button',{name:'核对并发布',exact:true}).click();await page.getByRole('dialog',{name:'核对已保存草稿并发布',exact:true}).getByRole('button',{name:'确认发布此草稿',exact:true}).click();assert.equal(await observed,200);
-      await page.getByTestId('metaontoos-center-SHARED').click();await page.getByTestId('shared-frontend').waitFor();await page.getByTestId('metaontoos-center-AI').click();await page.getByRole('heading',{name:pagedTarget.name,exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'核对并发布',exact:true}).isDisabled(),true);assert.equal(await methodCatalog().getByRole('button').filter({hasText:pagedTarget.name}).count(),0);
+      await openCenter(page,'SHARED');await page.getByTestId('shared-frontend').waitFor();await openCenter(page,'AI');await page.getByRole('heading',{name:pagedTarget.name,exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'核对并发布',exact:true}).isDisabled(),true);assert.equal(await methodCatalog().getByRole('button').filter({hasText:pagedTarget.name}).count(),0);
       release();await work;await page.getByTestId('ai-draft-version').filter({hasText:'可引用版本 v1'}).waitFor();assert.equal(writes,1);
     }finally{release();await work?.catch(()=>{});await page.unroute(routePattern,hold);}
     let record=(await api('/resources/'+pagedTarget.id)).body;

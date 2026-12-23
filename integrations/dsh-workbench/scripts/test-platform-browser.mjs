@@ -3,7 +3,7 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { dismissNativeSetup, openPlatformHome } from './browser-support.mjs';
+import { dismissNativeSetup, openCenter, openPlatformHome } from './browser-support.mjs';
 
 // Use the connected/bundled browser runtime without changing a shared browser or downloading one.
 const require = createRequire(process.env.METAONTOOS_PLAYWRIGHT_PACKAGE || 'C:/Users/houuu/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/package.json');
@@ -65,7 +65,7 @@ try {
     await onboarding();
     await openPlatformHome(page);
     for (const [id, name] of [['ONTO','本体中心'],['DATA','数据中心'],['AI','AI 中心'],['APP','应用中心'],['SHARED','共享配置']]) {
-      await page.getByTestId(`metaontoos-center-${id}`).click();
+      await openCenter(page,id);
       if (id === 'ONTO') { await page.getByRole('button',{name:'新建 / 编辑本体',exact:true}).waitFor(); }
       else if(id==='SHARED')await page.getByTestId('shared-frontend').waitFor();
       else if(id==='AI')await page.getByTestId('ai-frontend').waitFor();

@@ -16,14 +16,15 @@ test('the ontology workspace is embedded in the shell column instead of becoming
   assert.match(withoutComments, /\.ontology-center-page\s*\{[^}]*min-width:\s*0\s*!important/s);
 });
 
-test('host sidebar and composer remain visible while only the ontology workspace is constrained', () => {
-  assert.ok(selectors.length >= 4);
+test('host sidebar and composer remain visible while the ontology workspace fills its own column', () => {
+  assert.ok(selectors.length >= 3);
   for (const selector of selectors) {
     assert.match(selector, /^\.ontology-center-page(?:\s|$|>|\.)/, `unexpected host-wide override selector: ${selector}`);
   }
   const hiddenSelectors = [...withoutComments.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
     .filter(match => /display:\s*none|visibility:\s*hidden/i.test(match[2]))
     .map(match => match[1].trim());
-  assert.deepEqual(hiddenSelectors, ['.ontology-center-page > section[data-metaontoos-composer-scroll]::after'], 'only the workspace own scroll spacer may be hidden; host navigation and composer must remain visible');
-  assert.match(withoutComments, /\.ontology-center-page\s*\{[^}]*padding:\s*0 0 var\(--metaontoos-composer-clearance,\s*0px\)\s*!important/s);
+  assert.deepEqual(hiddenSelectors, [], 'neither host navigation nor the workspace scroll spacer may be hidden');
+  assert.match(withoutComments, /\.ontology-center-page\s*\{[^}]*padding:\s*0\s*!important/s);
+  assert.doesNotMatch(withoutComments, /\.ontology-center-page\s*\{[^}]*--metaontoos-composer-clearance/s, 'the page root must fill behind the floating composer');
 });

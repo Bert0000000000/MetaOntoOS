@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { openCenter } from './browser-support.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, '../../..');
@@ -147,7 +148,7 @@ try {
     await page.getByRole('button', { name: '登录并进入工作台', exact: true }).click();
     await page.waitForURL(url => url.pathname === '/workbench', { waitUntil: 'domcontentloaded', timeout: 60000 });
   }
-  await page.locator('[data-testid="metaontoos-center-ONTO"]').click();
+  await openCenter(page,'ONTO');
   await ols.locator('[data-ols="domain-card"]').first().waitFor({ state: 'visible', timeout: 30000 });
   await page.waitForTimeout(500);
   const shell = await page.evaluate(() => { const o = document.querySelector('.ols')?.getBoundingClientRect(); return { width: innerWidth, height: innerHeight, x: o?.x, y: o?.y, w: o?.width, h: o?.height, composerVisible: !!document.querySelector('.composer')?.getBoundingClientRect().height }; });
