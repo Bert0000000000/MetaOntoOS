@@ -1,0 +1,239 @@
+{
+  "generatedAt": "2026-12-24T12:52:38.942Z",
+  "origin": "http://127.0.0.1:3101",
+  "version": "0.3.0-rc.4",
+  "checks": [
+    {
+      "name": "侧栏按截图顺序显示 14 个真实功能行，图标、四组标题和分组间距生效",
+      "status": "passed"
+    },
+    {
+      "name": "点击「我的会话」显示真实会话页，选中行淡紫底/紫字，橙色徽标等于真实会话数",
+      "status": "passed"
+    },
+    {
+      "name": "未接能力的入口显示诚实的边界页，不伪造待办/指标/实例",
+      "status": "passed"
+    },
+    {
+      "name": "边界页行动按钮进入 AI 中心的任务与测评，而不是空白面板",
+      "status": "passed"
+    },
+    {
+      "name": "其余八个边界入口逐个可打开，选中态一致",
+      "status": "passed"
+    },
+    {
+      "name": "已接线快捷入口落到各自真实平台区域：任务/知识库/Agent/质量",
+      "status": "passed"
+    }
+  ],
+  "observations": {
+    "homeRows": [
+      {
+        "id": "my-tasks",
+        "label": "我的任务",
+        "groupStart": false,
+        "captionContent": "none",
+        "captionColor": "rgb(36, 35, 31)",
+        "captionPointerEvents": "auto",
+        "badge": null,
+        "hasIcon": true,
+        "top": 190,
+        "height": 32
+      },
+      {
+        "id": "my-sessions",
+        "label": "我的会话",
+        "groupStart": false,
+        "captionContent": "none",
+        "captionColor": "rgb(36, 35, 31)",
+        "captionPointerEvents": "auto",
+        "badge": "1",
+        "hasIcon": true,
+        "top": 224,
+        "height": 32
+      },
+      {
+        "id": "tasks",
+        "label": "任务",
+        "groupStart": true,
+        "captionContent": "\"开发\"",
+        "captionColor": "color(srgb 0.337255 0.32549 0.298039 / 0.66)",
+        "captionPointerEvents": "none",
+        "badge": null,
+        "hasIcon": true,
+        "top": 292,
+        "height": 32
+      },
+      {
+        "id": "quality",
+        "label": "质量",
+        "groupStart": false,
+        "captionContent": "none",
+        "captionColor": "rgb(36, 35, 31)",
+        "captionPointerEvents": "auto",
+        "badge": null,
+        "hasIcon": true,
+        "top": 326,
+        "height": 32
+      },
+      {
+        "id": "projects",
+        "label": "项目",
+        "groupStart": false,
+        "captionContent": "none",
+        "captionColor": "rgb(36, 35, 31)",
+        "captionPointerEvents": "auto",
+        "badge": null,
+        "hasIcon": true,
+        "top": 360,
+        "height": 32
+      },
+      {
+        "id": "knowledge",
+        "label": "知识库",
+        "groupStart": false,
+        "captionContent": "none",
+        "captionColor": "rgb(36, 35, 31)",
+        "captionPointerEvents": "auto",
+        "badge": null,
+        "hasIcon": true,
+        "top": 394,
+        "height": 32
+      },
+      {
+        "id": "project-memory",
+        "label": "项目记忆",
+        "groupStart": false,
+        "captionContent": "none",
+        "captionColor": "rgb(36, 35, 31)",
+        "captionPointerEvents": "auto",
+        "badge": null,
+        "hasIcon": true,
+        "top": 428,
+        "height": 32
+      },
+      {
+        "id": "release",
+        "label": "发布",
+        "groupStart": true,
+        "captionContent": "\"发布\"",
+        "captionColor": "color(srgb 0.337255 0.32549 0.298039 / 0.66)",
+        "captionPointerEvents": "none",
+        "badge": null,
+        "hasIcon": true,
+        "top": 496,
+        "height": 32
+      },
+      {
+        "id": "hosting-env",
+        "label": "托管环境",
+        "groupStart": false,
+        "captionContent": "none",
+        "captionColor": "rgb(36, 35, 31)",
+        "captionPointerEvents": "auto",
+        "badge": null,
+        "hasIcon": true,
+        "top": 530,
+        "height": 32
+      },
+      {
+        "id": "delivery",
+        "label": "交付效率",
+        "groupStart": true,
+        "captionContent": "\"洞察\"",
+        "captionColor": "color(srgb 0.337255 0.32549 0.298039 / 0.66)",
+        "captionPointerEvents": "none",
+        "badge": null,
+        "hasIcon": true,
+        "top": 598,
+        "height": 32
+      },
+      {
+        "id": "usage",
+        "label": "用量",
+        "groupStart": false,
+        "captionContent": "none",
+        "captionColor": "rgb(36, 35, 31)",
+        "captionPointerEvents": "auto",
+        "badge": null,
+        "hasIcon": true,
+        "top": 632,
+        "height": 32
+      },
+      {
+        "id": "agents",
+        "label": "Agent",
+        "groupStart": true,
+        "captionContent": "\"Agent 管理\"",
+        "captionColor": "color(srgb 0.337255 0.32549 0.298039 / 0.66)",
+        "captionPointerEvents": "none",
+        "badge": null,
+        "hasIcon": true,
+        "top": 700,
+        "height": 32
+      },
+      {
+        "id": "runtime",
+        "label": "运行环境",
+        "groupStart": false,
+        "captionContent": "none",
+        "captionColor": "rgb(36, 35, 31)",
+        "captionPointerEvents": "auto",
+        "badge": null,
+        "hasIcon": true,
+        "top": 734,
+        "height": 32
+      },
+      {
+        "id": "skills",
+        "label": "技能",
+        "groupStart": false,
+        "captionContent": "none",
+        "captionColor": "rgb(36, 35, 31)",
+        "captionPointerEvents": "auto",
+        "badge": null,
+        "hasIcon": true,
+        "top": 768,
+        "height": 32
+      }
+    ],
+    "sessions": {
+      "count": 1,
+      "style": {
+        "background": "rgb(238, 240, 255)",
+        "buttonColor": "rgb(79, 70, 229)",
+        "titleColor": "rgb(79, 70, 229)",
+        "glyphColor": "rgb(79, 70, 229)",
+        "badge": {
+          "text": "1",
+          "display": "flex",
+          "background": "rgb(246, 167, 35)"
+        }
+      }
+    },
+    "redirect:tasks": {
+      "center": "ai",
+      "area": "tasks",
+      "label": "任务与测评"
+    },
+    "redirect:knowledge": {
+      "center": "ai",
+      "area": "knowledge",
+      "label": "知识库"
+    },
+    "redirect:agents": {
+      "center": "ai",
+      "area": "employees",
+      "label": "数字员工"
+    },
+    "redirect:quality": {
+      "center": "data",
+      "area": "issues",
+      "label": "待处理"
+    }
+  },
+  "pageErrors": [],
+  "finishedAt": "2026-12-24T12:53:01.677Z"
+}

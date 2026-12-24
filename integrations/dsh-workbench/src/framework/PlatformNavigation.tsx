@@ -19,7 +19,7 @@ export const platformNavigationItems: readonly PlatformNavigationItem[] = Object
 ]);
 
 export function PlatformNavigation({ active, onSelectCenter }: {
-  active: PlatformCenterId;
+  active: PlatformCenterId | null;
   onSelectCenter: (id: PlatformCenterId) => void;
 }) {
   return <nav className="moo-platform-nav" aria-label="MetaOntoOS 工作台导航" data-metaontoos-primary-nav>

@@ -24,17 +24,20 @@ import {DataServiceWorkspace} from './DataServiceWorkspace';
 import {DataOperationsWorkspace} from './DataOperationsWorkspace';
 
 type Work='catalog'|'access'|'objects'|'issues'|'operations'|'runs'|'mapping'|'service';
+export type DataCenterArea=Work;
+const dataCenterAreas:readonly Work[]=['catalog','access','objects','issues','operations','runs','mapping','service'];
 const works:{id:Exclude<Work,'mapping'>;name:string}[]=[
   {id:'catalog',name:'数据目录'},{id:'access',name:'数据接入'},{id:'objects',name:'业务对象'},{id:'issues',name:'待处理'},{id:'operations',name:'数据运算'},{id:'runs',name:'运行记录'},{id:'service',name:'数据服务'},
 ];
-export function DataCenterPage({service,integration,semantic,mapping,recognition,records,kernel,query,registrationContext,recoveryKey,readOnly=false,initialObject}:{service:DataService;integration:DataIntegrationService;semantic?:SemanticDataService;mapping?:DataMappingService;recognition?:RecognitionService;records?:PlatformRecordsService;kernel?:OntologyKernelService;query?:ObjectQueryService;registrationContext?:RegistrationContextService;recoveryKey?:string;readOnly?:boolean;initialObject?:{objectId:string;modelId?:string;version?:string}}) {
+export function DataCenterPage({service,integration,semantic,mapping,recognition,records,kernel,query,registrationContext,recoveryKey,readOnly=false,initialObject,initialArea}:{service:DataService;integration:DataIntegrationService;semantic?:SemanticDataService;mapping?:DataMappingService;recognition?:RecognitionService;records?:PlatformRecordsService;kernel?:OntologyKernelService;query?:ObjectQueryService;registrationContext?:RegistrationContextService;recoveryKey?:string;readOnly?:boolean;initialObject?:{objectId:string;modelId?:string;version?:string};initialArea?:DataCenterArea}) {
   const {Button}=useWorkbenchUI();
   const identity=useRef({service,integration,semantic,mapping,recoveryKey,generation:0});
   if(identity.current.service!==service||identity.current.integration!==integration||identity.current.semantic!==semantic||identity.current.mapping!==mapping||identity.current.recoveryKey!==recoveryKey)identity.current={service,integration,semantic,mapping,recoveryKey,generation:identity.current.generation+1};
   const owner=identity.current;
   const catalogView=useRef<{owner:typeof owner;query:DataCatalogQuery;search:string}>({owner,query:{page:1,pageSize:25},search:''});
   if(catalogView.current.owner!==owner)catalogView.current={owner,query:{page:1,pageSize:25},search:''};
-  const [work,setWork]=useState<{owner:typeof owner;id:Work}|null>(initialObject?{owner,id:'objects'}:null),[wizard,setWizard]=useState<{source:'file'|'http';sourceId?:string;previousAssetId?:string}|null>(null),[dataset,setDataset]=useState<{owner:typeof owner;id:string}|null>(null),[creating,setCreating]=useState<typeof owner|null>(null);
+  const landingArea=initialArea&&dataCenterAreas.includes(initialArea)?initialArea:undefined;
+  const [work,setWork]=useState<{owner:typeof owner;id:Work}|null>(initialObject?{owner,id:'objects'}:landingArea?{owner,id:landingArea}:null),[wizard,setWizard]=useState<{source:'file'|'http';sourceId?:string;previousAssetId?:string}|null>(null),[dataset,setDataset]=useState<{owner:typeof owner;id:string}|null>(null),[creating,setCreating]=useState<typeof owner|null>(null);
  // A #data-object= deep link opens the read-only business-object surface; the explorer verifies the
  // object against the published catalog before showing anything.
  useEffect(()=>{if(initialObject&&semantic)setWork({owner,id:'objects'});},[owner,semantic,initialObject]);
