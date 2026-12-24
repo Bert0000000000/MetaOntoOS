@@ -126,17 +126,18 @@ jobs:
         env:
           METAONTOOS_DSH_REQUIRE_DUAL_RUNTIME: 'true'
         run: node --test integrations/dsh-workbench/test/dsh-feature-policy.test.mjs integrations/dsh-workbench/test/dsh-runtime-config.test.mjs integrations/dsh-workbench/test/dsh-runtime-host.test.mjs
-      - name: Upload verified build outputs
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: frontend-build
-          path: |
-            frontend/apps/website/dist/
-            integrations/dsh-workbench/lib/client.js
+      # Evidence stays on the runner's persistent /data volume: GitHub-hosted
+      # artifact storage has a small private-repo quota and is not needed here.
+      - name: Archive verified build outputs on the runner
+        run: |
+          node .github/ci/archive-evidence.mjs \
+            --name frontend-build \
+            --retention-days 7 \
+            --if-no-files-found error \
+            -- \
+            frontend/apps/website/dist \
+            integrations/dsh-workbench/lib/client.js \
             integrations/dsh-workbench/.local/platform/plugin/client.js
-          include-hidden-files: true
-          if-no-files-found: error
-          retention-days: 7
 
   prototype-browser:
     name: Browser (${{ matrix.suite }})
@@ -175,15 +176,14 @@ jobs:
         env:
           BROWSER_SUITE: ${{ matrix.suite }}
         run: node .github/ci/run-browser.mjs "$BROWSER_SUITE"
-      - name: Upload fresh browser evidence
+      - name: Archive fresh browser evidence on the runner
         if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: browser-${{ matrix.suite }}
-          path: .github/ci/results/
-          include-hidden-files: true
-          if-no-files-found: warn
-          retention-days: 7
+        run: |
+          node .github/ci/archive-evidence.mjs \
+            --name "browser-${{ matrix.suite }}" \
+            --retention-days 7 \
+            --if-no-files-found warn \
+            -- .github/ci/results
 
   platform-browser:
     name: Browser (website and official dsh)
@@ -274,30 +274,29 @@ jobs:
           METAONTOOS_ACCEPTANCE_MUTATIONS: 'true'
           METAONTOOS_PLAYWRIGHT_PACKAGE: ${{ github.workspace }}/.github/ci/package.json
         run: node scripts/ai-acceptance.mjs --employees
-      - name: Upload fresh browser evidence
+      - name: Archive fresh browser evidence on the runner
         if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: browser-platform
-          path: |
-            .github/ci/results/
-            integrations/dsh-workbench/verification/ontology-recognition/fixture/*.json
-            integrations/dsh-workbench/verification/ai-service/method/*.json
-            integrations/dsh-workbench/verification/ai-service/method/*.png
-            integrations/dsh-workbench/verification/ai-service/employees/*.json
-            integrations/dsh-workbench/verification/ai-service/employees/*.png
-            integrations/dsh-workbench/verification/ai-service/model-registry/*.json
-            integrations/dsh-workbench/verification/ai-service/model-registry/*.png
-            integrations/dsh-workbench/verification/ai-service/model-execution/*.json
-            integrations/dsh-workbench/verification/ai-service/model-execution/*.png
-            integrations/dsh-workbench/verification/ai-service/model-records/*.json
-            integrations/dsh-workbench/verification/ai-service/model-records/*.png
-            integrations/dsh-workbench/verification/ontology-recognition/fixture/*.png
-            integrations/dsh-workbench/verification/personal-runtime/report.json
-            integrations/dsh-workbench/verification/personal-runtime/*.png
-          include-hidden-files: true
-          if-no-files-found: warn
-          retention-days: 7
+        run: |
+          node .github/ci/archive-evidence.mjs \
+            --name browser-platform \
+            --retention-days 7 \
+            --if-no-files-found warn \
+            -- \
+            .github/ci/results \
+            'integrations/dsh-workbench/verification/ontology-recognition/fixture/*.json' \
+            'integrations/dsh-workbench/verification/ai-service/method/*.json' \
+            'integrations/dsh-workbench/verification/ai-service/method/*.png' \
+            'integrations/dsh-workbench/verification/ai-service/employees/*.json' \
+            'integrations/dsh-workbench/verification/ai-service/employees/*.png' \
+            'integrations/dsh-workbench/verification/ai-service/model-registry/*.json' \
+            'integrations/dsh-workbench/verification/ai-service/model-registry/*.png' \
+            'integrations/dsh-workbench/verification/ai-service/model-execution/*.json' \
+            'integrations/dsh-workbench/verification/ai-service/model-execution/*.png' \
+            'integrations/dsh-workbench/verification/ai-service/model-records/*.json' \
+            'integrations/dsh-workbench/verification/ai-service/model-records/*.png' \
+            'integrations/dsh-workbench/verification/ontology-recognition/fixture/*.png' \
+            integrations/dsh-workbench/verification/personal-runtime/report.json \
+            'integrations/dsh-workbench/verification/personal-runtime/*.png'
 
   quality-gate:
     name: Merge quality gate

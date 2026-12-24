@@ -22,6 +22,16 @@ Runner 安装在生产轻量服务器 `192.144.136.178`（北京，4 vCPU / 16 G
 
 部署工作流仍由仓库变量 `TENCENT_DEPLOY_ENABLED`、`tencent` environment 评审规则、`main` 精确提交与同一 SHA 的成功 CI 共同约束。迁移 Runner 不改变发布策略；`TENCENT_DEPLOY_ENABLED=false` 时仅验证 CI，不触发生产发布。
 
+## CI 证据归档（2026-12-24 起）
+
+GitHub 托管 artifact 存储对私有仓库有独立配额（免费 500MB），配额耗尽时 `actions/upload-artifact` 会直接让已通过测试的 job 失败，且删除旧产物后计量重算滞后。全部 job 已在本机 Runner 执行，证据不再上传 GitHub，改由 `.github/ci/archive-evidence.mjs` 归档到 Runner 持久卷：
+
+- 位置：`$HOME/ci-evidence/<owner>__<repo>/runs/<runId>-<attempt>/`（Runner 内 `HOME=/data/home`，位于 14 GiB `/data` 持久卷）；每次归档生成 `<name>.tar.gz` 与 `<name>.manifest.json`（sha256、字节数、创建/过期时间、来源运行）。可用 `METAONTOOS_CI_EVIDENCE_ROOT` 覆盖根目录。
+- 覆盖：`ci.yml` 的 `frontend-build`、`browser-<suite>`、`browser-platform`；`tencent-deploy.yml` 与 `tencent-manual-deploy.yml` 的安全回执。`if-no-files-found` 保留 `error`/`warn` 语义。
+- 保留：默认按清单 `expiresAt` 清理过期运行（浏览器/构建 7 天，部署回执 30 天），并按总字节预算（默认 1 GiB，`METAONTOOS_CI_EVIDENCE_MAX_BYTES` 可调）从最旧运行开始淘汰；当前运行即使超预算也不删除，只告警。
+- 查看：在 Runner 容器内 `ls /data/home/ci-evidence/<owner>__<repo>/runs/`，或把 `.tar.gz` 拷出后 `tar -tzf` 查看；`manifest.json` 的 `sha256` 可用于校验完整性。
+- 不再使用的 `actions/upload-artifact` 引用已从三个工作流移除；若以后回到 GitHub 托管 Runner，需要恢复托管上传或自行挂载持久卷。
+
 ## 运维
 
 ```bash
