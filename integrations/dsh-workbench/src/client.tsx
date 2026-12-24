@@ -66,7 +66,7 @@ import {AiHubPage} from '../../../frontend/packages/workbench/src/features/ai/Ai
 import {createEmployeeRuntimeDirectory} from './employee-runtime-directory';
 import {createHttpAiService} from '../../../frontend/packages/workbench/src/services/http-ai-service';
 import {createHttpKnowledgeService} from '../../../frontend/packages/workbench/src/services/http-knowledge-service';
-import {DataCenterPage} from '../../../frontend/packages/workbench/src/features/data/DataCenterPage';
+import {DataCenterPage, type DataCenterArea} from '../../../frontend/packages/workbench/src/features/data/DataCenterPage';
 import {DataCenterModelImpact} from '../../../frontend/packages/workbench/src/features/data/ModelImpactSummary';
 import {OntologyObjectDataPreview} from '../../../frontend/packages/workbench/src/features/data/OntologyObjectDataPreview';
 import {createHttpDataService} from '../../../frontend/packages/workbench/src/services/http-data-service';
@@ -89,6 +89,9 @@ import employeeStyles from '../../../frontend/packages/workbench/src/features/ai
 import sharedStyles from '../../../frontend/packages/workbench/src/features/shared/shared.css';
 import {PERSONAL_WORKSPACE_PATH, PERSONAL_WORKSPACE_TITLE} from './personal-workspace.mjs';
 import {requestPersonalModelCatalog} from './personal-runtime-model-catalog.mjs';
+import {SIDEBAR_ENTRIES, featureById, featurePanelId, featureRequiresRedirect} from './feature-menu.mjs';
+import {FeatureUnavailablePage,SessionsPage,featureIcon,type FeatureDestination,type SessionRow} from './framework/FeaturePages';
+import featurePagesStyles from './framework/feature-pages.css';
 
 export const inject = [...new Set([...workbenchInject, 'theme','uiSession','workspaces','uiWorkspace','sessions','remote','remote.session','remote.agentPresets'])];
 const HOME = 'metaontoos-home' as MainPanelId;
@@ -224,10 +227,31 @@ export function apply(ctx: Context) {
   registerPlatformTheme(ctx);
   const style = document.createElement('style');
   style.dataset.metaontoosFramework = 'true';
-  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + ontologyGraphStyles + '\n' + brandStyles + '\n' + websitePanelStyles + '\n' + panelMenuStyles + '\n' + ontologyStyles + '\n' + modelWorkspaceStyles + '\n' + lifecycleStudioStyles + '\n' + kernelStudioStyles + '\n' + ontologyFullscreenStyles + '\n' + schemaGraphStyles + '\n' + sharedStyles + '\n' + recognitionStyles + '\n' + aiStyles + '\n' + employeeStyles + '\n' + chartStyles + '\n' + semanticDataStyles + '\n' + mappingDataStyles + '\n' + dataStyles + '\n' + bindingStyles + '\n' + applicationStyles + '\n' + workbenchThemeStyles + '\n' + platformNavigationStyles;
+  style.textContent = frameworkStyles + '\n' + homeStyles + '\n' + ontologyGraphStyles + '\n' + brandStyles + '\n' + websitePanelStyles + '\n' + panelMenuStyles + '\n' + ontologyStyles + '\n' + modelWorkspaceStyles + '\n' + lifecycleStudioStyles + '\n' + kernelStudioStyles + '\n' + ontologyFullscreenStyles + '\n' + schemaGraphStyles + '\n' + sharedStyles + '\n' + recognitionStyles + '\n' + aiStyles + '\n' + employeeStyles + '\n' + chartStyles + '\n' + semanticDataStyles + '\n' + mappingDataStyles + '\n' + dataStyles + '\n' + bindingStyles + '\n' + featurePagesStyles + '\n' + applicationStyles + '\n' + workbenchThemeStyles + '\n' + platformNavigationStyles;
   ctx.effect(() => { document.head.appendChild(style); return () => style.remove(); });
 
   const initialAiArea = typeof window === 'undefined' ? undefined : aiAreaFromWorkbenchSearch(window.location.search) ?? undefined;
+  // Sidebar shortcuts can open a concrete AI/Data area without changing the
+  // host panel contract. The stores stay outside React so host navigation and
+  // deep links share one source of truth.
+  let requestedAiArea: string | undefined = initialAiArea;
+  let requestedDataArea: DataCenterArea | undefined;
+  const aiAreaListeners = new Set<() => void>();
+  const dataAreaListeners = new Set<() => void>();
+  const subscribeAiArea = (listener: () => void) => { aiAreaListeners.add(listener); return () => { aiAreaListeners.delete(listener); }; };
+  const subscribeDataArea = (listener: () => void) => { dataAreaListeners.add(listener); return () => { dataAreaListeners.delete(listener); }; };
+  const useAiArea = () => useSyncExternalStore(subscribeAiArea, () => requestedAiArea);
+  const useDataArea = () => useSyncExternalStore(subscribeDataArea, () => requestedDataArea);
+  function setRequestedAiArea(area: string) {
+    if (requestedAiArea === area) return;
+    requestedAiArea = area;
+    for (const listener of aiAreaListeners) listener();
+  }
+  function setRequestedDataArea(area: DataCenterArea) {
+    if (requestedDataArea === area) return;
+    requestedDataArea = area;
+    for (const listener of dataAreaListeners) listener();
+  }
 
   let identity: PlatformIdentity | null = null;
   let recognitionBinding: {update:()=>void;retry:()=>void;dispose:()=>void}|undefined;
@@ -425,6 +449,55 @@ export function apply(ctx: Context) {
     if (id === 'HOME') { ctx.layout.selectPanel(HOME); return; }
     ctx.layout.selectPanel(`metaontoos-center-${id}` as MainPanelId);
   }
+  function navigateFeature(destination: FeatureDestination) {
+    switch (destination.kind) {
+      case 'page': ctx.layout.selectPanel(HOME); return;
+      case 'sessions': ctx.layout.selectPanel(featurePanelId('my-sessions') as MainPanelId); return;
+      case 'native': ctx.layout.selectPanel(null); return;
+      case 'ai': setRequestedAiArea(destination.area); ctx.layout.selectPanel('metaontoos-center-AI' as MainPanelId); return;
+      case 'data': setRequestedDataArea(destination.area); ctx.layout.selectPanel('metaontoos-center-DATA' as MainPanelId); return;
+      case 'center': selectCenter(destination.center); return;
+      case 'feature': ctx.layout.selectPanel(featurePanelId(destination.id) as MainPanelId); return;
+    }
+  }
+  function FeaturePanel({ featureId }: { featureId: string }) {
+    const user = useIdentity();
+    const redirect = featureRequiresRedirect(featureId);
+    useEffect(() => {
+      if (!redirect) return;
+      const destination = featureById(featureId)?.destination as FeatureDestination | undefined;
+      if (destination) navigateFeature(destination);
+    }, [featureId, redirect]);
+    if (!user || redirect) return <div aria-busy="true" />;
+    return <FeatureUnavailablePage featureId={featureId} onSelectCenter={selectCenter} onNavigate={navigateFeature} />;
+  }
+  const subscribeSessions = (listener: () => void) => ctx.sessions.list.subscribe(listener);
+  const getSessionsSnapshot = () => ctx.sessions.list.getSnapshot();
+  function toSessionRows(snapshot: ReturnType<typeof getSessionsSnapshot>): SessionRow[] {
+    return snapshot.ids.flatMap(id => {
+      const session = snapshot.byId[id];
+      if (!session || session.blank) return [];
+      return [{ id: session.id, title: session.displayTitle || session.title || '未命名会话', running: Boolean(session.running), updatedAt: session.updatedAt }];
+    });
+  }
+  function MySessionsTrailing({ wide }: { wide: boolean }) {
+    const user = useIdentity();
+    const snapshot = useSyncExternalStore(subscribeSessions, getSessionsSnapshot);
+    if (!user || !wide) return null;
+    const count = toSessionRows(snapshot).length;
+    if (count === 0) return null;
+    return <span className="moo-feature-badge" aria-label={`${count} 条会话`} title={`${count} 条会话`}>{count > 99 ? '99+' : count}</span>;
+  }
+  function MySessionsPanel() {
+    const user = useIdentity();
+    const snapshot = useSyncExternalStore(subscribeSessions, getSessionsSnapshot);
+    if (!user) return <div aria-busy="true" />;
+    const rows = toSessionRows(snapshot);
+    return <SessionsPage pending={snapshot.phase === 'pending'} rows={rows}
+      onOpenSession={id => ctx.uiWorkspace.openSession(id as Parameters<typeof ctx.uiWorkspace.openSession>[0])}
+      onOpenNative={() => ctx.layout.selectPanel(null)}
+      onSelectCenter={selectCenter} />;
+  }
   function PlatformOntology({ sessionId }: { sessionId?: string }) {
     const user = useIdentity();
     if (!user) return <div aria-busy="true" />;
@@ -433,8 +506,8 @@ export function apply(ctx: Context) {
       <ApplicationCapabilityContext.Provider value={currentServices.application}><OntologyCenterPage key={platformIdentityKey(user)} service={currentServices.kernel} session={currentServices.modelWorkspace} recognition={currentServices.recognition} identityKey={platformIdentityKey(user)+'@'+generation} canWrite={canWriteOntology} archive={<LegacyArchivePage service={ontologyServices.ontology} draftService={ontologyServices.drafts} recognition={currentServices.recognition} />} onOpenDataCenter={()=>ctx.layout.selectPanel('metaontoos-center-DATA' as MainPanelId)} dataPreview={({modelId,version,objectId})=>currentServices.query&&currentServices.kernel?<OntologyObjectDataPreview service={currentServices.semantic} query={currentServices.query} kernel={currentServices.kernel} modelId={modelId} version={version} objectId={objectId} identityKey={platformIdentityKey(user)+'@'+generation} onOpenDataCenter={()=>ctx.layout.selectPanel('metaontoos-center-DATA' as MainPanelId)} />:currentServices.semantic?<OntologyObjectDataPreview service={currentServices.semantic} modelId={modelId} version={version} objectId={objectId} identityKey={platformIdentityKey(user)+'@'+generation} onOpenDataCenter={()=>ctx.layout.selectPanel('metaontoos-center-DATA' as MainPanelId)} />:undefined} dataCenterImpact={impact=><DataCenterModelImpact service={currentServices.data} {...impact}/>} /></ApplicationCapabilityContext.Provider>
     </WorkbenchUIProvider>;
   }
-  function PlatformAi(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><AiHubPage key={platformIdentityKey(user)} service={currentServices.ai} runtime={currentServices.employeeRuntime} knowledge={currentServices.knowledge} initialArea={initialAiArea}/></WorkbenchUIProvider>;}
-  function PlatformData(){const user=useIdentity();const [dataObject,setDataObject]=useState(()=>businessObjectFromHash(typeof window==='undefined'?'':window.location.hash));useEffect(()=>{if(typeof window==='undefined')return;const changed=()=>setDataObject(businessObjectFromHash(window.location.hash));window.addEventListener('hashchange',changed);return()=>window.removeEventListener('hashchange',changed);},[]);if(!user)return <div aria-busy="true"/>;const readOnly=demoReadOnlyPrincipals.has(user.principalId??'');return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><DataCenterPage key={platformIdentityKey(user)} service={currentServices.data} integration={currentServices.dataIntegration} semantic={currentServices.semantic} mapping={currentServices.dataMapping} recognition={currentServices.recognition} records={currentServices.records} kernel={currentServices.kernel} query={currentServices.query} registrationContext={currentServices.registrationContext} recoveryKey={platformIdentityKey(user)} readOnly={readOnly} initialObject={dataObject?{objectId:dataObject}:undefined}/></WorkbenchUIProvider>;}
+  function PlatformAi(){const user=useIdentity();const selectedArea=useAiArea();if(!user)return <div aria-busy="true"/>;return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><AiHubPage key={selectedArea?platformIdentityKey(user)+'@'+selectedArea:platformIdentityKey(user)} service={currentServices.ai} runtime={currentServices.employeeRuntime} knowledge={currentServices.knowledge} initialArea={selectedArea}/></WorkbenchUIProvider>;}
+  function PlatformData(){const user=useIdentity();const landingArea=useDataArea();const [dataObject,setDataObject]=useState(()=>businessObjectFromHash(typeof window==='undefined'?'':window.location.hash));useEffect(()=>{if(typeof window==='undefined')return;const changed=()=>setDataObject(businessObjectFromHash(window.location.hash));window.addEventListener('hashchange',changed);return()=>window.removeEventListener('hashchange',changed);},[]);if(!user)return <div aria-busy="true"/>;const readOnly=demoReadOnlyPrincipals.has(user.principalId??'');return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><DataCenterPage key={landingArea?platformIdentityKey(user)+'@'+landingArea:platformIdentityKey(user)} service={currentServices.data} integration={currentServices.dataIntegration} semantic={currentServices.semantic} mapping={currentServices.dataMapping} recognition={currentServices.recognition} records={currentServices.records} kernel={currentServices.kernel} query={currentServices.query} registrationContext={currentServices.registrationContext} recoveryKey={platformIdentityKey(user)} readOnly={readOnly} initialObject={dataObject?{objectId:dataObject}:undefined} initialArea={landingArea}/></WorkbenchUIProvider>;}
   function PlatformApplication(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <AppPage key={platformIdentityKey(user)} service={currentServices.application} query={currentServices.query} kernel={currentServices.kernel} onOpenCenter={center=>{if(center==='SHARED'){try{window.location.hash='shared-policies';}catch{/* Hash deep links are optional. */}}ctx.layout.selectPanel(`metaontoos-center-${center}` as MainPanelId);}}/>;}
   function PlatformShared(){const user=useIdentity();if(!user)return <div aria-busy="true"/>;return <WorkbenchUIProvider value={{Button,Input,Modal,Icon:PlatformIcon}}><SharedPage key={platformIdentityKey(user)} service={sharedService} authMode={accountMode?'account':undefined}/></WorkbenchUIProvider>;}
   function PlatformWebsite(){const user=useIdentity();return user?<WebsitePanel onOpenWorkbench={()=>ctx.layout.selectPanel(HOME)}/>:null;}
@@ -522,4 +595,20 @@ export function apply(ctx: Context) {
   ctx.effect(() => ctx.slots.inject('sidebar.brand.mark', () => ctx.slots.register({ name: 'sidebar.brand.mark', priority: -10 }, SidebarBrandMark)));
   ctx.effect(() => ctx.slots.inject('conversation.hero.brand.mark', () => ctx.slots.register({ name: 'conversation.hero.brand.mark', priority: -10 }, HeroBrand)));
   ctx.effect(() => ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({ name: 'sidebar.footer.action', id: 'metaontoos-account', order: -20 }, Account)));
+  // Native sidebar entries are personal and delivery shortcuts only. The six
+  // platform centers and HOME stay in PlatformNavigation, so the two menus
+  // never duplicate one another. The host owns row layout, active state and
+  // pinning; these registrations provide metadata, glyphs and pages. The
+  // plugin's scoped feature-pages.css adds the selected-row accent on top.
+  ctx.effect(() => ctx.slots.inject('sidebar.panellist', () => SIDEBAR_ENTRIES.map(entry => ctx.slots.register({
+    name: 'sidebar.panellist', id: featurePanelId(entry.id), order: entry.order, label: entry.label,
+  }, featureIcon(entry.icon, entry.id)))));
+  ctx.effect(() => ctx.slots.inject('sidebar.panellist.trailing', () => ctx.slots.register({
+    name: 'sidebar.panellist.trailing', id: featurePanelId('my-sessions'),
+  }, MySessionsTrailing)));
+  ctx.effect(() => ctx.slots.inject('main', () => SIDEBAR_ENTRIES.map(entry => {
+    const id = featurePanelId(entry.id);
+    if (entry.id === 'my-sessions') return ctx.slots.register({ name: 'main', key: id }, MySessionsPanel);
+    return ctx.slots.register({ name: 'main', key: id }, () => <FeaturePanel featureId={entry.id} />);
+  })));
 }

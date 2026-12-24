@@ -30,6 +30,8 @@ function activate(t,{denial=403,transport}={}){
   const dependencies=name=>{
    if(name==='react')return react;
    if(name.endsWith('recognition-navigation.mjs'))return require(resolve(dirname(path),name));
+   if(name.endsWith('feature-menu.mjs'))return require(resolve(dirname(path),name));
+   if(name.endsWith('/FeaturePages'))return {featureIcon:()=>noop,FeatureUnavailablePage:noop,SessionsPage:noop};
    if(name.endsWith('RecognitionBindingStatus'))return load(resolve(dirname(path),name+'.tsx'));
    if(name.endsWith('/auth-client'))return auth;
    if(name.endsWith('agent-chart-navigation.mjs'))return {observeOntologyObjectNavigation:()=>noop};

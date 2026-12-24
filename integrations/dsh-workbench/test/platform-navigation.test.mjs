@@ -60,9 +60,11 @@ test('home and the five centers share the owned navigation without touching DSH 
   assert.doesNotMatch(home + client, /PlatformCenterFrame[^\n]*center="HOME"/);
 });
 
-test('platform home stays in the top navigation and never registers a native sidebar row', async () => {
+test('platform centers and home stay in the top navigation while feature shortcuts use native sidebar rows', async () => {
   const client = await readSource('client.tsx');
-  assert.doesNotMatch(client, /sidebar\.panellist'/, 'platform-owned slots must not inject a 平台首页 row into the DSH sidebar panel list');
+  assert.match(client, /SIDEBAR_ENTRIES\.map\(entry => ctx\.slots\.register\(\{\s*name: 'sidebar\.panellist', id: featurePanelId\(entry\.id\), order: entry\.order, label: entry\.label,/, 'only the feature catalogue may supply native sidebar rows');
+  assert.doesNotMatch(client, /name: 'sidebar\.panellist',[^}]*metaontoos-center-/, 'platform centers must not be re-listed as native sidebar rows');
+  assert.doesNotMatch(client, /featurePanelId\(['"](?:home|ontology|data|ai|application|shared|ONTO|DATA|AI|APP|SHARED)['"]\)/i, 'home and centers are not feature panel ids');
   assert.doesNotMatch(client, /sidebar\.session\.action/, 'workbench centers stay in the top navigation instead of replacing the native sidebar session slot');
   assert.match(client, /ctx\.slots\.register\(\{ name: 'main', key: HOME \}, PlatformHome\)/, 'the platform home panel itself must remain registered');
   assert.match(client, /ctx\.slots\.register\(\{ name: 'sidebar\.footer\.action', id: 'metaontoos-account'/);
