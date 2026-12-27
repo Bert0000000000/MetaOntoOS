@@ -1,6 +1,8 @@
 import { readdir, realpath, readFile, lstat } from 'node:fs/promises';
 import { resolve, relative, isAbsolute, sep, extname } from 'node:path';
 import { createHash } from 'node:crypto';
+import { canonicalWorkbenchEntryTarget } from './workbench-deep-link.mjs';
+import { workbenchReturnCookieHeader } from './account-auth-host.mjs';
 
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' };
 const inside = (base, file) => { const part = relative(base, file); return part !== '..' && !part.startsWith(`..${sep}`) && !isAbsolute(part); };
@@ -63,6 +65,7 @@ export function createPreviewEntryHandler({ origin, config, platformInstance, au
 }
 
 export async function registerWebsiteHost(ctx, { packageRoot, config }) {
+  const origin = `http://127.0.0.1:${ctx.webServer.port}`;
   // Public marketing pages never require native admission; asking the connection
   // service while it is reconnecting can stall the response indefinitely.
   const authorize = () => undefined;
@@ -78,14 +81,24 @@ export async function registerWebsiteHost(ctx, { packageRoot, config }) {
     const cookies = typeof rawCookie === 'string' ? rawCookie.split(';').map(part => part.trim()) : [];
     // The marker only steers the top-level document back to the workbench; an
     // embedded website iframe must keep serving the marketing page at "/".
-    const tokenHandoff = cookies.includes('metaontoos_workbench=1') && header('sec-fetch-dest') !== 'iframe';
+    const marker = cookies.find(part => part.startsWith('metaontoos_workbench='));
+    let markerTarget = null;
+    if (marker) {
+      try {
+        const value = decodeURIComponent(marker.slice('metaontoos_workbench='.length));
+        markerTarget = value === '1' ? '/workbench' : canonicalWorkbenchEntryTarget(value);
+      } catch { /* an unreadable marker never steers a redirect */ }
+    }
+    const tokenHandoff = markerTarget !== null && header('sec-fetch-dest') !== 'iframe';
     // The official token exchange only runs at "/". Hand the launch token to "/"
     // with a short-lived marker, then return to /workbench once the native cookie
     // exists; stripping the token would leave the shell "reconnecting".
     if (url.pathname === '/workbench' && url.searchParams.has('token')) {
+      const entry = canonicalWorkbenchEntryTarget(request.url);
+      const markerValue = entry && entry !== '/workbench' ? encodeURIComponent(entry) : '1';
       response.writeHead(303, {
         Location: `/${url.search}`,
-        'Set-Cookie': 'metaontoos_workbench=1; Path=/; Max-Age=60; SameSite=Lax',
+        'Set-Cookie': `metaontoos_workbench=${markerValue}; Path=/; Max-Age=60; SameSite=Lax`,
         'Cache-Control': 'no-store',
       });
       response.end();
@@ -93,7 +106,7 @@ export async function registerWebsiteHost(ctx, { packageRoot, config }) {
     }
     if (url.pathname === '/' && tokenHandoff && !url.searchParams.has('token')) {
       response.writeHead(303, {
-        Location: '/workbench',
+        Location: markerTarget,
         'Set-Cookie': 'metaontoos_workbench=; Path=/; Max-Age=0; SameSite=Lax',
         'Cache-Control': 'no-store',
       });
@@ -101,12 +114,34 @@ export async function registerWebsiteHost(ctx, { packageRoot, config }) {
       return;
     }
     if (url.pathname === '/' && !url.searchParams.has('token')) return handler(request, response);
-    // Account mode also drops any remaining admission query because its session
-    // cookie already admits the shell.
-    if (url.pathname === '/workbench' && config?.authMode === 'account' && url.search !== '') {
-      response.writeHead(303, { Location: '/workbench', 'Cache-Control': 'no-store' });
-      response.end();
-      return;
+    if (['/workbench', '/workbench/'].includes(url.pathname) && config?.authMode === 'account') {
+      const canonical = canonicalWorkbenchEntryTarget(request.url);
+      if (canonical) {
+        if (request.url !== canonical) {
+          response.writeHead(303, { Location: canonical, 'Cache-Control': 'no-store' });
+          response.end();
+          return;
+        }
+        // The connection layer may answer this navigation with a login redirect
+        // before any handler runs. Remember only the strict allowlisted entry for
+        // the short account sign-in round trip; it never authenticates a request.
+        if (request.method === 'GET' && acceptsHtml(header('accept')) && typeof response.setHeader === 'function') {
+          const cookie = workbenchReturnCookieHeader(origin, canonical);
+          if (cookie) {
+            const existing = response.getHeader('Set-Cookie');
+            const previous = Array.isArray(existing) ? existing : existing === undefined ? [] : [String(existing)];
+            response.setHeader('Set-Cookie', [...previous, cookie]);
+          }
+        }
+        return next();
+      }
+      // Account mode drops unknown or duplicate admission query because its
+      // session cookie already admits the shell.
+      if (url.search !== '') {
+        response.writeHead(303, { Location: '/workbench', 'Cache-Control': 'no-store' });
+        response.end();
+        return;
+      }
     }
     return next();
   }));
@@ -114,7 +149,6 @@ export async function registerWebsiteHost(ctx, { packageRoot, config }) {
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path, handler, auth: 'anonymous' }));
   }
   ctx.effect(() => ctx.webServer.register({ kind: 'prefix', path: '/website', handler, auth: 'anonymous' }));
-  const origin = `http://127.0.0.1:${ctx.webServer.port}`;
   const entry = createPreviewEntryHandler({ origin, config, platformInstance: true, authorize, authenticatedUrl: url => ctx.connection.authenticatedUrl(url) });
   ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: '/metaontoos-platform/preview-entry', handler: entry, auth: 'anonymous' }));
 }

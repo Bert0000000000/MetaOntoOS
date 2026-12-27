@@ -10,8 +10,17 @@ routes.push([/^\/apps\/save$/,'POST','app-save']);
 routes.push([/^\/apps\/[a-f0-9-]{36}$/,'GET',null]);
 routes.push([/^\/apps\/[a-f0-9-]{36}\/publish$/,'POST','app-publish']);
 routes.push([/^\/apps\/[a-f0-9-]{36}\/retire$/,'POST','app-retire']);
+routes.push([/^\/apps\/[a-f0-9-]{36}\/versions$/,'GET',null]);
+// Version identifiers are integers in 1..2147483647; out-of-range numbers are rejected before any upstream call.
+const applicationVersion='(?:[1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])';
+routes.push([new RegExp(`^\\/apps\\/[a-f0-9-]{36}\\/versions\\/${applicationVersion}$`),'GET',null]);
+routes.push([/^\/runs\/start$/,'POST','run-start']);
+routes.push([/^\/runs\/list$/,'POST','run-list']);
+routes.push([/^\/runs\/[a-f0-9-]{36}$/,'GET',null]);
+routes.push([/^\/runs\/[a-f0-9-]{36}\/events$/,'POST','run-event']);
+routes.push([/^\/runs\/[a-f0-9-]{36}\/close$/,'POST','run-close']);
 /** Declared parameterized templates; the runtime regexes above enforce concrete UUID/action ids. */
-export const applicationRouteTemplates=[/^\/proposals\/:id\/compensate$/,/^\/apps\/:id$/,/^\/apps\/:id\/publish$/,/^\/apps\/:id\/retire$/];
+export const applicationRouteTemplates=[/^\/proposals\/:id\/compensate$/,/^\/apps\/:id$/,/^\/apps\/:id\/publish$/,/^\/apps\/:id\/retire$/,/^\/apps\/:id\/versions$/,/^\/apps\/:id\/versions\/:version$/,/^\/runs\/:id$/,/^\/runs\/:id\/events$/,/^\/runs\/:id\/close$/];
 /** Browser gateway only. The host sets the channel; caller markers never cross this boundary. */
 export function createApplicationApiHandler({config,authorize,origin}){
  return async(req,res)=>{
@@ -34,7 +43,7 @@ export function createApplicationApiHandler({config,authorize,origin}){
    let body;
    if(req.method==='POST'){
     if(String(req.headers['content-type']??'').split(';')[0]!=='application/json')return deny(415,'JSON_REQUIRED');
-    body=await readRequestBody(req,APPLICATION_LIMITS.requestBytes,signal);
+    body=await readRequestBody(req,route[2]==='app-save'?APPLICATION_LIMITS.authoringRequestBytes:APPLICATION_LIMITS.requestBytes,signal);
     try{validateApplicationRequest(route[2],JSON.parse(body));}catch{return deny(422,'INVALID_APPLICATION_REQUEST');}
    }
    admitted();const cookie=sessionCookieHeader(req);

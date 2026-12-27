@@ -84,7 +84,7 @@ export function resolveProvider(snapshot:OntologySnapshot,selection:ApplicationS
  // Pin the selected object's executable definition, never the whole model: unrelated model edits
  // must not stale an in-flight proposal, while any change to this object's action/flow/properties/
  // identity/source mappings still invalidates it. Sources are pinned separately by `scan`.
- return {binding:binding!,object:target,semantics,definition:fingerprint(definitionScope(snapshot,selection)),provider:PROVIDER as string};
+ return {binding:binding!,object:target,semantics,parameters:action!.parameters,definition:fingerprint(definitionScope(snapshot,selection)),provider:PROVIDER as string};
 }
 export function assignments(provider:ReturnType<typeof resolveProvider>,input:ProposalInput):Record<string,PlatformValue>{
  const expected=provider.binding.assignments.flatMap(a=>'parameter' in a?[a.parameter]:[]);
@@ -94,4 +94,22 @@ export function assignments(provider:ReturnType<typeof resolveProvider>,input:Pr
   try{validatePlatformValue(provider.object.properties.find(p=>p.id===a.propertyId)!,value,provider.semantics);}catch{reject('APPLICATION_VALUE_INVALID',422);}
   return [a.propertyId,value];
  }));
+}
+/**
+ * A published app action entry is only usable when its form collects every formal parameter as a
+ * required field. The provider's assignments() rejects partial maps, so this must hold at publish
+ * time rather than surfacing as a submit-time validation failure.
+ */
+export function actionFormCoversParameters(
+ form:{fields:readonly{propertyId:string;required:boolean}[]}|undefined,
+ bindings:readonly{propertyId:string;parameter?:string;value?:unknown}[],
+ parameters:readonly{name:string;required:boolean}[],
+):boolean{
+ if(!form)return false;
+ return parameters.every(parameter=>{
+  const assignment=bindings.find(item=>item.parameter===parameter.name);
+  if(!assignment)return false;
+  const field=form.fields.find(item=>item.propertyId===assignment.propertyId);
+  return !!field&&field.required===true;
+ });
 }

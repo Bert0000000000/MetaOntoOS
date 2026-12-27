@@ -300,6 +300,18 @@
       "groups": [
         "knowledge"
       ]
+    },
+    {
+      "name": "0047_application_runs.sql",
+      "groups": [
+        "application"
+      ]
+    },
+    {
+      "name": "0048_application_versions.sql",
+      "groups": [
+        "application"
+      ]
     }
   ]
 }

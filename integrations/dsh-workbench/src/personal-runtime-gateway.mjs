@@ -5,7 +5,7 @@ import {resolve} from 'node:path';
 import {timingSafeEqual,createHash} from 'node:crypto';
 import {Transform} from 'node:stream';
 import {createWebsiteHandler,acceptsHtml} from './website-host.mjs';
-import {createAccountAuthHandler} from './account-auth-host.mjs';
+import {createAccountAuthHandler,workbenchReturnCookieHeader,workbenchReturnCleanup,withWorkbenchReturn} from './account-auth-host.mjs';
 import {createOntologyApiHandler,sessionCookieHeader} from './ontology-api-host.mjs';
 import {createSharedApiHandler} from './shared-api-host.mjs';
 import {createAiApiHandler} from './ai-api-host.mjs';
@@ -17,7 +17,7 @@ import {permitNativeRpc,permitNativeStream,filterNativeSettings,accountBootstrap
 import {boundFeatureForBundle,boundFeatureForPlugin,overlayBundleEnvelope,overlayPluginEnvelope,boundChangeEnvelope} from './dsh-native-sync.mjs';
 import recognitionPolicy from '../../../frontend/packages/workbench/src/contracts/recognition-policy.json' with {type:'json'};
 import {applySecurityHeaders,securityResponseHeaders} from './security-headers.mjs';
-import {panelForWorkbenchPath,aiAreaForWorkbenchPath} from './workbench-deep-link.mjs';
+import {panelForWorkbenchPath,aiAreaForWorkbenchPath,canonicalWorkbenchEntryTarget} from './workbench-deep-link.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const {WebSocket,WebSocketServer}=createRequire(resolve(root,'.local/package.json'))('ws');
 const fail=(status,code='PERSONAL_RUNTIME_UNAVAILABLE')=>Object.assign(new Error('Personal runtime request rejected.'),{status,code});
@@ -89,7 +89,14 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
   [applicationApiPrefix,application],
  ]);
  if(businessHandlers.size!==personalBusinessApiPrefixes.length||personalBusinessApiPrefixes.some(prefix=>!businessHandlers.has(prefix)))throw new Error('Personal business route registry and browser account boundary must match.');
- const redirect=(res,location)=>{res.writeHead(303,securityResponseHeaders({'Location':location,'Cache-Control':'no-store','Referrer-Policy':'no-referrer'}));res.end();};
+ const redirect=(res,location,cookies=[])=>{res.writeHead(303,securityResponseHeaders({'Location':location,'Cache-Control':'no-store','Referrer-Policy':'no-referrer',...(cookies.length?{'Set-Cookie':cookies}:{})}));res.end();};
+ const rememberWorkbenchEntry=(req,res,value)=>{
+  const target=canonicalWorkbenchEntryTarget(value);
+  const cookie=target?workbenchReturnCookieHeader(origin,target):null;
+  if(!cookie)return;
+  const existing=res.getHeader('Set-Cookie'),previous=Array.isArray(existing)?existing:existing===undefined?[]:[String(existing)];
+  res.setHeader('Set-Cookie',[...previous,cookie]);
+ };
  async function binding(req,matchRequired=false){
   const cookie=sessionCookieHeader(req);if(!cookie||mutating.has(cookie))throw fail(401,'UNAUTHORIZED');
   const binding=await broker.resolve(cookie);
@@ -186,7 +193,8 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
    }
    if(path==='/metaontoos-platform/auth/enter'){
     if(req.method!=='POST'||req.headers.origin!==origin||String(req.headers['content-type']).split(';')[0]!=='application/x-www-form-urlencoded'||(await body(req,1)).length)throw fail(403);
-    await binding(req);return redirect(res,'/workbench');
+    await binding(req);
+    return redirect(res,withWorkbenchReturn(origin+'/workbench',req,origin).slice(origin.length),workbenchReturnCleanup(req,origin));
    }
    if(path.startsWith('/metaontoos-platform/auth/')){
     // A browser navigation to /logout must also suspend this session's channels,
@@ -257,7 +265,10 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
    // container 404. Asset requests (with a file extension) and /api/* keep their
    // own routing and status.
    if(['GET','HEAD'].includes(req.method)&&workbenchRoute(path)&&acceptsHtml(req.headers.accept)){
-    try{await binding(req,false);}catch(error){if(error.status===401)return redirect(res,sessionExpiredLocation);throw error;}
+    try{await binding(req,false);}catch(error){
+     if(error.status===401)return redirect(res,sessionExpiredLocation);
+     throw error;
+    }
     const target=new URL('/workbench',origin);const panel=panelForWorkbenchPath(path);
     if(panel)target.searchParams.set('panel',panel);
     const area=aiAreaForWorkbenchPath(path);if(area)target.searchParams.set('area',area);
@@ -266,7 +277,13 @@ export async function createPersonalGateway({config,origin,workspaceId,websiteRo
    }
    let current;
    try{current=await binding(req,path.startsWith('/api/'));}
-   catch(error){if(error.status===401&&['/workbench','/workbench/'].includes(path)&&['GET','HEAD'].includes(req.method)&&acceptsHtml(req.headers.accept))return redirect(res,sessionExpiredLocation);throw error;}
+   catch(error){
+    if(error.status===401&&['/workbench','/workbench/'].includes(path)&&['GET','HEAD'].includes(req.method)&&acceptsHtml(req.headers.accept)){
+     rememberWorkbenchEntry(req,res,'/workbench'+url.search);
+     return redirect(res,sessionExpiredLocation);
+    }
+    throw error;
+   }
    if(path==='/workbench/'&&['GET','HEAD'].includes(req.method))return redirect(res,'/workbench'+url.search);
    if(path==='/metaontoos-platform/personal-runtime'){await pool.ensure(current.owner);await fresh(current,{verify:false});return json(res,200,{status:'ready',accountId:current.owner.accountId});}
    let bytes,filterSettings=false,listBundles=false,listPlugins=false;

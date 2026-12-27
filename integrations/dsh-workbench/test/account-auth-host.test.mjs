@@ -172,6 +172,65 @@ test('enter grants only a validated backend session and current account-manageme
   assert.deepEqual(seen, [{ path: '/api/auth/session', cookie: 'metaontoos_session=fixture-session', auth: 'Bearer fixture-private-transport' }, { path: '/api/auth/accounts', cookie: 'metaontoos_session=fixture-session', auth: 'Bearer fixture-private-transport' }]);
 });
 
+test('account navigation restores only a canonical application entry and never forwards its cookie upstream', async t => {
+  const app='11111111-1111-4111-8111-111111111111';
+  let sessionStatus=401;
+  const seen=[];
+  const upstream=await instance(t, async(req,res)=>{
+    for await(const chunk of req){/* consume the POST body */}
+    seen.push({path:req.url,cookie:req.headers.cookie});
+    if(req.url==='/api/auth/session')return sessionStatus===200?json(res,200,session):json(res,sessionStatus,{message:'missing'});
+    if(req.url==='/api/auth/accounts')return json(res,200,{accounts:[account]});
+    if(req.url==='/api/auth/logout')return json(res,200,{ok:true});
+    return json(res,404,{message:'not found'});
+  });
+  const host=await proxy(t,upstream,{authenticatedUrl:url=>url+'?fixture-admission&signal=a%20b'});
+  const landing=host.url+'/workbench?fixture-admission&signal=a%20b';
+  const encoded=encodeURIComponent(`/workbench?panel=metaontoos-center-APP&app=${app}`);
+  const cleanup=response=>response.headers.getSetCookie().find(cookie=>cookie.startsWith('metaontoos_workbench_return='));
+  const submit=cookie=>fetch(host.url+prefix+'/enter',{
+    method:'POST',redirect:'manual',body:'',
+    headers:{Origin:host.url,'Content-Type':'application/x-www-form-urlencoded',Cookie:cookie},
+  });
+  const first=await submit(`metaontoos_session=fixture-session; metaontoos_workbench_return=${encoded}`);
+  assert.equal(first.status,303);
+  assert.equal(first.headers.get('location'),host.url+'/login');
+  assert.equal(cleanup(first),undefined,'a failed session keeps the handoff for the actual login');
+  sessionStatus=200;
+  const entered=await submit(`dsh_fixture=discard; metaontoos_session=fixture-session; metaontoos_workbench_return=${encoded}`);
+  assert.equal(entered.status,303);
+  assert.equal(entered.headers.get('location'),`${landing}&panel=metaontoos-center-APP&app=${app}`);
+  assert.match(cleanup(entered)??'',/^metaontoos_workbench_return=; Path=\/metaontoos-platform\/auth; HttpOnly; SameSite=Lax; Max-Age=0$/);
+  assert.ok(seen.every(request=>request.cookie==='metaontoos_session=fixture-session'));
+
+  for(const [value,params] of [
+    [encodeURIComponent('/workbench?panel=metaontoos-center-APP&panel=metaontoos-center-DATA&app='+app),`app=${app}`],
+    [encodeURIComponent('/workbench?panel=metaontoos-center-APP&app='+app+'&token=secret&returnTo=https://outside.example'),`panel=metaontoos-center-APP&app=${app}`],
+    [encodeURIComponent('/workbench?token=secret'),''],
+    ['https%3A%2F%2Foutside.example%2Fworkbench',''],
+    ['%2Fworkbench%2Fdata',''],
+    [encodeURIComponent('/workbench?panel=metaontoos-center-DATA#fragment'),''],
+  ]){
+    const response=await submit(`metaontoos_session=fixture-session; metaontoos_workbench_return=${value}`);
+    assert.equal(response.status,303,value);
+    assert.equal(response.headers.get('location'),`${landing}${params?'&'+params:''}`,value);
+    assert.match(cleanup(response)??'',/Max-Age=0/,value);
+  }
+  const logout=await fetch(host.url+prefix+'/logout',{
+    method:'POST',redirect:'manual',headers:{Origin:host.url,'Content-Type':'application/json',Cookie:`metaontoos_session=fixture-session; metaontoos_workbench_return=${encoded}`},body:'{}',
+  });
+  assert.equal(logout.status,200);
+  assert.equal(cleanup(logout)?.endsWith('Max-Age=0'),true);
+  const getLogout=await fetch(host.url+prefix+'/logout',{
+    redirect:'manual',headers:{Cookie:`metaontoos_session=fixture-session; metaontoos_workbench_return=${encoded}`},
+  });
+  assert.equal(getLogout.status,303);
+  assert.equal(getLogout.headers.get('location'),host.url+'/login?reason=signed-out');
+  assert.equal(cleanup(getLogout)?.endsWith('Max-Age=0'),true);
+  assert.equal(impl.workbenchReturnCookieHeader(host.url,'https://outside.example/workbench'),null);
+  assert.equal(impl.withWorkbenchReturn('https://outside.example/workbench?keep=1',{headers:{cookie:`metaontoos_workbench_return=${encoded}`}},host.url),'https://outside.example/workbench?keep=1');
+});
+
 test('enter returns members 403 and sends missing, malformed or expired sessions to the fixed login page', async t => {
   let sessionPayload = session, status = 200, managementStatus = 403, grants = 0;
   const upstream = await instance(t, (req, res) => json(res, req.url === '/api/auth/session' ? status : managementStatus, req.url === '/api/auth/session' ? sessionPayload : { message: 'denied' }));

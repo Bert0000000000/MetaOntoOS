@@ -1,6 +1,8 @@
 import type {
  ApplicationAppList,ApplicationAppListInput,ApplicationAppSaveInput,ApplicationAppView,
+ ApplicationAppVersionList,ApplicationAppVersionReadInput,ApplicationAppVersionView,
  ApplicationCapability,ApplicationList,ApplicationListInput,ApplicationSelection,ApplicationView,
+ ApplicationRunList,ApplicationRunListInput,ApplicationRunStartInput,ApplicationRunEventInput,ApplicationRunView,
  ProposalDecision,ProposalInput,
 } from './application.mjs';
 
@@ -13,4 +15,10 @@ export function validateApplicationResponse(kind:'confirm'|'execute'|'compensate
 export function validateApplicationResponse(kind:'apps-list',value:unknown,expected:ApplicationAppListInput):ApplicationAppList;
 export function validateApplicationResponse(kind:'app-read',value:unknown,expected:{id:string}):ApplicationAppView;
 export function validateApplicationResponse(kind:'app-save',value:unknown,expected:ApplicationAppSaveInput):ApplicationAppView;
+export function validateApplicationResponse(kind:'app-versions',value:unknown,expected:{appId:string}):ApplicationAppVersionList;
+export function validateApplicationResponse(kind:'app-version-read',value:unknown,expected:ApplicationAppVersionReadInput):ApplicationAppVersionView;
 export function validateApplicationResponse(kind:'app-publish'|'app-retire',value:unknown,expected:{id:string;input:{revision:number}}):ApplicationAppView;
+export function validateApplicationResponse(kind:'run-start',value:unknown,expected:ApplicationRunStartInput):ApplicationRunView;
+export function validateApplicationResponse(kind:'run-read'|'run-close',value:unknown,expected:{id:string}):ApplicationRunView;
+export function validateApplicationResponse(kind:'run-list',value:unknown,expected:ApplicationRunListInput):ApplicationRunList;
+export function validateApplicationResponse(kind:'run-event',value:unknown,expected:{id:string;input:ApplicationRunEventInput}):ApplicationRunView;

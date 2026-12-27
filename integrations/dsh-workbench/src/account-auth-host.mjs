@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readOntologyApiConfig, sessionCookieHeader } from './ontology-api-host.mjs';
 import {issueBootstrapGrant,readBootstrapGrant,clearBootstrapGrant} from './bootstrap-grant.mjs';
+import { canonicalWorkbenchEntryTarget } from './workbench-deep-link.mjs';
 
 const prefix = '/metaontoos-platform/auth';
 const routes = new Map([['/config', ['GET']], ['/bootstrap', ['POST']], ['/session', ['GET']], ['/login', ['POST']], ['/initialize', ['POST']], ['/logout', ['POST', 'GET']], ['/accounts', ['GET', 'POST']], ['/enter', ['POST']], ['/dev-login', ['GET']], ['/dev-login/starting', ['GET']]]);
@@ -8,6 +9,58 @@ const headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Cont
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const text = value => typeof value === 'string' && value.length > 0 && value.length <= 1024 && !/[\u0000-\u001f\u007f]/.test(value);
 const mediaType = value => String(value || '').split(';', 1)[0].trim().toLowerCase();
+const returnCookieName = 'metaontoos_workbench_return';
+
+export function hasWorkbenchReturnCookie(req) {
+  return String(req.headers?.cookie ?? '').split(';').some(part => part.trim().split('=', 1)[0] === returnCookieName);
+}
+
+/** A short-lived, host-only, HttpOnly handoff for one canonical workbench target. */
+export function workbenchReturnCookieHeader(origin, target) {
+  const canonical = canonicalWorkbenchEntryTarget(target);
+  if (!canonical || canonical === '/workbench') return null;
+  return `${returnCookieName}=${encodeURIComponent(canonical)}; Path=/metaontoos-platform/auth; HttpOnly; SameSite=Lax; Max-Age=600${String(origin).startsWith('https:') ? '; Secure' : ''}`;
+}
+
+export function clearWorkbenchReturnCookie(origin) {
+  return `${returnCookieName}=; Path=/metaontoos-platform/auth; HttpOnly; SameSite=Lax; Max-Age=0${String(origin).startsWith('https:') ? '; Secure' : ''}`;
+}
+
+export function workbenchReturnTarget(req) {
+  const raw = String(req.headers?.cookie ?? '').split(';').map(part => part.trim()).find(part => part.startsWith(`${returnCookieName}=`));
+  if (!raw) return null;
+  try {
+    const target = canonicalWorkbenchEntryTarget(decodeURIComponent(raw.slice(returnCookieName.length + 1)));
+    return target && target !== '/workbench' ? target : null;
+  } catch { return null; }
+}
+
+/**
+ * Merge only the allowlisted panel/app identity into the configured
+ * authenticated landing URL. Admission parameters added by authenticatedUrl
+ * and any other landing parameters remain intact.
+ */
+export function withWorkbenchReturn(landing, req, origin) {
+  const target = workbenchReturnTarget(req);
+  if (!target) return landing;
+  let base;
+  try { base = new URL(landing); } catch { return landing; }
+  if (base.origin !== origin || !['/workbench', '/workbench/'].includes(base.pathname)) return landing;
+  // authenticatedUrl may carry an admission credential whose exact encoding must
+  // survive. The remembered target is already canonical and contains only panel/app.
+  const addition = new URL(target, origin).search.slice(1);
+  if (!addition) return landing;
+  const raw = String(landing);
+  const hashAt = raw.indexOf('#');
+  const before = hashAt < 0 ? raw : raw.slice(0, hashAt);
+  const fragment = hashAt < 0 ? '' : raw.slice(hashAt);
+  const separator = !before.includes('?') ? '?' : before.endsWith('?') || before.endsWith('&') ? '' : '&';
+  return `${before}${separator}${addition}${fragment}`;
+}
+
+export function workbenchReturnCleanup(req, origin) {
+  return hasWorkbenchReturnCookie(req) ? [clearWorkbenchReturnCookie(origin)] : [];
+}
 
 function accountProjection(value) {
   if (!object(value) || !text(value.id) || !text(value.principalId) || !text(value.email)) throw new Error('Invalid account response.');
@@ -80,7 +133,7 @@ const readinessPath = '/metaontoos-platform/personal-runtime';
  * This page polls the readiness route of the same origin and then lands on the workbench, so a warm
  * runtime costs one short request and a cold one shows progress from the first second.
  */
-function startingPage(landing, res) {
+function startingPage(landing, res, cookies = []) {
   const nonce = randomUUID().replaceAll('-', '');
   const target = JSON.stringify(landing).replaceAll('<', '\\u003c').replaceAll('>', '\\u003e').replaceAll('&', '\\u0026');
   const body = `<!doctype html>
@@ -142,6 +195,7 @@ function startingPage(landing, res) {
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer',
     'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'`,
+    ...(cookies.length ? { 'Set-Cookie': cookies } : {}),
   });
   res.end(body);
 }
@@ -164,7 +218,7 @@ export function createAccountAuthHandler({ config, authorize, origin, authentica
       // /dev-login: a host without a personal runtime, or a non-loopback caller, sees no route.
       if (personalRuntime !== true || !['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket?.remoteAddress)) return finish(404, { message: '账号接口不存在。' });
       if (typeof authenticatedUrl !== 'function') return finish(503, { message: '工作台准入尚未配置。' });
-      return startingPage(authenticatedUrl(`${currentOrigin}/workbench`), res);
+      return startingPage(withWorkbenchReturn(authenticatedUrl(`${currentOrigin}/workbench`), req, currentOrigin), res, workbenchReturnCleanup(req, currentOrigin));
     }
     if (path === '/dev-login') {
       // Local-only development shortcut: the backend refuses unless the private
@@ -173,7 +227,7 @@ export function createAccountAuthHandler({ config, authorize, origin, authentica
       if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket?.remoteAddress)) return finish(404, { message: '账号接口不存在。' });
       if (typeof authenticatedUrl !== 'function') return finish(503, { message: '工作台准入尚未配置。' });
       const redirect = (location, cookies = []) => { res.writeHead(303, { ...headers, Location: location, ...(cookies.length ? { 'Set-Cookie': cookies } : {}) }); res.end(); };
-      const landing = cookies => redirect(authenticatedUrl(`${currentOrigin}/workbench`), cookies);
+      const landing = cookies => redirect(withWorkbenchReturn(authenticatedUrl(`${currentOrigin}/workbench`), req, currentOrigin), [...cookies, ...(personalRuntime === true ? [] : workbenchReturnCleanup(req, currentOrigin))]);
       // The personal runtime starts this account's container only once the browser enters the
       // workbench, and that first boot takes 60-85s (GitHub #112). Send the browser to a page that
       // polls readiness instead of a navigation that outlives the client's patience; every other
@@ -214,7 +268,7 @@ export function createAccountAuthHandler({ config, authorize, origin, authentica
       // keep presenting a session it just asked to end. The expired cookie is the
       // same shape the backend writes, so the next navigation is anonymous.
       if (!cookies.some(cookie => /^metaontoos_session=/.test(cookie))) cookies.push(`metaontoos_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${String(currentOrigin).startsWith('https:') ? '; Secure' : ''}`);
-      return redirectOut(cookies);
+      return redirectOut([...cookies, ...workbenchReturnCleanup(req, currentOrigin)]);
     }
     let body;
     if (req.method === 'POST') {
@@ -270,14 +324,14 @@ export function createAccountAuthHandler({ config, authorize, origin, authentica
       // this non-HttpOnly view lets the workbench paint the signed-in shell before the
       // native connection finishes reconnecting.
       const view=Buffer.from(JSON.stringify({user:validSession.user,expiresAt:validSession.expiresAt})).toString('base64url');
-      return redirect(authenticatedUrl(`${currentOrigin}/workbench`),[...result.cookies,`metaontoos_session_view=${view}; Path=/; SameSite=Strict; Max-Age=3600`]);
+      return redirect(withWorkbenchReturn(authenticatedUrl(`${currentOrigin}/workbench`), req, currentOrigin),[...result.cookies,`metaontoos_session_view=${view}; Path=/; SameSite=Strict; Max-Age=3600`, ...workbenchReturnCleanup(req, currentOrigin)]);
     }
     let result;
     try { result = await requestAccountApi(config, path, { cookie, method: req.method, body, origin: currentOrigin }); }
     catch (error) { return finish(error instanceof SyntaxError || error.message?.startsWith('Invalid identity') || error.message?.includes('exceeds limit') ? 502 : 503, { message: '账号服务暂不可用，请重试。' }); }
     try {
       const value=safeResponse(path, req.method, result.payload, result.status),cookies=[...result.cookies];
-      if(path==='/logout'&&result.status===200)cookies.push('metaontoos_session_view=; Path=/; Max-Age=0');
+      if(path==='/logout'&&result.status===200){cookies.push('metaontoos_session_view=; Path=/; Max-Age=0');cookies.push(...workbenchReturnCleanup(req,currentOrigin));}
       if(path==='/config'&&result.status===200){
         const grant=setup();value.bootstrapAuthorized=Boolean(value.bootstrapRequired&&grant&&grant.email===value.bootstrapEmail);
         if(personalRuntime)value.personalRuntime=true;

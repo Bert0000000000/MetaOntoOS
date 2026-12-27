@@ -1,0 +1,436 @@
+{
+  "ok": true,
+  "generatedAt": "2026-12-26T12:44:19.957Z",
+  "browser": "Chromium (Playwright headless)",
+  "pageUrl": "http://127.0.0.1:3103/workbench",
+  "appId": "db38ea0d-757f-40fd-ab3b-4a04bb7f5cc1",
+  "appStatus": "published",
+  "appRevision": 1,
+  "proposalId": "0e391939-bf89-49b4-9688-89c883cf6953",
+  "closedRunId": "b83ea6ad-974e-48f9-9249-8605e1985b40",
+  "builder": {
+    "pages": [
+      {
+        "id": "page-overview",
+        "title": "订单复核中心",
+        "blocks": 4
+      }
+    ],
+    "actions": [
+      {
+        "id": "action-main",
+        "label": "提交复核提案",
+        "description": "核对订单后提交复核结论。",
+        "formId": "form-1",
+        "emphasis": "primary"
+      }
+    ],
+    "forms": [
+      {
+        "id": "form-1",
+        "name": "业务表单",
+        "fields": [
+          {
+            "propertyId": "review",
+            "label": "复核结论",
+            "required": true
+          },
+          {
+            "propertyId": "amount",
+            "label": "金额",
+            "required": false
+          },
+          {
+            "propertyId": "note",
+            "label": "备注",
+            "required": false
+          }
+        ]
+      }
+    ],
+    "events": [
+      {
+        "id": "event-open-refresh",
+        "trigger": "app-open",
+        "effect": "refresh-records",
+        "message": ""
+      },
+      {
+        "id": "event-created-refresh",
+        "trigger": "proposal-created",
+        "effect": "refresh-records",
+        "message": ""
+      },
+      {
+        "id": "event-created-notice",
+        "trigger": "proposal-created",
+        "effect": "notice",
+        "message": "待确认提案已生成；请核对目标与差异，由确认人确认并显式执行。"
+      },
+      {
+        "id": "event-confirmed-notice",
+        "trigger": "proposal-confirmed",
+        "effect": "notice",
+        "message": "提案已确认，等待显式执行；此时业务记录尚未改变。"
+      },
+      {
+        "id": "event-succeeded-refresh",
+        "trigger": "proposal-succeeded",
+        "effect": "refresh-records",
+        "message": ""
+      },
+      {
+        "id": "event-succeeded-notice",
+        "trigger": "proposal-succeeded",
+        "effect": "notice",
+        "message": "动作执行成功，已刷新业务记录与提案回执。"
+      },
+      {
+        "id": "event-failed-refresh",
+        "trigger": "proposal-failed",
+        "effect": "refresh-records",
+        "message": ""
+      },
+      {
+        "id": "event-execution-failed-notice",
+        "trigger": "proposal-failed",
+        "effect": "notice",
+        "message": "动作未成功或补偿未完成，请核对提案证据后处理。"
+      },
+      {
+        "id": "event-compensated-refresh",
+        "trigger": "proposal-compensated",
+        "effect": "refresh-records",
+        "message": ""
+      },
+      {
+        "id": "event-compensated-notice",
+        "trigger": "proposal-compensated",
+        "effect": "notice",
+        "message": "补偿已完成，请核对记录与提案回执。"
+      },
+      {
+        "id": "event-failed-notice",
+        "trigger": "request-failed",
+        "effect": "notice",
+        "message": "动作请求未完成，请检查表单、能力状态和网络后重试。"
+      },
+      {
+        "id": "event-12",
+        "trigger": "record-selected",
+        "effect": "notice",
+        "message": "已锁定所选订单记录"
+      }
+    ]
+  },
+  "calls": {
+    "kernel": [
+      {
+        "method": "GET",
+        "path": "/metaontoos-platform/ontology-kernel-api/models/active-overview"
+      },
+      {
+        "method": "GET",
+        "path": "/metaontoos-platform/ontology-kernel-api/models"
+      },
+      {
+        "method": "GET",
+        "path": "/metaontoos-platform/ontology-kernel-api/models/orders-model/versions/1.0"
+      },
+      {
+        "method": "GET",
+        "path": "/metaontoos-platform/ontology-kernel-api/models"
+      },
+      {
+        "method": "GET",
+        "path": "/metaontoos-platform/ontology-kernel-api/models/orders-model/versions/1.0"
+      },
+      {
+        "method": "GET",
+        "path": "/metaontoos-platform/ontology-kernel-api/models"
+      },
+      {
+        "method": "GET",
+        "path": "/metaontoos-platform/ontology-kernel-api/models/orders-model/versions/1.0"
+      }
+    ],
+    "capability": [
+      {
+        "objectId": "orders",
+        "version": "1.0",
+        "actionId": "review",
+        "flowId": "flow-review",
+        "appId": "db38ea0d-757f-40fd-ab3b-4a04bb7f5cc1"
+      },
+      {
+        "objectId": "orders",
+        "version": "1.0",
+        "actionId": "review",
+        "flowId": "flow-review",
+        "appId": "db38ea0d-757f-40fd-ab3b-4a04bb7f5cc1"
+      },
+      {
+        "objectId": "orders",
+        "version": "1.0",
+        "actionId": "review",
+        "flowId": "flow-review",
+        "appId": "db38ea0d-757f-40fd-ab3b-4a04bb7f5cc1"
+      },
+      {
+        "objectId": "orders",
+        "version": "1.0",
+        "actionId": "review",
+        "flowId": "flow-review",
+        "appId": "db38ea0d-757f-40fd-ab3b-4a04bb7f5cc1"
+      }
+    ],
+    "query": [
+      {
+        "objectId": "orders",
+        "mode": "published",
+        "version": "1.0",
+        "filters": [],
+        "page": 1,
+        "pageSize": 10,
+        "aggregates": []
+      },
+      {
+        "objectId": "orders",
+        "mode": "published",
+        "version": "1.0",
+        "filters": [],
+        "page": 1,
+        "pageSize": 10,
+        "aggregates": []
+      },
+      {
+        "objectId": "orders",
+        "mode": "published",
+        "version": "1.0",
+        "filters": [],
+        "page": 1,
+        "pageSize": 10,
+        "aggregates": []
+      },
+      {
+        "objectId": "orders",
+        "mode": "published",
+        "version": "1.0",
+        "filters": [],
+        "page": 1,
+        "pageSize": 10,
+        "aggregates": []
+      },
+      {
+        "objectId": "orders",
+        "mode": "published",
+        "version": "1.0",
+        "filters": [],
+        "page": 1,
+        "pageSize": 10,
+        "aggregates": []
+      },
+      {
+        "objectId": "orders",
+        "mode": "published",
+        "version": "1.0",
+        "filters": [],
+        "page": 1,
+        "pageSize": 10,
+        "aggregates": []
+      }
+    ],
+    "create": [
+      {
+        "objectId": "orders",
+        "version": "1.0",
+        "actionId": "review",
+        "flowId": "flow-review",
+        "appId": "db38ea0d-757f-40fd-ab3b-4a04bb7f5cc1",
+        "filters": [
+          {
+            "propertyId": "review",
+            "op": "eq",
+            "value": "草稿"
+          },
+          {
+            "propertyId": "amount",
+            "op": "eq",
+            "value": 100
+          },
+          {
+            "propertyId": "note",
+            "op": "eq",
+            "value": "原始备注"
+          }
+        ],
+        "parameters": {
+          "newStatus": "复核通过"
+        },
+        "idempotencyKey": "8018d0ea-5e6f-4dc9-a950-1bc59e5c8e2c"
+      }
+    ],
+    "confirm": [
+      {
+        "id": "0e391939-bf89-49b4-9688-89c883cf6953",
+        "body": {
+          "digest": "f41286febd39f65137dad703a19c5a6be67aa454e9a20592997f5aad45099317",
+          "revision": 0,
+          "idempotencyKey": "confirm-0e391939-bf89-49b4-9688-89c883cf6953-0-f41286febd39f65137dad703a19c5a6b"
+        }
+      }
+    ],
+    "execute": [
+      {
+        "id": "0e391939-bf89-49b4-9688-89c883cf6953",
+        "body": {
+          "digest": "f41286febd39f65137dad703a19c5a6be67aa454e9a20592997f5aad45099317",
+          "revision": 1,
+          "idempotencyKey": "execute-0e391939-bf89-49b4-9688-89c883cf6953-1-f41286febd39f65137dad703a19c5a6b"
+        }
+      }
+    ],
+    "compensate": [
+      {
+        "id": "0e391939-bf89-49b4-9688-89c883cf6953",
+        "body": {
+          "digest": "f41286febd39f65137dad703a19c5a6be67aa454e9a20592997f5aad45099317",
+          "revision": 2,
+          "idempotencyKey": "compensate-0e391939-bf89-49b4-9688-89c883cf6953-2-f41286febd39f65137dad703a19c5a6b"
+        }
+      }
+    ],
+    "runs": {
+      "start": [
+        {
+          "appId": "db38ea0d-757f-40fd-ab3b-4a04bb7f5cc1"
+        },
+        {
+          "appId": "db38ea0d-757f-40fd-ab3b-4a04bb7f5cc1"
+        },
+        {
+          "appId": "db38ea0d-757f-40fd-ab3b-4a04bb7f5cc1"
+        },
+        {
+          "appId": "db38ea0d-757f-40fd-ab3b-4a04bb7f5cc1"
+        }
+      ],
+      "list": [
+        {
+          "limit": 5,
+          "appId": "db38ea0d-757f-40fd-ab3b-4a04bb7f5cc1"
+        },
+        {
+          "limit": 5,
+          "appId": "db38ea0d-757f-40fd-ab3b-4a04bb7f5cc1"
+        },
+        {
+          "limit": 5,
+          "appId": "db38ea0d-757f-40fd-ab3b-4a04bb7f5cc1"
+        },
+        {
+          "limit": 5,
+          "appId": "db38ea0d-757f-40fd-ab3b-4a04bb7f5cc1"
+        }
+      ],
+      "read": [
+        "b83ea6ad-974e-48f9-9249-8605e1985b40"
+      ],
+      "event": [
+        {
+          "id": "b83ea6ad-974e-48f9-9249-8605e1985b40",
+          "body": {
+            "trigger": "app-open"
+          }
+        },
+        {
+          "id": "b83ea6ad-974e-48f9-9249-8605e1985b40",
+          "body": {
+            "trigger": "record-selected"
+          }
+        },
+        {
+          "id": "b83ea6ad-974e-48f9-9249-8605e1985b40",
+          "body": {
+            "trigger": "proposal-created",
+            "proposalId": "0e391939-bf89-49b4-9688-89c883cf6953"
+          }
+        },
+        {
+          "id": "b83ea6ad-974e-48f9-9249-8605e1985b40",
+          "body": {
+            "trigger": "proposal-confirmed",
+            "proposalId": "0e391939-bf89-49b4-9688-89c883cf6953"
+          }
+        },
+        {
+          "id": "b83ea6ad-974e-48f9-9249-8605e1985b40",
+          "body": {
+            "trigger": "proposal-succeeded",
+            "proposalId": "0e391939-bf89-49b4-9688-89c883cf6953"
+          }
+        },
+        {
+          "id": "b83ea6ad-974e-48f9-9249-8605e1985b40",
+          "body": {
+            "trigger": "proposal-compensated",
+            "proposalId": "0e391939-bf89-49b4-9688-89c883cf6953"
+          }
+        },
+        {
+          "id": "b83ea6ad-974e-48f9-9249-8605e1985b40",
+          "body": {
+            "trigger": "app-open"
+          }
+        },
+        {
+          "id": "27b3ec12-1e2f-48f8-b298-d1e1cd592616",
+          "body": {
+            "trigger": "app-open"
+          }
+        }
+      ],
+      "close": [
+        "b83ea6ad-974e-48f9-9249-8605e1985b40"
+      ]
+    }
+  },
+  "finalState": {
+    "proposalStatus": "compensated",
+    "proposalRevision": 3,
+    "recordedRuns": [
+      {
+        "id": "b83ea6ad-974e-48f9-9249-8605e1985b40",
+        "status": "closed",
+        "eventCount": 7,
+        "retained": 7,
+        "lastTrigger": "app-open"
+      },
+      {
+        "id": "27b3ec12-1e2f-48f8-b298-d1e1cd592616",
+        "status": "active",
+        "eventCount": 1,
+        "retained": 1,
+        "lastTrigger": "app-open"
+      }
+    ]
+  },
+  "assertions": {
+    "noDirectWrite": true,
+    "parametersOnlyActionInputs": true,
+    "boundFieldsExcluded": true,
+    "pendingProposalReceiptShown": true,
+    "humanConfirmedBeforeExecute": true,
+    "executedWritesReceipt": true,
+    "compensatedRestoresValue": true,
+    "reloadRestoresRunAndProposal": true,
+    "leaveClosesAndReopenCreatesNew": true,
+    "historyReadOnlyNoRuleReplay": true,
+    "persistedTriggerSnapshots": 11,
+    "queryCalls": 6,
+    "definitionFrozenAfterPublish": true,
+    "pageErrors": 0,
+    "relevantConsoleErrors": 0
+  },
+  "note": "本脚本使用浏览器侧模拟的内核/查询/应用服务响应验证真实工作台 UI 与契约；不写入真实后端或生产数据。后端真实持久化与权限边界由 application-runtime.test.ts 及宿主/服务集成测试覆盖。"
+}
