@@ -22,7 +22,8 @@ import {registerMetaOntoOSChartViews} from './metaontoos-charts';
 import {startMetaOntoOSConversation} from './start-metaontoos-agent.mjs';
 import chartStyles from './metaontoos-charts.css';
 import { apply as applyWorkbench, inject as workbenchInject } from './client.mjs';
-import { panelFromWorkbenchSearch,aiAreaFromWorkbenchSearch } from './workbench-deep-link.mjs';
+import { panelForWorkbenchEntry,aiAreaFromWorkbenchSearch } from './workbench-deep-link.mjs';
+import { APPLICATION_RUNTIME_RESUME_KEY } from '../../../frontend/packages/workbench/src/features/application/ApplicationCenter';
 import { AuthGate } from './framework/AuthGate';
 import type { PlatformConfig, PlatformIdentity } from './framework/auth';
 import { HomePage } from './framework/HomePage';
@@ -522,8 +523,9 @@ export function apply(ctx: Context) {
     if (typeof window === 'undefined') return () => {};
     let timer = 0;
     const openPanelFromLink = () => {
-      const panel = panelFromWorkbenchSearch(window.location.search)
-        ?? (window.location.pathname === '/workbench' ? HOME : null);
+      let hasRuntimeResume = false;
+      try { hasRuntimeResume = Boolean(window.sessionStorage.getItem(APPLICATION_RUNTIME_RESUME_KEY)); } catch { /* Storage may be unavailable. */ }
+      const panel = panelForWorkbenchEntry(window.location.search, window.location.pathname, hasRuntimeResume);
       if (!panel) return;
       const url = new URL(window.location.href);
       url.searchParams.delete('panel');

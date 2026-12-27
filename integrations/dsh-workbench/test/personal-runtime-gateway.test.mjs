@@ -123,6 +123,57 @@ test('public homepage and login stay public for signed-in accounts while the wor
  const invalidOrigin=await fetch(f.origin+'/',{headers:{Origin:f.attackerOrigin}});assert.equal(invalidOrigin.status,403);
 });
 
+test('personal account entry remembers only a canonical application target and consumes it after login',async t=>{
+  const f=await boundaryFixture(t);
+  const app='11111111-1111-4111-8111-111111111111';
+  const target=`/workbench?panel=metaontoos-center-APP&app=${app}`;
+  const cookieName='metaontoos_workbench_return=';
+  const readReturn=values=>values.find(value=>value.startsWith(cookieName));
+  const enter=(cookie,{session='a'}={})=>fetch(f.origin+'/metaontoos-platform/auth/enter',{
+    method:'POST',redirect:'manual',
+    headers:{Cookie:`metaontoos_session=${session}; ${cookie}`,Origin:f.origin,'Content-Type':'application/x-www-form-urlencoded'},
+    body:'',
+  });
+  const cases=[
+    [`${target}&returnTo=https%3A%2F%2Foutside.example`,target],
+    [`${target}&panel=metaontoos-center-DATA`,`/workbench?app=${app}`],
+    ['/workbench?panel=metaontoos-center-APP&app=not-a-uuid','/workbench?panel=metaontoos-center-APP'],
+    ['/workbench?returnTo=https%3A%2F%2Foutside.example',null],
+    [`/workbench/?panel=metaontoos-center-APP&app=${app}`,target],
+  ];
+  for(const [path,expected] of cases){
+    const first=await fetch(f.origin+path,{headers:{Accept:'text/html',Cookie:'metaontoos_session=expired'},redirect:'manual'});
+    assert.equal(first.status,303,path);
+    assert.equal(first.headers.get('location'),'/login?reason=session-expired',path);
+    const remembered=readReturn(first.headers.getSetCookie());
+    if(expected===null){assert.equal(remembered,undefined,path);continue;}
+    assert.ok(remembered,path);
+    assert.match(remembered,/; Path=\/metaontoos-platform\/auth; HttpOnly; SameSite=Lax; Max-Age=600$/,path);
+    const pair=remembered.split(';',1)[0];
+    assert.equal(decodeURIComponent(pair.slice(cookieName.length)),expected,path);
+    const entered=await enter(pair);
+    assert.equal(entered.status,303,path);
+    assert.equal(entered.headers.get('location'),expected,path);
+    assert.match(readReturn(entered.headers.getSetCookie())??'',/Max-Age=0/,path);
+  }
+  const plain=await enter('');
+  assert.equal(plain.status,303);
+  assert.equal(plain.headers.get('location'),'/workbench');
+  for(const [encoded,expected] of [
+    ['%2F%2Foutside.example','/workbench'],
+    ['https%3A%2F%2Foutside.example','/workbench'],
+    ['%2Fworkbench%3Ftoken%3Dsecret','/workbench'],
+    ['%2Fworkbench%3Fapp%3Dnot-a-uuid','/workbench'],
+    ['%2Fworkbench%2Fdata','/workbench'],
+    ['%2Fworkbench%23fragment','/workbench'],
+  ]){
+    const rejected=await enter(cookieName+encoded);
+    assert.equal(rejected.status,303,encoded);
+    assert.equal(rejected.headers.get('location'),expected,encoded);
+    assert.match(readReturn(rejected.headers.getSetCookie())??'',/Max-Age=0/,encoded);
+  }
+});
+
 test('workbench explains a personal runtime startup failure instead of returning raw JSON',async t=>{
  const f=await boundaryFixture(t);
  f.onPool(()=>{throw Object.assign(new Error('runtime down'),{status:503,code:'PERSONAL_RUNTIME_UNAVAILABLE'});});

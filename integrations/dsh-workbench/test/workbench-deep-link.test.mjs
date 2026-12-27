@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {panelForWorkbenchPath,panelFromWorkbenchSearch,aiAreaForWorkbenchPath,aiAreaFromWorkbenchSearch} from '../src/workbench-deep-link.mjs';
+import {panelForWorkbenchPath,panelFromWorkbenchSearch,panelForWorkbenchEntry,aiAreaForWorkbenchPath,aiAreaFromWorkbenchSearch} from '../src/workbench-deep-link.mjs';
 
 test('workbench center paths map to their panel ids', () => {
   assert.equal(panelForWorkbenchPath('/workbench/ontology/model'),'metaontoos-center-ONTO');
@@ -24,6 +24,24 @@ test('unknown or asset paths do not invent a panel', () => {
   assert.equal(panelForWorkbenchPath('/workbench/'),null);
   assert.equal(panelForWorkbenchPath('/workbench/assets/index-abc.js'),null);
   assert.equal(panelForWorkbenchPath('/workbench/unknown/page'),null);
+});
+
+test('a self-built application runtime resumes after refresh without overriding explicit entry links', () => {
+  assert.equal(panelForWorkbenchEntry('', '/workbench', true),'metaontoos-center-APP');
+  assert.equal(panelForWorkbenchEntry('', '/workbench/', true),'metaontoos-center-APP');
+  assert.equal(panelForWorkbenchEntry('', '/workbench', false),'metaontoos-home');
+  assert.equal(panelForWorkbenchEntry('?panel=metaontoos-center-DATA', '/workbench', true),'metaontoos-center-DATA');
+  assert.equal(panelForWorkbenchEntry('', '/workbench/apps', false),'metaontoos-center-APP');
+  assert.equal(panelForWorkbenchEntry('', '/workbench/unknown', true),null);
+});
+
+test('a copied runtime app link opens the application center in a fresh session without overriding explicit panels', () => {
+  const appId='6e9c1a4e-4f8d-4a4d-8b7d-67c2fd8e3a11';
+  assert.equal(panelForWorkbenchEntry(`?panel=metaontoos-center-APP&app=${appId}`, '/workbench', false),'metaontoos-center-APP');
+  assert.equal(panelForWorkbenchEntry(`?app=${appId}`, '/workbench', false),'metaontoos-center-APP','after the host strips panel the refresh still resolves the runtime');
+  assert.equal(panelForWorkbenchEntry(`?panel=metaontoos-center-DATA&app=${appId}`, '/workbench', false),'metaontoos-center-DATA','explicit unrelated panel wins');
+  assert.equal(panelForWorkbenchEntry('?app=not-an-application-id', '/workbench', false),'metaontoos-home','untrusted app values do not select the center');
+  assert.equal(panelForWorkbenchEntry(`?app=${appId}`, '/workbench/unknown', false),null);
 });
 
 test('AI sub-paths keep a validated area and never leak arbitrary values', () => {

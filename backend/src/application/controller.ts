@@ -11,11 +11,11 @@ function actor(request:Request):ApplicationActor {
  if(Object.keys(request.headers).some(name=>/^x-(?:account|identity|workspace|user|operator|principal|tenant|role|channel)(?:-|$)/i.test(name))||request.url.includes('?')||request.url.includes('%')||request.url.includes('..'))throw new DomainError('应用请求不得声明身份或附加路径。',422,'CALLER_IDENTITY_FORBIDDEN');
  return {identity:request.identity,invocation:channel};
 }
-function input(kind:'create'|'capability'|'confirm'|'execute'|'compensate'|'list'|'apps-list'|'app-save'|'app-publish'|'app-retire',value:unknown){try{return validateApplicationRequest(kind as 'create',value);}catch{throw new DomainError('应用请求格式无效。',422,'INVALID_APPLICATION_REQUEST');}}
+function input(kind:'create'|'capability'|'confirm'|'execute'|'compensate'|'list'|'apps-list'|'app-save'|'app-publish'|'app-retire'|'app-versions'|'app-version-read'|'run-start'|'run-list'|'run-close'|'run-event',value:unknown){try{return validateApplicationRequest(kind as 'create',value);}catch{throw new DomainError('应用请求格式无效。',422,'INVALID_APPLICATION_REQUEST');}}
 // The repository and provider reject with the bare English code as the message (`reject(code,status)`),
 // which would otherwise leak the raw code as the user-facing message. Translate only those identities, keeping
 // the status and code intact so clients and tests keep matching on the contract code.
-const APPLICATION_MESSAGES:Record<string,string>={APPLICATION_APP_NOT_FOUND:'应用不存在。',APPLICATION_NOT_FOUND:'应用提案不存在。',APPLICATION_WORKSPACE_UNAVAILABLE:'当前工作区不可用，请重新登录。',APPLICATION_READ_FORBIDDEN:'当前账号没有查看应用中心的权限。',APPLICATION_WRITE_FORBIDDEN:'当前账号没有发起或确认应用的权限。',APPLICATION_ACTOR_FORBIDDEN:'当前账号不是演示成员，无法访问应用中心。'};
+const APPLICATION_MESSAGES:Record<string,string>={APPLICATION_APP_NOT_FOUND:'应用不存在。',APPLICATION_APP_VERSION_NOT_FOUND:'应用版本不存在。',APPLICATION_NOT_FOUND:'应用提案不存在。',APPLICATION_RUN_NOT_FOUND:'应用运行记录不存在。',APPLICATION_RUN_CLOSED:'本次运行已结束，请重新进入应用。',APPLICATION_RUN_PROPOSAL_MISMATCH:'提案与本次运行不属于同一应用或账号。',APPLICATION_WORKSPACE_UNAVAILABLE:'当前工作区不可用，请重新登录。',APPLICATION_READ_FORBIDDEN:'当前账号没有查看应用中心的权限。',APPLICATION_WRITE_FORBIDDEN:'当前账号没有发起或确认应用的权限。',APPLICATION_ACTOR_FORBIDDEN:'当前账号不是演示成员，无法访问应用中心。'};
 const applicationMessage=(status:number):string=>status===403?'当前账号没有执行该应用操作的权限。':status===404?'应用资源不存在。':status===409?'应用状态已变化，请重新读取提案。':status===503?'应用服务暂不可用，请稍后重试。':'应用请求未完成，请核对提案内容。';
 export function translateApplicationError(error:unknown):never {
  if(error instanceof DomainError&&typeof error.code==='string'&&error.message===error.code)throw new DomainError(APPLICATION_MESSAGES[error.code]??applicationMessage(error.status),error.status,error.code);
@@ -37,6 +37,13 @@ export function applicationController(repository:ApplicationRepository){
    @Get('apps/:id') appRead(@Req() r:Request,@Param('id') id:string){return complete(()=>repository.appRead(actor(r),id));}
    @Post('apps/:id/publish') @HttpCode(200) appPublish(@Req() r:Request,@Param('id') id:string,@Body() b:unknown){return complete(()=>repository.appPublish(actor(r),id,input('app-publish',b)));}
    @Post('apps/:id/retire') @HttpCode(200) appRetire(@Req() r:Request,@Param('id') id:string,@Body() b:unknown){return complete(()=>repository.appRetire(actor(r),id,input('app-retire',b)));}
- }
+   @Get('apps/:id/versions') appVersions(@Req() r:Request,@Param('id') id:string){return complete(()=>repository.appVersions(actor(r),id));}
+   @Get('apps/:id/versions/:version') appVersionRead(@Req() r:Request,@Param('id') id:string,@Param('version') version:string){return complete(()=>repository.appVersionRead(actor(r),id,version));}
+   @Post('runs/start') @HttpCode(200) runStart(@Req() r:Request,@Body() b:unknown){return complete(()=>repository.runStart(actor(r),input('run-start',b)));}
+   @Post('runs/list') @HttpCode(200) runList(@Req() r:Request,@Body() b:unknown){return complete(()=>repository.runList(actor(r),input('run-list',b)));}
+   @Get('runs/:id') runRead(@Req() r:Request,@Param('id') id:string){return complete(()=>repository.runRead(actor(r),id));}
+   @Post('runs/:id/events') @HttpCode(200) runEvent(@Req() r:Request,@Param('id') id:string,@Body() b:unknown){return complete(()=>repository.runEvent(actor(r),id,input('run-event',b)));}
+   @Post('runs/:id/close') @HttpCode(200) runClose(@Req() r:Request,@Param('id') id:string,@Body() b:unknown){return complete(()=>repository.runClose(actor(r),id,input('run-close',b)));}
+  }
  return ApplicationController;
 }

@@ -9,7 +9,7 @@ import {normalizeSharedState} from '../shared/domain.ts';
 import type {SharedState} from '../../../frontend/packages/workbench/src/contracts/shared.ts';
 import type {OntologySnapshot} from '../../../frontend/packages/workbench/src/contracts/ontology.ts';
 import type {PlatformValue} from '../../../frontend/packages/workbench/src/contracts/object-state.ts';
-import {APPLICATION_LIMITS,validateApplicationRequest,type ApplicationProposal,type ApplicationAudit,type ApplicationView,type ProposalInput,type ProposalTarget,type ProposalDecision,type ApplicationCapability,type ApplicationEligibility,type ApplicationList,type ApplicationApp,type ApplicationAppSummary,type ApplicationAppList} from '../../../frontend/packages/workbench/src/contracts/application.mjs';
+import {APPLICATION_LIMITS,validateApplicationRequest,type ApplicationProposal,type ApplicationAudit,type ApplicationView,type ProposalInput,type ProposalTarget,type ProposalDecision,type ApplicationCapability,type ApplicationEligibility,type ApplicationList,type ApplicationApp,type ApplicationAppSummary,type ApplicationAppList,type ApplicationAppVersion,type ApplicationAppVersionSummary,type ApplicationAppVersionList,type ApplicationAppVersionView,type ApplicationRun,type ApplicationRunEvent,type ApplicationRunEventInput,type ApplicationRunSummary,type ApplicationRunList,type ApplicationRunView,type ApplicationBuilderTrigger,type ApplicationSelection} from '../../../frontend/packages/workbench/src/contracts/application.mjs';
 import * as schema from '../ontology/schema.ts';
 import type {OntologyTransaction as Tx} from '../ontology/repository.ts';
 import {openBoundObjectReader} from '../ontology/bound-data.ts';
@@ -17,10 +17,15 @@ import {openObjectStateSession,type StatefulRow} from '../data/object-state.ts';
 import {readAfterSharedAssetLock} from '../data/asset-lock.ts';
 import {compilePredicates,matchesPredicates,readExactDecimal,addDecimal,decimal,formatDecimal,OBJECT_QUERY_LIMITS} from '../ontology/object-query.ts';
 import {applicationAuthority,applicationAuthoringAuthority,applicationReadAuthority} from './authority.ts';
-import {resolveProvider,assignments,fingerprint,reject,DEFINITION_PIN_VERSION,wholeModelDefinition,definitionScope} from './provider.ts';
+import {resolveProvider,assignments,fingerprint,reject,DEFINITION_PIN_VERSION,wholeModelDefinition,definitionScope,actionFormCoversParameters} from './provider.ts';
 import {createActiveModelReader,type ActiveModelReader} from '../ontology-kernel/model-reader.ts';
 import {DomainError} from '../ontology/domain.ts';
 export interface ApplicationActor {identity:VerifiedIdentity;invocation:'human'|'agent'}
+/** Persisted per-binding pins of a builder-v2 published app (stored inside the app JSONB record). */
+type PublishedBinding={id:string;selection:ApplicationSelection;definition:string;provider:string};
+type PublishedApplicationApp=ApplicationApp&{publishedBindings?:PublishedBinding[]};
+/** Whole-app pin: order-independent digest over every bound selection and its executable definition. */
+const publishedBindingsDigest=(bindings:readonly{id:string;selection:ApplicationSelection;definition:string}[])=>fingerprint(bindings.map(({id,selection,definition})=>({id,selection,definition})).sort((left,right)=>left.id<right.id?-1:left.id>right.id?1:0));
 type Admission={tx:Tx;state:SharedState;snapshot:OntologySnapshot;scope:RuntimeConfig;live:()=>void;actor:ApplicationActor;active:()=>void;commitChecks:(()=>void)[]};
 const rows=<T>(v:unknown)=>v as T[];
 const bounded=<T>(v:T):T=>{if(Buffer.byteLength(JSON.stringify(v))>APPLICATION_LIMITS.responseBytes)reject('APPLICATION_RESPONSE_LIMIT',422);return v;};
@@ -30,6 +35,8 @@ const REFRESH_REQUIRED:ReadonlySet<string>=new Set(['APPLICATION_REFRESH_REQUIRE
 /** Transient SQLSTATEs (serialization/deadlock/statement timeout) are rolled back, not durable
  * failures: the same idempotency key must be able to retry instead of replaying a failed receipt. */
 const retryableSqlState=(code:string)=>code==='57014'||code.startsWith('40');
+/** Lifecycle events are evidence of a proposal state; they cannot relabel an arbitrary transition. */
+const PROPOSAL_RUN_STATUS:Partial<Record<ApplicationBuilderTrigger,ApplicationProposal['status']>>={'proposal-created':'pending','proposal-confirmed':'confirmed','proposal-succeeded':'succeeded','proposal-failed':'failed','proposal-compensated':'compensated'};
 class ApplicationRetryableError extends DomainError {
  constructor(readonly sqlState:string){super('本次执行未取得完成结果；请使用相同幂等键重试。',503,'APPLICATION_RETRYABLE');}
 }
@@ -227,6 +234,12 @@ export class ApplicationRepository {
  private assertPublishedApp(app:ApplicationApp,request:{objectId:string;version:string;actionId:string;flowId:string}){
   if(app.status==='retired')reject('APPLICATION_APP_RETIRED',422);
   if(app.status!=='published')reject('APPLICATION_APP_NOT_PUBLISHED',422);
+  const bindings=(app as PublishedApplicationApp).publishedBindings;
+  if(bindings?.length){
+   // A v2 app may be used through any binding it published, never through an unrelated selection.
+   if(!bindings.some(binding=>binding.selection.objectId===request.objectId&&binding.selection.version===request.version&&binding.selection.actionId===request.actionId&&binding.selection.flowId===request.flowId))reject('APPLICATION_APP_SELECTION_MISMATCH',422);
+   return;
+  }
   if(app.objectId!==request.objectId||app.objectVersion!==request.version||app.actionId!==request.actionId||app.flowId!==request.flowId)reject('APPLICATION_APP_SELECTION_MISMATCH',422);
  }
  /**
@@ -240,6 +253,16 @@ export class ApplicationRepository {
   * version-2 pin is never re-interpreted as version 1.
   */
  private async definitionPinCurrent(a:Admission,app:ApplicationApp,selection:{objectId:string;version:string;actionId:string;flowId:string},current:string):Promise<boolean>{
+  const bindings=(app as PublishedApplicationApp).publishedBindings;
+  if(bindings?.length){
+   if(!app.publishedDefinition)return false;
+   // Any bound selection drifting from its published definition stales the whole app, not only that binding.
+   // The stored bindings must also re-hash to the published aggregate, so tampering one record is detected.
+   if(publishedBindingsDigest(bindings)!==app.publishedDefinition)return false;
+   for(const binding of bindings)if(binding.definition!==fingerprint(definitionScope(a.snapshot,binding.selection)))return false;
+   const stored=bindings.find(binding=>binding.selection.objectId===selection.objectId&&binding.selection.version===selection.version&&binding.selection.actionId===selection.actionId&&binding.selection.flowId===selection.flowId);
+   return !!stored&&stored.definition===current;
+  }
   if(app.publishedDefinition===current)return true;
   if(!app.publishedDefinition)return false;
   if((app.publishedDefinitionVersion??1)>=DEFINITION_PIN_VERSION)return false;
@@ -288,17 +311,130 @@ export class ApplicationRepository {
    catch(e){if(e instanceof DomainError&&e.status!==401&&e.status!==403)reject('APPLICATION_APP_MODEL_REFERENCE_INVALID',422);throw e;}
    if(active.modelRef.version!==app.modelVersion)reject('APPLICATION_APP_MODEL_STALE',422);
    const snapshot:OntologySnapshot={schemaVersion:1,revision:active.revision,source:'database',updatedAt:active.updatedAt??new Date().toISOString(),model:active.model};
-   let resolved;
-   try{resolved=resolveProvider(snapshot,{objectId:app.objectId,version:app.objectVersion,actionId:app.actionId,flowId:app.flowId});}
-   catch(e){if(e instanceof DomainError&&e.status!==422&&e.status!==403&&e.status!==401)throw new DomainError(e.message,422,e.code);throw e;}
-   for(const form of app.forms)for(const field of form.fields){
-    const property=resolved.object.properties.find(p=>p.id===field.propertyId);
-    if(!property||property.origin!=='platform'||property.type==='reference')reject('APPLICATION_APP_FORM_INVALID',422);
-   }
-   const now=new Date().toISOString();
-   app.status='published';app.revision++;app.updatedAt=now;app.publishedAt=now;app.publishedBy={accountId:actor.identity.id,principalId:actor.identity.principalId};app.publishedDefinition=resolved.definition;app.publishedDefinitionVersion=DEFINITION_PIN_VERSION;app.provider=resolved.provider;
-   bounded(app);await this.writeApp(a,app);return {app};
+    const multi=app.builder?.version===2?app.builder.bindings:null;
+    // Builder v2 binds several typed selections into one app. The top-level selection stays a mirror of
+    // bindings[0]; the frontend contract guards drafts, but publishing re-checks it on the server.
+    if(multi){
+     const first=multi[0]!;
+     if(first.objectId!==app.objectId||first.objectVersion!==app.objectVersion||first.actionId!==app.actionId||first.flowId!==app.flowId)reject('APPLICATION_APP_BUILDER_INVALID',422);
+    }
+    let resolved:ReturnType<typeof resolveProvider>;
+    let bindings:{id:string;selection:ApplicationSelection;resolved:ReturnType<typeof resolveProvider>}[]|null=null;
+    if(multi){
+     bindings=multi.map(binding=>{
+      const selection:ApplicationSelection={objectId:binding.objectId,version:binding.objectVersion,actionId:binding.actionId,flowId:binding.flowId};
+      let value:ReturnType<typeof resolveProvider>;
+      try{value=resolveProvider(snapshot,selection);}
+      catch(e){if(e instanceof DomainError&&e.status!==422&&e.status!==403&&e.status!==401)throw new DomainError(e.message,422,e.code);throw e;}
+      return {id:binding.id,selection,resolved:value};
+     });
+     resolved=bindings[0]!.resolved;
+    }else{
+     try{resolved=resolveProvider(snapshot,{objectId:app.objectId,version:app.objectVersion,actionId:app.actionId,flowId:app.flowId});}
+     catch(e){if(e instanceof DomainError&&e.status!==422&&e.status!==403&&e.status!==401)throw new DomainError(e.message,422,e.code);throw e;}
+    }
+    const bound=(bindingId:string|undefined)=>{
+     if(!bindings)return {resolved};
+     return bindingId===undefined?undefined:bindings.find(item=>item.id===bindingId);
+    };
+    for(const form of app.forms){
+     const target=bound(form.bindingId);
+     if(!target)return reject('APPLICATION_APP_FORM_INVALID',422);
+     for(const field of form.fields){
+      const property=target.resolved.object.properties.find(p=>p.id===field.propertyId);
+      if(!property||property.origin!=='platform'||property.type==='reference')reject('APPLICATION_APP_FORM_INVALID',422);
+     }
+    }
+    if(app.builder){
+     const platform=(object:ReturnType<typeof resolveProvider>['object'])=>new Set(object.properties.filter(property=>property.origin==='platform'&&property.type!=='reference').map(property=>property.id));
+     for(const page of app.builder.pages){
+      const target=bound(page.bindingId);
+      if(!target)return reject('APPLICATION_APP_BUILDER_INVALID',422);
+      const columns=platform(target.resolved.object);
+      for(const block of page.blocks){
+       if(block.type==='table'&&block.columns.some(column=>!columns.has(column)))reject('APPLICATION_APP_BUILDER_INVALID',422);
+      }
+     }
+     // Every action entry must collect the complete formal parameter set of its own binding. The provider
+     // rejects partial parameter maps, so publishing a form that omits or weakens a parameter would fail at submit time.
+     for(const entry of app.builder.actions){
+      const form=app.forms.find(item=>item.id===entry.formId);
+      const target=bound(form?.bindingId);
+      if(!target||!actionFormCoversParameters(form,target.resolved.binding.assignments,target.resolved.parameters))reject('APPLICATION_APP_BUILDER_INVALID',422);
+     }
+     // A bound selection no page shows and no action submits could never be used from the published app.
+     if(bindings)for(const binding of bindings){
+      const visible=app.builder.pages.some(page=>page.bindingId===binding.id);
+      const actionable=app.builder.actions.some(entry=>app.forms.find(form=>form.id===entry.formId)?.bindingId===binding.id);
+      if(!visible||!actionable)reject('APPLICATION_APP_BUILDER_INVALID',422);
+     }
+    }
+    const now=new Date().toISOString();
+    const publishedVersion=Math.max(app.publishedVersion??0,await this.versionMax(a,app.id))+1;
+    app.status='published';app.revision++;app.updatedAt=now;app.publishedAt=now;app.publishedBy={accountId:actor.identity.id,principalId:actor.identity.principalId};app.publishedDefinitionVersion=DEFINITION_PIN_VERSION;app.publishedVersion=publishedVersion;
+    if(bindings){
+     const record=app as PublishedApplicationApp,publishedBindings:PublishedBinding[]=bindings.map(({id,selection,resolved})=>({id,selection,definition:resolved.definition,provider:resolved.provider}));
+     if(new Set(publishedBindings.map(item=>item.provider)).size!==1)reject('APPLICATION_APP_BUILDER_INVALID',422);
+     record.publishedBindings=publishedBindings;app.publishedDefinition=publishedBindingsDigest(publishedBindings);app.provider=publishedBindings[0]!.provider;
+    }else{
+     app.publishedDefinition=resolved.definition;app.provider=resolved.provider;
+    }
+    bounded(app);await this.writeApp(a,app);
+    // The immutable snapshot is captured from the final published record in the same transaction as
+    // the draft→published transition: a client can never observe a published app without its version.
+    const version=this.versionRecord(app);bounded(version);
+    await this.writeVersion(a,version);
+    return {app};
   },false,true);
+ }
+ private async versionMax(a:Admission,appId:string):Promise<number>{
+  const [row]=rows<{version:number|null}>(await a.tx.execute(sql`select max(version)::int as version from metaontoos_application.versions where workspace_id=${this.config.workspaceId} and app_id=${appId}::uuid`));
+  return row?.version??0;
+ }
+ private async versionRow(a:Admission,appId:string,version:number){
+  const [row]=rows<{record:ApplicationAppVersion}>(await a.tx.execute(sql`select record from metaontoos_application.versions where workspace_id=${this.config.workspaceId} and app_id=${appId}::uuid and version=${version}`));
+  return row?.record;
+ }
+ /** Builds the stored immutable version: its summary is derived from the final published app record. */
+ private versionRecord(app:ApplicationApp):ApplicationAppVersion{
+  const snapshot=structuredClone(app);
+  // Legacy version-1 apps predate the recipe marker; the snapshot records the recipe it was pinned with.
+  if(snapshot.publishedDefinitionVersion===undefined)snapshot.publishedDefinitionVersion=1;
+  return {appId:app.id,version:app.publishedVersion!,appRevision:app.revision,appName:app.name,definition:app.publishedDefinition!,definitionVersion:snapshot.publishedDefinitionVersion,provider:app.provider!,publishedAt:app.publishedAt!,publishedBy:app.publishedBy!,snapshot};
+ }
+ private async writeVersion(a:Admission,record:ApplicationAppVersion){
+  await a.tx.execute(sql`insert into metaontoos_application.versions(workspace_id,app_id,version,record) values(${this.config.workspaceId},${record.appId}::uuid,${record.version},${JSON.stringify(record)}::jsonb)`);a.live();
+ }
+ private versionSummary(record:ApplicationAppVersion):ApplicationAppVersionSummary{return {appId:record.appId,version:record.version,appRevision:record.appRevision,appName:record.appName,definition:record.definition,definitionVersion:record.definitionVersion,provider:record.provider,publishedAt:record.publishedAt,publishedBy:record.publishedBy};}
+ /** Published versions are read-only evidence: read authority suffices, no authoring capability required. */
+ appVersions(actor:ApplicationActor,id:string):Promise<ApplicationAppVersionList>{
+  return this.transaction(actor,async a=>{
+   await this.appRow(a,id);
+   const records=rows<{record:ApplicationAppVersion}>(await a.tx.execute(sql`select record from metaontoos_application.versions where workspace_id=${this.config.workspaceId} and app_id=${id}::uuid order by version desc`));
+   return {appId:id,items:records.map(({record})=>this.versionSummary(record))};
+  },true);
+ }
+ appVersionRead(actor:ApplicationActor,id:string,versionInput:string):Promise<ApplicationAppVersionView>{
+  return this.transaction(actor,async a=>{
+   await this.appRow(a,id);
+   if(!/^[1-9][0-9]{0,9}$/.test(versionInput)||Number(versionInput)>2147483647)reject('APPLICATION_APP_VERSION_NOT_FOUND',404);
+   const version=Number(versionInput),record=await this.versionRow(a,id,version);
+   // Both the version envelope and its snapshot must name exactly the requested app and version.
+   if(!record||record.appId!==id||record.version!==version||record.snapshot?.id!==id||record.snapshot?.publishedVersion!==version)reject('APPLICATION_APP_VERSION_NOT_FOUND',404);
+   return {version:record};
+  },true);
+ }
+ /** A published app without a version row is a pre-version legacy row: snapshot it once as v1. */
+ private async ensurePublishedVersion(a:Admission,app:ApplicationApp):Promise<ApplicationAppVersion>{
+  if(app.publishedVersion!==undefined&&app.publishedVersion!==null){
+   const existing=await this.versionRow(a,app.id,app.publishedVersion);
+   if(!existing)reject('APPLICATION_APP_VERSION_NOT_FOUND',404);
+   // A new session may only pin a version that is still the app's current published definition.
+   if(existing.definition!==app.publishedDefinition)reject('APPLICATION_APP_STALE',409);
+   return existing;
+  }
+  const version=await this.versionMax(a,app.id)+1,updated:ApplicationApp={...app,publishedVersion:version},record=this.versionRecord(updated);
+  bounded(updated);bounded(record);await this.writeApp(a,updated);await this.writeVersion(a,record);return record;
  }
  appRetire(actor:ApplicationActor,id:string,input:unknown){
   this.human(actor);const request=validateApplicationRequest('app-retire',input);
@@ -378,7 +514,7 @@ export class ApplicationRepository {
    throw new DomainError('执行结果尚未确认；请读取提案并使用相同幂等键核对，不能换键重试。',503,'APPLICATION_COMMIT_UNKNOWN');
   }
  }
- async compensate(actor:ApplicationActor,id:string,input:unknown):Promise<ApplicationView>{
+  async compensate(actor:ApplicationActor,id:string,input:unknown):Promise<ApplicationView>{
   this.human(actor);const request=validateApplicationRequest('compensate',input),fp=fingerprint(['compensate',id,request]);
   try{return await this.transaction(actor,async a=>{
    const previous=await this.receipt(a,request.idempotencyKey,fp);if(previous){this.gate(a,previous.proposal,true);return previous;}
@@ -414,6 +550,104 @@ export class ApplicationRepository {
    // The reversal is idempotent and fully inside one transaction; a lost COMMIT is reconciled by reading the same key.
    throw new DomainError('补偿结果尚未确认；请读取提案核对，不能换键重试。',503,'APPLICATION_COMPENSATION_UNKNOWN');
   }
+ }
+ /** Runtime sessions are an account-scoped audit log, not an execution authority. */
+ private async runtimeApp(a:Admission,id:string,lock=false){
+  const app=lock?await this.appLocked(a,id):await this.appRow(a,id);
+  if(app.status==='retired')reject('APPLICATION_APP_RETIRED',422);
+  if(app.status!=='published'||!app.publishedDefinition)reject('APPLICATION_APP_NOT_PUBLISHED',422);
+  return app;
+ }
+ private async runRow(a:Admission,id:string,accountId:string,lock=false){
+  if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(id))reject('APPLICATION_RUN_NOT_FOUND',404);
+  const [row]=rows<{record:ApplicationRun}>(await a.tx.execute(sql`select record from metaontoos_application.runs where workspace_id=${this.config.workspaceId} and id=${id}::uuid and account_id=${accountId}::uuid ${lock?sql`for update`:sql``}`));
+  if(!row)reject('APPLICATION_RUN_NOT_FOUND',404);a.live();return row!.record;
+ }
+ private runSummary(run:ApplicationRun):ApplicationRunSummary{return {id:run.id,appId:run.appId,appName:run.appName,appRevision:run.appRevision,appVersion:run.appVersion??null,status:run.status,startedAt:run.startedAt,updatedAt:run.updatedAt,closedAt:run.closedAt,eventCount:run.eventCount,lastTrigger:run.lastTrigger};}
+ /** Startup-time immutable snapshot of the version a run is pinned to; legacy runs predate pinning. */
+ private async runView(a:Admission,run:ApplicationRun):Promise<ApplicationRunView>{
+  if(run.appVersion===undefined||run.appVersion===null)return {run};
+  const version=await this.versionRow(a,run.appId,run.appVersion);
+  if(!version||version.definition!==run.appDefinition)reject('APPLICATION_APP_VERSION_NOT_FOUND',404);
+  return {run,appSnapshot:version.snapshot};
+ }
+ /** Resolves the startup rules for an event: pinned runs read their version, never the live app row. */
+ private async startupSnapshot(a:Admission,run:ApplicationRun):Promise<ApplicationApp>{
+  if(run.appVersion!==undefined&&run.appVersion!==null){
+   const version=await this.versionRow(a,run.appId,run.appVersion);
+   if(!version)reject('APPLICATION_APP_VERSION_NOT_FOUND',404);
+   if(version.definition!==run.appDefinition)reject('APPLICATION_APP_STALE',409);
+   return version.snapshot;
+  }
+  // Pre-version runs captured no snapshot: their definition hash must still match the app record.
+  const app=await this.appRow(a,run.appId);
+  if(!app.publishedDefinition||app.publishedDefinition!==run.appDefinition)reject('APPLICATION_APP_STALE',409);
+  return app;
+ }
+ async runStart(actor:ApplicationActor,input:unknown):Promise<ApplicationRunView>{
+  const request=validateApplicationRequest('run-start',input);
+  return this.transaction(actor,async a=>{
+   // Serialize retirement against session creation by taking the same app-row lock as appRetire.
+   const app=await this.runtimeApp(a,request.appId,true);
+   await a.tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${JSON.stringify(['application-run',this.config.workspaceId,actor.identity.id,app.id])},0))`);a.live();
+   // Runs pin the published version, never the mutable draft/app row. Legacy published apps get their
+   // first immutable snapshot here, exactly once, under the same lock, and keep running afterwards.
+   const version=await this.ensurePublishedVersion(a,app);
+   const [existing]=rows<{record:ApplicationRun}>(await a.tx.execute(sql`select record from metaontoos_application.runs where workspace_id=${this.config.workspaceId} and account_id=${actor.identity.id}::uuid and app_id=${app.id}::uuid and status='active' limit 1`));
+   if(existing)return this.runView(a,existing.record);
+   const now=new Date().toISOString();
+   const run:ApplicationRun={id:randomUUID(),appId:app.id,appName:version.appName,appRevision:version.appRevision,appVersion:version.version,appDefinition:version.definition,status:'active',revision:0,startedAt:now,updatedAt:now,closedAt:null,eventCount:0,lastTrigger:null,events:[]};
+   await a.tx.execute(sql`insert into metaontoos_application.runs(workspace_id,id,account_id,app_id,status,record) values(${this.config.workspaceId},${run.id}::uuid,${actor.identity.id}::uuid,${app.id}::uuid,'active',${JSON.stringify(run)}::jsonb)`);
+   return {run,appSnapshot:version.snapshot};
+  },true);
+ }
+ runRead(actor:ApplicationActor,id:string):Promise<ApplicationRunView>{
+  return this.transaction(actor,async a=>this.runView(a,await this.runRow(a,id,actor.identity.id)),true);
+ }
+ runList(actor:ApplicationActor,input:unknown):Promise<ApplicationRunList>{
+  const request=validateApplicationRequest('run-list',input);
+  return this.transaction(actor,async a=>{
+   const cursor=request.after?sql`and id < ${request.after}::uuid`:sql``;
+   const filter=request.appId?sql`and app_id=${request.appId}::uuid`:sql``;
+   const records=rows<{record:ApplicationRun}>(await a.tx.execute(sql`select record from metaontoos_application.runs where workspace_id=${this.config.workspaceId} and account_id=${actor.identity.id}::uuid ${cursor} ${filter} order by id desc limit ${request.limit+1}`));
+   const items=records.slice(0,request.limit).map(({record})=>this.runSummary(record));
+   return {request,items,nextCursor:records.length>request.limit?items.at(-1)!.id:null};
+  },true);
+ }
+ runClose(actor:ApplicationActor,id:string,input:unknown):Promise<{run:ApplicationRun}>{
+  const request=validateApplicationRequest('run-close',input);
+  return this.transaction(actor,async a=>{
+   const run=await this.runRow(a,id,actor.identity.id,true);
+   if(run.status==='closed')return {run};
+   const now=new Date().toISOString();
+   const next:ApplicationRun={...run,status:'closed',closedAt:now,updatedAt:now,revision:run.revision+1};
+   await a.tx.execute(sql`update metaontoos_application.runs set status='closed',record=${JSON.stringify(next)}::jsonb where workspace_id=${this.config.workspaceId} and id=${run.id}::uuid and account_id=${actor.identity.id}::uuid`);a.live();
+   return {run:next};
+  },true);
+ }
+ runEvent(actor:ApplicationActor,id:string,input:unknown):Promise<{run:ApplicationRun}>{
+  const request=validateApplicationRequest('run-event',input);
+  return this.transaction(actor,async a=>{
+   const run=await this.runRow(a,id,actor.identity.id,true);
+   if(run.status!=='active')reject('APPLICATION_RUN_CLOSED',409);
+   // A started run keeps its startup version: retiring the app or publishing a different definition
+   // afterwards must not change or interrupt the rules this session was started with.
+   const snapshot=await this.startupSnapshot(a,run);
+   let proposalId: string|null=null,proposalStatus:ApplicationProposal['status']|null=null;
+   if(request.proposalId){
+    const [proposal]=rows<{record:ApplicationProposal}>(await a.tx.execute(sql`select record from metaontoos_application.proposals where workspace_id=${this.config.workspaceId} and id=${request.proposalId}::uuid`));
+    if(!proposal||proposal.record.request.appId!==run.appId||proposal.record.proposer.accountId!==actor.identity.id)reject('APPLICATION_RUN_PROPOSAL_MISMATCH',422);
+    proposalId=request.proposalId;proposalStatus=proposal.record.status;
+   }
+   const expected=PROPOSAL_RUN_STATUS[request.trigger];
+   if(expected&&proposalStatus!==expected)reject('APPLICATION_RUN_EVENT_STATE_MISMATCH',409);
+   const rules=(snapshot.builder?.events??[]).filter(event=>event.trigger===request.trigger).map(event=>({ruleId:event.id,effect:event.effect,message:event.message}));
+   const seq=run.eventCount+1,now=new Date().toISOString();
+   const event:ApplicationRunEvent={id:randomUUID(),seq,at:now,trigger:request.trigger,rules,proposalId,proposalStatus};
+   const next:ApplicationRun={...run,events:[...run.events,event].slice(-APPLICATION_LIMITS.maxRunEvents),eventCount:seq,lastTrigger:request.trigger,revision:run.revision+1,updatedAt:now};
+   await a.tx.execute(sql`update metaontoos_application.runs set record=${JSON.stringify(next)}::jsonb where workspace_id=${this.config.workspaceId} and id=${run.id}::uuid and account_id=${actor.identity.id}::uuid`);a.live();
+   return {run:next};
+  },true);
  }
  close(){const reader=this.activeReader?.close?.();return Promise.all([this.client.end(),...(reader===undefined?[]:[reader])]).then(()=>undefined);}
 }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {validateApplicationAppDraft,validateApplicationRequest,validateExecutionBinding} from '../../frontend/packages/workbench/src/contracts/application.mjs';
 import {stateFixture} from './object-state-fixture.ts';
 import {applyModelingCommand} from '../src/ontology/modeling.ts';
-import {resolveProvider} from '../src/application/provider.ts';
+import {resolveProvider,actionFormCoversParameters} from '../src/application/provider.ts';
 test('application requests cannot declare authority or target evidence',()=>{
  const valid={objectId:'orders',version:'1.0',actionId:'review',flowId:'flow',filters:[{propertyId:'amount',op:'gt',value:'100000'}],parameters:{},idempotencyKey:'create-1'};
  assert.deepEqual(validateApplicationRequest('create',valid),valid);
@@ -83,6 +83,48 @@ test('application authoring drafts are strict and bind forms to declared tasks',
  ])assert.throws(()=>validateApplicationRequest('app-save',invalid));
  assert.equal(validateApplicationRequest('app-save',{app:draft}).app.name,draft.name);
 });
+test('application builder definitions are strict, bounded and only reference declared forms',()=>{
+ const builder={version:1,theme:'graphite',pages:[
+  {id:'page-overview',title:'业务概览',blocks:[
+   {id:'block-brief',type:'notice',title:'应用说明',body:'核对目标后再提交。'},
+   {id:'block-records',type:'table',title:'业务记录',columns:['review','amount'],pageSize:10},
+   {id:'block-action',type:'form',title:'业务动作',formId:'form-1'},
+  ]},
+  {id:'page-detail',title:'补充说明',blocks:[{id:'block-records',type:'table',title:'第二张表',columns:['review'],pageSize:10}]},
+ ],actions:[{id:'action-main',label:'提交复核',description:'生成待确认提案。',formId:'form-1',emphasis:'primary'}],events:[
+  {id:'evt-open-refresh',trigger:'app-open',effect:'refresh-records',message:''},
+  {id:'evt-created-notice',trigger:'proposal-created',effect:'notice',message:'提案已生成，等待人工确认。'},
+  {id:'evt-created-open',trigger:'proposal-created',effect:'open-proposal',message:''},
+  {id:'evt-failed-refresh',trigger:'request-failed',effect:'refresh-records',message:''},
+ ]};
+ const draft={name:'订单复核应用',description:'',modelId:'orders-model',modelVersion:'1.0',objectId:'orders',objectVersion:'1.0',actionId:'review',flowId:'flow',forms:[{id:'form-1',name:'复核表单',fields:[{propertyId:'review',label:'复核',required:true}]}],tasks:[{id:'task-1',name:'复核任务',formId:'form-1'}],builder};
+ assert.deepEqual(validateApplicationAppDraft(draft),draft);
+ const changed=(change:(value:any)=>void)=>{const copy=structuredClone(draft);change(copy);return copy;};
+ for(const invalid of [
+  changed(value=>value.builder.pages=[]),
+  changed(value=>value.builder.pages[1].id='page-overview'),
+  changed(value=>value.builder.pages[0].blocks=[]),
+  changed(value=>value.builder.pages[0].blocks[0].body=''),
+  changed(value=>value.builder.pages[0].blocks[1].columns=[]),
+  changed(value=>value.builder.pages[0].blocks[1].columns=['review','review']),
+  changed(value=>value.builder.pages[0].blocks[1].pageSize=9),
+  changed(value=>value.builder.pages[1].blocks[0].pageSize=20),
+  changed(value=>value.builder.pages[0].blocks[2].formId='missing'),
+  changed(value=>value.builder.pages[0].blocks[2].script='return true'),
+  changed(value=>value.builder.actions=[]),
+  changed(value=>value.builder.actions[0].formId='missing'),
+  changed(value=>value.builder.actions[0].emphasis='ghost'),
+  changed(value=>value.builder.events[0].effect='open-proposal'),
+  changed(value=>value.builder.events[1].message=''),
+  changed(value=>value.builder.events[2].message='不应允许'),
+  changed(value=>value.builder.events[2].trigger='click'),
+  changed(value=>value.builder.pages[0].blocks[0].id='bad id!'),
+  changed(value=>value.builder.extra='forged'),
+  changed(value=>value.builder.version=2),
+  changed(value=>value.builder.theme='classic'),
+  changed(value=>value.builder.events=new Array(25).fill(null).map((_,index)=>({id:`evt-${index}`,trigger:'app-open',effect:'notice',message:'提示'}))),
+ ])assert.throws(()=>validateApplicationAppDraft(invalid),'invalid builder must be rejected');
+});
 test('compensation decisions are explicit and cannot carry compensating values',()=>{
  const valid={digest:'a'.repeat(64),revision:2,idempotencyKey:'compensate-1'};
  assert.deepEqual(validateApplicationRequest('compensate',valid),valid);
@@ -140,4 +182,59 @@ test('application definition pins are object-scoped, so unrelated definitions ne
  ])assert.notEqual(digest(mutate(apply)),pinned);
  // Presentation text alone is not an executable definition change.
  assert.equal(digest(mutate((w:any)=>{w.objects.find((o:any)=>o.id==='orders').description='新说明';})),pinned);
+});
+test('published builder action entries must collect every formal parameter as required',()=>{
+ const action={id:'review',name:'复核',objectId:'orders',parameters:[{name:'newStatus',type:'string',required:true},{name:'comment',type:'string',required:true}]};
+ const bindings=[{propertyId:'review',parameter:'newStatus'},{propertyId:'note',parameter:'comment'},{propertyId:'amount',value:'100'}];
+ const form={id:'form-1',name:'复核表单',fields:[{propertyId:'review',required:true},{propertyId:'comment',required:true}]};
+ assert.equal(actionFormCoversParameters(form,bindings,action.parameters),false,'a binding to a property absent from the form cannot execute');
+ assert.equal(actionFormCoversParameters({...form,fields:[{propertyId:'review',required:true},{propertyId:'note',required:true}]},bindings,action.parameters),true);
+ assert.equal(actionFormCoversParameters({...form,fields:[{propertyId:'review',required:true},{propertyId:'note',required:false}]},bindings,action.parameters),false,'required flag cannot be weakened in a published builder form');
+ assert.equal(actionFormCoversParameters(form,bindings.slice(0,1),action.parameters),false);
+ assert.equal(actionFormCoversParameters(undefined,bindings,action.parameters),false);
+ assert.equal(actionFormCoversParameters({fields:[]},bindings,[]),true,'a zero-parameter formal action needs no mapped field');
+});
+test('runtime request contracts accept only bounded run identifiers, triggers and proposal evidence',()=>{
+ const id='11111111-1111-4111-8111-111111111111',proposal='22222222-2222-4222-8222-222222222222';
+ const validate=(kind:unknown,input:unknown)=>validateApplicationRequest(kind as 'run-start',input);
+ for(const [kind,input] of [
+  ['run-start',{appId:id}],
+  ['run-list',{limit:5,appId:id}],
+  ['run-list',{limit:50,after:id}],
+  ['run-close',{}],
+  ['run-event',{trigger:'app-open'}],
+  ['run-event',{trigger:'proposal-created',proposalId:proposal}],
+  ['run-event',{trigger:'proposal-confirmed',proposalId:proposal}],
+  ['run-event',{trigger:'proposal-succeeded',proposalId:proposal}],
+  ['run-event',{trigger:'proposal-failed',proposalId:proposal}],
+  ['run-event',{trigger:'proposal-compensated',proposalId:proposal}],
+  ['run-event',{trigger:'request-failed'}],
+ ] as const)assert.deepEqual(validate(kind,input),input);
+ for(const [kind,input] of [
+  ['run-start',{}],['run-start',{appId:'not-a-uuid'}],['run-start',{appId:id,actorId:'forged'}],
+  ['run-list',{limit:0}],['run-list',{limit:51}],['run-list',{}],
+  ['run-list',{limit:5,after:'bad'}],['run-list',{limit:5,appId:'bad'}],['run-list',{limit:5,workspaceId:'forged'}],
+  ['run-close',{id}],
+  ['run-event',{}],['run-event',{trigger:'click'}],['run-event',{trigger:'app-open',proposalId:proposal}],
+  ['run-event',{trigger:'app-open',extra:'forged'}],
+  ...['proposal-created','proposal-confirmed','proposal-succeeded','proposal-failed','proposal-compensated'].map(trigger=>['run-event',{trigger}]),
+  ...['proposal-created','proposal-confirmed','proposal-succeeded','proposal-failed','proposal-compensated'].map(trigger=>['run-event',{trigger,proposalId:'bad'}]),
+ ] as const)assert.throws(()=>validate(kind,input),'invalid runtime request must be rejected');
+});
+test('lifecycle events can only choose presentation effects and never authorize business transitions',()=>{
+ const base={version:1,theme:'graphite',pages:[{id:'page-1',title:'复核',blocks:[{id:'block-1',type:'form',title:'动作',formId:'form-1'}]}],actions:[{id:'action-1',label:'提交',description:'',formId:'form-1',emphasis:'primary'}]};
+ for(const [trigger,allowed,forbidden] of [
+  ['app-open',['refresh-records','notice'],'open-proposal'],
+  ['record-selected',['refresh-records','notice'],'open-proposal'],
+  ['proposal-created',['refresh-records','notice','open-proposal'],null],
+  ['proposal-confirmed',['notice','open-proposal'],'refresh-records'],
+  ['proposal-succeeded',['refresh-records','notice','open-proposal'],null],
+  ['proposal-failed',['refresh-records','notice','open-proposal'],null],
+  ['proposal-compensated',['refresh-records','notice','open-proposal'],null],
+  ['request-failed',['refresh-records','notice'],'open-proposal'],
+ ] as const){
+  const draft={name:'规则应用',description:'',modelId:'m',modelVersion:'1',objectId:'orders',objectVersion:'1.0',actionId:'a',flowId:'f',forms:[{id:'form-1',name:'动作',fields:[{propertyId:'review',label:'复核',required:true}]}],tasks:[{id:'task-1',name:'复核',formId:'form-1'}],builder:{...base,events:allowed.map((effect,index)=>({id:`evt-${index}`,trigger,effect,message:effect==='notice'?'提示':''}))}};
+  assert.deepEqual(validateApplicationAppDraft(draft),draft,`${trigger} must accept only its declared presentation effects`);
+  if(forbidden){const bad=structuredClone(draft);bad.builder.events=[{id:'bad',trigger,effect:forbidden,message:'提示'}];assert.throws(()=>validateApplicationAppDraft(bad),`${trigger} must reject ${forbidden}`);}
+ }
 });

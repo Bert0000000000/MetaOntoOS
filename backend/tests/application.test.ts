@@ -229,7 +229,9 @@ test('application API current account confirmation, exact state writes and durab
    try{
     for(const table of ['audit','receipts'])await assert.rejects(restricted.begin(async tx=>{await tx`select set_config('metaontoos.workspace_id',${config.workspaceId},true),set_config('metaontoos.operator_id',${config.operatorId},true)`;await tx`delete from ${tx('metaontoos_application.'+table)} where workspace_id=${config.workspaceId}`;}),(e:any)=>e.code==='42501');
     await restricted.begin(async tx=>{await tx`select set_config('metaontoos.workspace_id',${'foreign-'+randomUUID()},true),set_config('metaontoos.operator_id',${config.operatorId},true)`;assert.equal((await tx`select * from metaontoos_application.proposals where id=${p.id}`).length,0);});
-    const flags=await admin`select relname,relrowsecurity,relforcerowsecurity from pg_class where relnamespace='metaontoos_application'::regnamespace and relkind='r'`;assert.equal(flags.length,4);assert.ok(flags.every(f=>f.relrowsecurity&&f.relforcerowsecurity));
+    const flags=await admin`select relname,relrowsecurity,relforcerowsecurity from pg_class where relnamespace='metaontoos_application'::regnamespace and relkind='r'`;
+    // Keep the inventory explicit: every durable application table, including the 0047 run log and the 0048 immutable publish versions, must keep forced RLS.
+    assert.deepEqual(flags.map(f=>f.relname).sort(),['apps','audit','proposals','receipts','runs','versions']);assert.ok(flags.every(f=>f.relrowsecurity&&f.relforcerowsecurity));
    }finally{await restricted.end();}
   });
   await t.test('object-scoped definition pins survive unrelated model publication but reject the selected object',async()=>{
@@ -491,7 +493,7 @@ test('application API current account confirmation, exact state writes and durab
  }finally{
   await app.close();await repo.close();await provider.close();
   await admin.begin(async tx=>{
-   for(const table of ['metaontoos_application.apps','metaontoos_application.receipts','metaontoos_application.audit','metaontoos_application.proposals','metaontoos_data.object_state','metaontoos_data.asset_settings','metaontoos_identity.sessions','metaontoos_identity.accounts','metaontoos_ontology.draft_history','metaontoos_ontology.model_history','metaontoos_ontology.objects','metaontoos_ontology.drafts','metaontoos_shared.history','metaontoos_shared.secrets']){
+   for(const table of ['metaontoos_application.versions','metaontoos_application.runs','metaontoos_application.apps','metaontoos_application.receipts','metaontoos_application.audit','metaontoos_application.proposals','metaontoos_data.object_state','metaontoos_data.asset_settings','metaontoos_identity.sessions','metaontoos_identity.accounts','metaontoos_ontology.draft_history','metaontoos_ontology.model_history','metaontoos_ontology.objects','metaontoos_ontology.drafts','metaontoos_shared.history','metaontoos_shared.secrets']){
     if((await tx`select to_regclass(${table}) as present`)[0].present)await tx`delete from ${tx(table)} where workspace_id=${config.workspaceId}`;
    }
    await tx`delete from metaontoos_ontology.workspaces where id=${config.workspaceId}`;await tx`delete from metaontoos_shared.workspaces where id=${config.workspaceId}`;

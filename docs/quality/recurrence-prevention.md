@@ -178,6 +178,20 @@ node scripts/demo-gate.mjs --only publish --expect "物料=24,库存=48,供应�
 | 门禁空转 | 合并基线=HEAD、diff 为空仍然「通过」 | 看 `node scripts/quality-gate.mjs` 输出的「合并基线」与变更数 |
 | 未验证被当通过 | skip / 无库 / 采集失败 | 统一用「未验证」状态，验收报告里单列 |
 
+### 6.2 应用中心 2.0 同类错误检查清单（来自 2026-12-27 本地验收）
+
+| 类别 | 典型错误 | 5 分钟发现方法 |
+| --- | --- | --- |
+| 重挂载幂等与恢复 | 只保证 `app-open` 事件不重复，却因事件被抑制而漏掉重挂载后的表格读取；用户刷新/身份水合后看到空表或旧数据 | 跑 `node --test frontend/packages/workbench/tests/application-studio.test.mjs`，同时看“同运行事件一次”和“挂载仍读表一次”；浏览器刷新步骤断言数据行数和 query 次数。重挂载恢复读不能只依赖事件规则 |
+| 多动作绑定隔离 | 运行台/预览/表单/表头仍读应用顶层单动作；切页或旧请求晚到后把旧绑定数据/提案写进新页面；任一绑定漂移却只让该绑定失效 | 跑 `node --test frontend/packages/workbench/tests/application-multi-binding.test.mjs` 与 `cd backend && METAONTOOS_ACCEPTANCE_MUTATIONS=true npx tsx --test tests/application-multi-action.test.ts`；逐项确认每页 tuple、请求序号/绑定 key、提案恢复所属页 |
+| 发布定义冻结 | 只校验第一绑定/主对象，忽略第二动作的表单字段、列或提供方；存储篡改后可越过契约 | 对每个绑定分别改字段来源/动作/列/流程验证整应用 `APPLICATION_APP_STALE`，恢复后再次可用；真实 DB 测试还要保留顶层与 bindings[0] 不一致的拒绝用例 |
+| 直达链接与恢复 | 链接依赖 sessionStorage 才生效；宿主剥 `panel` 后刷新落回首页；无效 `app` 选择中心或把草稿当运行台 | 跑 `node --test frontend/packages/workbench/tests/application-deeplink.test.mjs integrations/dsh-workbench/test/workbench-deep-link.test.mjs`；浏览器清 sessionStorage 后打开链接，再验证显式其他 panel 优先与 published+builder 门槛 |
+| 新契约类型声明 | 新建可导入 `.mjs` 未补 `.d.mts`，引用方 typecheck 报 TS7016；JS 单测看不出来 | 同轮运行 `npm run typecheck --prefix frontend/packages/workbench` 与 `npm run typecheck --prefix integrations/dsh-workbench`；检查同目录声明文件 |
+| 迁移后的旧基线 | 新迁移加了表/列，旧测试仍硬编码旧 schema 数量/清单；失败可能被误当实现回归或直接改断言掩盖 | 跑真实库 `cd backend && METAONTOOS_ACCEPTANCE_MUTATIONS=true npx tsx --test tests/application.test.ts`；对照迁移清单逐表核对，保留独立的新功能回归，不以删测试换绿 |
+| 测试类型替代真实链路 | 浏览器 E2E 全绿被写成“后端持久化/生产通过”；DSH 临时目录/ACL/专用库环境失败被静默吞掉 | 报告分开列浏览器拦截 mock、真实 PG 定向、全量环境失败、远程 CI/生产未验证；只把实际执行的命令与退出码写成证据 |
+| 不可变发布版本与固定运行 | 再次发布/退役后旧运行按新定义展示或处理事件；版本号先于事务提交出现；旧发布无版本记录导致新会话打不开；懒快照被重试重复写入 v1；版本读取跨应用/跨版本返回错实体；非旧版运行错误回退当前应用定义 | 跑 `cd backend && METAONTOOS_ACCEPTANCE_MUTATIONS=true npx tsx --test tests/application-runtime.test.ts tests/application-domain.test.ts tests/application-multi-action.test.ts`；检查发布写 app 与版本 insert 在同一事务、版本表 RLS + 仅 SELECT/INSERT、版本读取校验 appId/version/snapshot 自洽；同场景分别验活动会话刷新、关闭重开新版本、查看历史旧版本；旧发布懒快照仅一次；用真实 DB 复验而非只看浏览器 mock |
+| 发布夹具与正式契约边界 | 浏览器夹具模拟“再次发布”却直接被当成真实发布链路；字段定位/标题后缀不准时改产品断言；接口类型/响应校验未补导致读回失败 | 浏览器版本夹具只用于 UI/请求边界，版本递增与事务写入必须另有真实 PG 用例；断言标题后缀前对照正式发布返回；新增只读版本 API 同轮补响应校验、`.d.mts`、service 单测并跑 typecheck；保留 22 步 E2E 最终日志与 `e2e-result.json` 边界说明 |
+
 ## 7 记录与责任
 
 - 台账与本文的每次变更走 Conventional Commits（`docs(quality): …`）。

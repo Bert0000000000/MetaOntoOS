@@ -240,6 +240,58 @@ test('workbench maps the native index and cleans official launch-token redirects
   assert.equal(response.headers.get('referrer-policy'),'no-referrer');
 });
 
+test('account-mode workbench deep links keep only the allowlisted entry and remember it through login and launch-token handoff', async t => {
+  const config = await backend(t, (_req, res) => respond(res, 503));
+  const { host, ctx, origin } = await carrier(t, config);
+  const root = await mkdtemp(join(tmpdir(), 'entry-link-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(join(root, 'frontend/apps/website/dist'), { recursive: true });
+  await writeFile(join(root, 'frontend/apps/website/dist/index.html'), '<html><h1>Public website</h1></html>');
+  ctx.webServer = host;
+  await registerWebsiteHost(ctx, { packageRoot: join(root, 'integrations/dsh-workbench'), config });
+  host.registerFallback(ordinary);
+  const app = '11111111-1111-4111-8111-111111111111';
+  const target = `/workbench?panel=metaontoos-center-APP&app=${app}`;
+  const returnCookie = response => response.headers.getSetCookie().find(value => value.startsWith('metaontoos_workbench_return='));
+
+  const first = await fetch(origin + target, { headers: { Accept: 'text/html' }, redirect: 'manual' });
+  assert.equal(first.status, 303);
+  assert.equal(first.headers.get('location'), '/login?reason=session-expired');
+  const remembered = returnCookie(first);
+  assert.ok(remembered, 'an unauthenticated entry must survive the account login round trip');
+  assert.match(remembered, /; Path=\/metaontoos-platform\/auth; HttpOnly; SameSite=Lax; Max-Age=600$/);
+  const pair = remembered.split(';', 1)[0];
+  assert.equal(decodeURIComponent(pair.slice('metaontoos_workbench_return='.length)), target);
+
+  for (const [path, expected] of [
+    [`${target}&returnTo=https%3A%2F%2Foutside.example`, target],
+    [`${target}&panel=metaontoos-center-DATA`, `/workbench?app=${app}`],
+    [`/workbench?panel=metaontoos-center-APP&app=not-a-uuid`, '/workbench?panel=metaontoos-center-APP'],
+    [`/workbench/?panel=metaontoos-center-APP&app=${app}`, target],
+    ['/workbench/?returnTo=https%3A%2F%2Foutside.example', '/workbench'],
+  ]) {
+    const cleaned = await fetch(origin + path, { headers: { Accept: 'text/html' }, redirect: 'manual' });
+    assert.equal(cleaned.status, 303, path);
+    assert.equal(cleaned.headers.get('location'), expected, path);
+    assert.equal(returnCookie(cleaned), undefined, `${path} must not remember an untrusted or non-canonical entry`);
+  }
+
+  const launch = `${target}&token=fixture&returnTo=${encodeURIComponent('https://outside.example')}`;
+  const handedOff = await fetch(origin + launch, { headers: { Accept: 'text/html' }, redirect: 'manual' });
+  assert.equal(handedOff.status, 303);
+  assert.equal(handedOff.headers.get('location'), `/${new URL(origin + launch).search}`);
+  const marker = handedOff.headers.getSetCookie().find(value => value.startsWith('metaontoos_workbench='));
+  assert.ok(marker);
+  assert.equal(decodeURIComponent(marker.split(';', 1)[0].slice('metaontoos_workbench='.length)), target);
+  const resumed = await fetch(origin + '/', { headers: { Accept: 'text/html', Cookie: marker.split(';', 1)[0] }, redirect: 'manual' });
+  assert.equal(resumed.status, 303);
+  assert.equal(resumed.headers.get('location'), target);
+  assert.match(resumed.headers.getSetCookie().find(value => value.startsWith('metaontoos_workbench=')) ?? '', /Max-Age=0/);
+  const unsafeMarker = await fetch(origin + '/', { headers: { Accept: 'text/html', Cookie: `metaontoos_workbench=${encodeURIComponent('https://outside.example/workbench')}` }, redirect: 'manual' });
+  assert.equal(unsafeMarker.status, 200);
+  assert.equal(unsafeMarker.headers.get('location'), null);
+});
+
 test('a workbench deep link serves the shell with an origin base so relative assets resolve',async t=>{
   const config=await backend(t,(_req,res)=>respond(res));
   const {host,origin}=await carrier(t,config);

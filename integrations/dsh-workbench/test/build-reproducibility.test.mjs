@@ -16,7 +16,7 @@ const runtimeInputs=['package.json','package-lock.json','personal-runtime/Docker
 runtimeInputs.push('src/recognition-binding-state.mjs');
 runtimeInputs.push('src/context-root.mjs');
 runtimeInputs.push('src/connection-compat.mjs');
-runtimeInputs.push(...['metaontoos-object-query-host.mjs','metaontoos-application-host.mjs','application-navigation.mjs'].map(file=>'src/'+file),...['object-query.mjs','application.mjs','application-response.mjs'].map(file=>'../../frontend/packages/workbench/src/contracts/'+file));
+runtimeInputs.push(...['metaontoos-object-query-host.mjs','metaontoos-application-host.mjs','application-navigation.mjs','workbench-deep-link.mjs'].map(file=>'src/'+file),...['object-query.mjs','application.mjs','application-response.mjs','application-link.mjs'].map(file=>'../../frontend/packages/workbench/src/contracts/'+file));
 async function fixture(base,name,newline){
  const repo=resolve(base,name),root=resolve(repo,'integrations/dsh-workbench');
  const put=async(path,contents)=>{const target=resolve(root,path);await mkdir(dirname(target),{recursive:true});await writeFile(target,contents);};
@@ -68,6 +68,8 @@ test('runtime assembly is EOL-equivalent for approved source inputs and preserve
    assert.ok(curated.files.some(file=>file.path==='runtime/integrations/dsh-workbench/host/tool-inventory.mjs'),'the runtime must package the tool inventory used by the rc4 host integration');
    assert.ok(curated.files.some(file=>file.path==='runtime/host/tool-inventory.mjs'),'the runtime must package the tool inventory for the bundled host');
   assert.ok(curated.files.some(file=>file.path==='runtime/integrations/dsh-workbench/src/connection-compat.mjs'),'the runtime must package the dsh 0.2.3 connection admission shim used by the host plugin');
+  assert.ok(curated.files.some(file=>file.path==='runtime/integrations/dsh-workbench/src/workbench-deep-link.mjs'),'the runtime must package the canonical deep-link helper used by account return cookies');
+  assert.ok(curated.files.some(file=>file.path==='runtime/frontend/packages/workbench/src/contracts/application-link.mjs'),'the runtime must package the application-link contract imported by the deep-link helper');
   assert.ok(curated.files.some(file=>file.path==='runtime/profile-migration.mjs'),'the runtime must package the saved-profile compatibility migration');
   assert.ok(curated.files.some(file=>file.path==='runtime/integrations/dsh-workbench/src/recognition-binding-state.mjs'),'the runtime must package the binding host diagnostic dependency');
   assert.equal((await readFile(resolve(curated.context,'runtime/prototype/index.html'),'utf8')),'<main>\r\nexact snapshot bytes\r\n</main>\r\n');

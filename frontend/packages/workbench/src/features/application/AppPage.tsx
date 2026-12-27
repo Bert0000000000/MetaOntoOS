@@ -1,7 +1,7 @@
 import React,{useEffect,useMemo,useState,useSyncExternalStore} from 'react';
 import type {ObjectFilter,ObjectQueryResult} from '../../contracts/object-query.mjs';
 import type {OntologyModel,OntologyObject} from '../../contracts/ontology.ts';
-import type {ApplicationService,ApplicationAuthoringService,ApplicationCapability,ApplicationList,ApplicationSelection,ProposalInput} from '../../contracts/application.mjs';
+import type {ApplicationService,ApplicationAuthoringService,ApplicationRuntimeService,ApplicationCapability,ApplicationList,ApplicationSelection,ProposalInput} from '../../contracts/application.mjs';
 import type {OntologyKernelService} from '../../contracts/ontology-kernel.ts';
 import {activeKernelModelMessage,loadActiveKernelModel} from '../../services/ontology-kernel-active.ts';
 import type {ActionDefinition,FlowDefinition} from '../../contracts/ontology-modeling.ts';
@@ -10,7 +10,8 @@ import {formalObjectReleases} from '../../services/object-publication';
 import {ApplicationWorkflow,type ApplicationWorkflowState} from './application-workflow';
 import {PlatformValueInput} from '../ontology/RuntimeDefinitionEditor';
 import {ApplicationListReader} from './application-list';
-import {ApplicationAuthoringPanel} from './ApplicationAuthoringPanel';
+import {ApplicationCenter,APPLICATION_RUNTIME_RESUME_KEY} from './ApplicationCenter';
+import {runtimeAppIdFromSearch} from '../../contracts/application-link.mjs';
 const statuses:Record<string,string>={pending:'待人工确认',confirmed:'已确认，待显式执行',succeeded:'执行成功（持久化回执）',failed:'执行失败（持久化回执）',compensated:'已补偿（已回退业务值，持久化回执）',unknown:'结果未知'};
 const printable=(v:unknown)=>typeof v==='string'?v:JSON.stringify(v);
 /** Column headers stay readable; the internal id is exposed as a tooltip, never as visible text. */
@@ -174,7 +175,10 @@ export function ProposalCard({service,item,model,now,selected,onSelect}:{service
 }
 export function AppPage({service,kernel,query,onOpenCenter}:{service:ApplicationService;kernel:OntologyKernelService;query:ObjectQueryService;onOpenCenter?:(center:'SHARED')=>void}){
  const workflow=useMemo(()=>new ApplicationWorkflow(service),[service]),state=useSyncExternalStore(workflow.subscribe,workflow.getSnapshot,workflow.getSnapshot);
- const [tab,setTab]=useState<'proposals'|'authoring'>('proposals');
+  const [tab,setTab]=useState<'proposals'|'apps'>(()=>{
+   if(typeof window!=='undefined'&&runtimeAppIdFromSearch(window.location.search))return 'apps';
+   try{return typeof window!=='undefined'&&window.sessionStorage.getItem(APPLICATION_RUNTIME_RESUME_KEY)?'apps':'proposals';}catch{return 'proposals';}
+  });
  const [model,setModel]=useState<OntologyModel|null>(null),[modelMeta,setModelMeta]=useState<{modelId:string;version:string}|null>(null),[error,setError]=useState(''),[selectionKey,setSelectionKey]=useState(''),[capability,setCapability]=useState<ApplicationCapability|null>(null);
  const listReader=useMemo(()=>new ApplicationListReader(service),[service]),listState=useSyncExternalStore(listReader.subscribe,listReader.getSnapshot,listReader.getSnapshot),list=listState.value,listBusy=listState.busy,listError=listState.error;
  const [refresh,setRefresh]=useState(0);
@@ -202,9 +206,9 @@ export function AppPage({service,kernel,query,onOpenCenter}:{service:Application
  const nextPage=()=>listReader.more();
  return <main className="moo-application" data-testid="application-frontend" data-metaontoos-main="APP" data-clock={clock}>
   <div className="moo-application-content" data-metaontoos-scroll data-metaontoos-input-bounds>
-  <header><p>应用中心 · 正式业务操作</p><h1>提案、人工确认与执行</h1><p>从完整查询定位目标，核对差异后明确确认，再执行并读取实际回执。</p></header>
-  <nav className="moo-app-tabs" aria-label="应用中心视图"><button type="button" aria-pressed={tab==='proposals'} onClick={()=>setTab('proposals')}>业务提案</button><button type="button" aria-pressed={tab==='authoring'} onClick={()=>setTab('authoring')}>应用编排</button></nav>
-  {tab==='authoring'?<ApplicationAuthoringPanel service={service as ApplicationService&ApplicationAuthoringService} model={model} modelMeta={modelMeta}/>:<>
+   <header><p>应用中心 · {tab==='apps'?'自建应用':'正式业务操作'}</p><h1>{tab==='apps'?'搭建自己的业务应用':'提案、人工确认与执行'}</h1><p>{tab==='apps'?'从正式对象、动作与流程出发，编排页面、表单与事件；发布后进入运行台，写入仍由人工确认门禁承载。':'从完整查询定位目标，核对差异后明确确认，再执行并读取实际回执。'}</p></header>
+   <nav className="moo-app-tabs" aria-label="应用中心视图"><button type="button" aria-pressed={tab==='proposals'} onClick={()=>setTab('proposals')}>业务提案</button><button type="button" aria-pressed={tab==='apps'} data-testid="application-center-tab" onClick={()=>setTab('apps')}>我的应用</button></nav>
+   {tab==='apps'?<ApplicationCenter service={service as ApplicationService&ApplicationAuthoringService&ApplicationRuntimeService} model={model} modelMeta={modelMeta} query={query} onOpenProposal={id=>{setTab('proposals');void workflow.select(id);}}/>:<>
   <section className="moo-app-compose"><h2>正式动作与查询</h2><label>正式对象版本 / 动作 / 流程<select aria-label="正式动作" value={selectionKey} onChange={e=>{workflow.clear();setSelectionKey(e.target.value);}}><option value="">选择正式动作…</option>{options.map(o=><option key={o.key} value={o.key}>{o.label}</option>)}</select></label>
    {!options.length&&model&&<p>暂无正式动作。请在本体中心定义、核对并发布。</p>}
    {selection&&<CapabilityBadge capability={capability} onOpenCenter={onOpenCenter}/>}

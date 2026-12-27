@@ -73,3 +73,241 @@ test('private broker exposes only proposal create/read and bounded capability wi
   bodyCallback=()=>{void broker.suspend(cookie);};assert.equal((await call('/api/application/proposals')).status,403);
  }finally{await broker.close();await server.close();await upstream.close();}
 });
+test('application host whitelists run session routes with exact paths, methods and response passthrough',async()=>{
+ let seen=[],reply={status:200,body:{}};
+ const upstream=await listen(async(req,res)=>{let body='';for await(const chunk of req)body+=chunk;seen.push({path:req.url,method:req.method,headers:req.headers,body});res.writeHead(reply.status,{'content-type':'application/json; charset=utf-8'});res.end(JSON.stringify(reply.body));});
+ const origin='http://127.0.0.1:3103';
+ const host=await listen(createApplicationApiHandler({config:{origin:upstream.url,token:'host-private-token'},origin,authorize:()=>{}}));
+ const cookie='metaontoos_session='+'r'.repeat(43);
+ const call=(path,{method,body,headers={}}={})=>fetch(host.url+'/metaontoos-platform/application-api'+path,{method:method??(body===undefined?'GET':'POST'),headers:{origin,cookie,...(body===undefined||method==='GET'?{}:{'content-type':'application/json'}),...headers},body:typeof body==='string'?body:body===undefined?undefined:JSON.stringify(body)});
+ const appId=randomUUID(),proposalId=randomUUID(),runId=randomUUID(),after=randomUUID();
+ const expectForward=async(path,options,expectedPath,expectedMethod,expectedBody)=>{
+  const before=seen.length,response=await call(path,options);
+  assert.equal(response.status,200,path+' status');
+  assert.deepEqual(await response.json(),reply.body,path+' body');
+  assert.equal(response.headers.get('content-type'),'application/json; charset=utf-8');
+  assert.equal(response.headers.get('cache-control'),'no-store');
+  assert.equal(response.headers.get('x-content-type-options'),'nosniff');
+  assert.equal(seen.length,before+1,path+' forwarded once');
+  const hit=seen.at(-1);
+  assert.equal(hit.path,expectedPath,path+' upstream path');
+  assert.equal(hit.method,expectedMethod,path+' upstream method');
+  assert.equal(hit.headers.authorization,'Bearer host-private-token');
+  assert.equal(hit.headers['x-metaontoos-application-ingress'],'human');
+  assert.equal(hit.headers.cookie,cookie);
+  assert.equal(hit.headers.origin,origin);
+  if(expectedBody===undefined){assert.equal(hit.body,'',path+' upstream body');}
+  else {
+   assert.match(hit.headers['content-type'],/^application\/json/,path+' upstream content type');
+   assert.deepEqual(JSON.parse(hit.body),expectedBody,path+' upstream body');
+  }
+ };
+ try{
+  reply={status:200,body:{run:{id:runId,appId,status:'active'}}};
+  await expectForward('/runs/start',{body:{appId}},'/api/application/runs/start','POST',{appId});
+  reply={status:200,body:{runs:[{id:runId}],next:after}};
+  await expectForward('/runs/list',{body:{limit:50,after,appId}},'/api/application/runs/list','POST',{limit:50,after,appId});
+  await expectForward('/runs/list',{body:{limit:1}},'/api/application/runs/list','POST',{limit:1});
+  await expectForward('/runs/list',{body:{limit:2},headers:{'content-type':'application/json; charset=utf-8'}},'/api/application/runs/list','POST',{limit:2});
+  reply={status:200,body:{run:{id:runId,appId,status:'active'}}};
+  await expectForward('/runs/'+runId,{},'/api/application/runs/'+runId,'GET',undefined);
+  const eventBody={trigger:'record-selected'};
+  await expectForward('/runs/'+runId+'/events',{body:eventBody},'/api/application/runs/'+runId+'/events','POST',eventBody);
+  const proposalEvent={trigger:'proposal-confirmed',proposalId};
+  await expectForward('/runs/'+runId+'/events',{body:proposalEvent},'/api/application/runs/'+runId+'/events','POST',proposalEvent);
+  await expectForward('/runs/'+runId+'/close',{body:{}},'/api/application/runs/'+runId+'/close','POST',{});
+  reply={status:409,body:{code:'APPLICATION_RUN_CLOSED',message:'本次运行已结束，请重新进入应用。'}};
+  const conflict=await call('/runs/'+runId+'/close',{body:{}});
+  assert.equal(conflict.status,409);
+  assert.deepEqual(await conflict.json(),reply.body);
+  const before=seen.length;
+  for(const [path,method] of [
+   ['/runs/start','GET'],['/runs/start','PUT'],['/runs/list','GET'],['/runs/list','DELETE'],
+   ['/runs/'+runId,'POST'],['/runs/'+runId,'PUT'],
+   ['/runs/'+runId+'/events','GET'],['/runs/'+runId+'/events','PUT'],
+   ['/runs/'+runId+'/close','GET'],['/runs/'+runId+'/close','DELETE'],
+  ]){
+   const response=await call(path,{method,body:method==='GET'||method==='DELETE'?undefined:{appId}});
+   assert.equal(response.status,405,method+' '+path);
+   assert.equal((await response.json()).code,'METHOD_NOT_ALLOWED',method+' '+path);
+  }
+  for(const [path,method,body,status] of [
+   ['/runs','GET',undefined,404],
+   ['/runs/','GET',undefined,404],
+   ['/runs/start/','POST',{appId},404],
+   ['/runs/start/extra','POST',{appId},404],
+   ['/runs/list/extra','POST',{limit:20},404],
+   ['/runs/not-a-uuid','GET',undefined,404],
+   ['/runs/'+runId.replaceAll('-',''),'GET',undefined,404],
+   ['/runs/'+runId.slice(0,-1),'GET',undefined,404],
+   ['/runs/'+runId+'0','GET',undefined,404],
+   ['/runs/A'+runId.slice(1),'GET',undefined,404],
+   ['/runs/'+runId.slice(0,-1)+'g','GET',undefined,404],
+   ['/runs/not-a-uuid/events','POST',{trigger:'record-selected'},404],
+   ['/runs/'+runId.slice(0,-1)+'/events','POST',{trigger:'record-selected'},404],
+   ['/runs/'+runId+'/event','POST',{trigger:'record-selected'},404],
+   ['/runs/'+runId+'/events/extra','POST',{trigger:'record-selected'},404],
+   ['/runs/not-a-uuid/close','POST',{},404],
+   ['/runs/'+runId+'/close/extra','POST',{},404],
+   ['/runs/'+runId+'/other','POST',{},404],
+   ['/runs/'+runId+'?x=1','GET',undefined,400],
+   ['/runs/start?x=1','POST',{appId},400],
+   ['/runs/list?x=1','POST',{limit:20},400],
+   ['/runs/'+runId+'/events?x=1','POST',{trigger:'record-selected'},400],
+   ['/runs/'+runId+'/close?x=1','POST',{},400],
+   ['/runs/%61','GET',undefined,400],
+   ['/runs/..%2Fstart','GET',undefined,400],
+  ])assert.equal((await call(path,{method,body})).status,status,method+' '+path);
+  assert.equal(seen.length,before,'rejected methods and paths never reach upstream');
+ }finally{await host.close();await upstream.close();}
+});
+test('application host validates run contracts and enforces the 16 KiB run body limit before forwarding',async()=>{
+ let seen=[];
+ const upstream=await listen(async(req,res)=>{let body='';for await(const chunk of req)body+=chunk;seen.push({path:req.url,method:req.method,body});res.setHeader('content-type','application/json');res.end('{}');});
+ const origin='http://127.0.0.1:3103';
+ const host=await listen(createApplicationApiHandler({config:{origin:upstream.url,token:'host-private-token'},origin,authorize:()=>{}}));
+ const cookie='metaontoos_session='+'s'.repeat(43);
+ const call=(path,{raw,body,headers={},method='POST'}={})=>fetch(host.url+'/metaontoos-platform/application-api'+path,{method,headers:{origin,cookie,'content-type':'application/json',...headers},body:raw??(body===undefined?undefined:JSON.stringify(body))});
+ const post=(path,body,headers)=>call(path,{body,headers});
+ const appId=randomUUID(),proposalId=randomUUID(),runId=randomUUID();
+ try{
+  const before=seen.length;
+  for(const [path,body] of [
+   ['/runs/start',{appId:'not-a-uuid'}],
+   ['/runs/start',{}],
+   ['/runs/start',{appId,extra:true}],
+   ['/runs/start',{appId:appId.toUpperCase()}],
+   ['/runs/start',null],
+   ['/runs/list',{}],
+   ['/runs/list',{limit:0}],
+   ['/runs/list',{limit:51}],
+   ['/runs/list',{limit:20.5}],
+   ['/runs/list',{limit:'20'}],
+   ['/runs/list',{limit:20,after:'not-a-uuid'}],
+   ['/runs/list',{limit:20,appId:'not-a-uuid'}],
+   ['/runs/list',{limit:20,after:null}],
+   ['/runs/list',{limit:20,extra:1}],
+   ['/runs/'+runId+'/events',{}],
+   ['/runs/'+runId+'/events',{trigger:'unknown'}],
+   ['/runs/'+runId+'/events',{trigger:42}],
+   ['/runs/'+runId+'/events',{trigger:'proposal-confirmed'}],
+   ['/runs/'+runId+'/events',{trigger:'proposal-confirmed',proposalId:'not-a-uuid'}],
+   ['/runs/'+runId+'/events',{trigger:'proposal-confirmed',proposalId:proposalId.toUpperCase()}],
+   ['/runs/'+runId+'/events',{trigger:'proposal-confirmed',proposalId,extra:1}],
+   ['/runs/'+runId+'/events',{trigger:'record-selected',proposalId}],
+   ['/runs/'+runId+'/events',{trigger:'app-open',proposalId}],
+   ['/runs/'+runId+'/events',{trigger:'request-failed',proposalId}],
+   ['/runs/'+runId+'/events',[]],
+   ['/runs/'+runId+'/close',{revision:0}],
+   ['/runs/'+runId+'/close',{extra:1}],
+   ['/runs/'+runId+'/close',[]],
+   ['/runs/'+runId+'/close',null],
+  ]){
+   const response=await post(path,body);
+   assert.equal(response.status,422,path+' '+JSON.stringify(body));
+   assert.equal((await response.json()).code,'INVALID_APPLICATION_REQUEST',path+' '+JSON.stringify(body));
+  }
+  for(const raw of ['{','','null','[]','"text"']){
+   const response=await call('/runs/start',{raw});
+   assert.equal(response.status,422,'raw '+JSON.stringify(raw));
+   assert.equal((await response.json()).code,'INVALID_APPLICATION_REQUEST','raw '+JSON.stringify(raw));
+  }
+  const validByRoute=[
+   ['/runs/start',{appId}],
+   ['/runs/list',{limit:20}],
+   ['/runs/'+runId+'/events',{trigger:'record-selected'}],
+   ['/runs/'+runId+'/close',{}],
+  ];
+  for(const [path,body] of validByRoute)for(const contentType of ['text/plain','application/json-patch+json','application/x-www-form-urlencoded']){
+   const response=await post(path,body,{'content-type':contentType});
+   assert.equal(response.status,415,path+' '+contentType);
+   assert.equal((await response.json()).code,'JSON_REQUIRED',path+' '+contentType);
+  }
+  for(const [path,body,headers] of [
+   ['/runs/start',{appId},{'x-metaontoos-application-ingress':'agent'}],
+   ['/runs/'+runId+'/events',{trigger:'record-selected'},{'x-account-id':'other'}],
+   ['/runs/'+runId+'/close',{}, {'x-role':'admin'}],
+   ['/runs/list',{limit:20},{'x-channel':'human'}],
+  ]){
+   const response=await post(path,body,headers);
+   assert.equal(response.status,422,path+' '+Object.keys(headers)[0]);
+   assert.equal((await response.json()).code,'CALLER_IDENTITY_FORBIDDEN');
+  }
+  const foreignOrigin=await post('/runs/'+runId+'/close',{}, {'origin':'https://foreign.test'});
+  assert.equal(foreignOrigin.status,403);
+  assert.equal((await foreignOrigin.json()).code,'UNTRUSTED_ORIGIN');
+  assert.equal(seen.length,before,'invalid or spoofed run requests never reach upstream');
+  const serialized=JSON.stringify({appId});
+  const atLimit=serialized+' '.repeat(16384-Buffer.byteLength(serialized));
+  assert.equal(Buffer.byteLength(atLimit),16384);
+  assert.equal((await call('/runs/start',{raw:atLimit})).status,200);
+  assert.equal(seen.length,before+1);
+  assert.equal(seen.at(-1).path,'/api/application/runs/start');
+  assert.equal(Buffer.byteLength(seen.at(-1).body),16384);
+  assert.deepEqual(JSON.parse(seen.at(-1).body),{appId});
+  const forwarded=seen.length;
+  for(const [path,body] of validByRoute){
+   const compact=JSON.stringify(body);
+   const overLimit=compact+' '.repeat(16385-Buffer.byteLength(compact));
+   assert.equal(Buffer.byteLength(overLimit),16385);
+   assert.equal((await call(path,{raw:overLimit})).status,413,path+' 16385 bytes');
+  }
+  assert.equal((await call('/runs/start',{raw:JSON.stringify({appId,padding:'x'.repeat(16384)})})).status,413);
+  assert.equal(seen.length,forwarded,'oversized run requests never reach upstream');
+ }finally{await host.close();await upstream.close();}
+});
+test('application host whitelists version history reads with exact paths, methods and identity checks',async()=>{
+ let seen=[];
+ const upstream=await listen(async(req,res)=>{let body='';for await(const chunk of req)body+=chunk;seen.push({path:req.url,method:req.method,headers:req.headers,body});res.setHeader('content-type','application/json');res.end(JSON.stringify({ok:true}));});
+ const origin='http://127.0.0.1:3103';
+ const host=await listen(createApplicationApiHandler({config:{origin:upstream.url,token:'host-private-token'},origin,authorize:()=>{}}));
+ const cookie='metaontoos_session='+'v'.repeat(43);
+ const call=(path,{method='GET',headers={},body}={})=>fetch(host.url+'/metaontoos-platform/application-api'+path,{method,headers:{origin,cookie,...headers},body});
+ const appId=randomUUID();
+ try{
+  for(const path of ['/apps/'+appId+'/versions','/apps/'+appId+'/versions/1','/apps/'+appId+'/versions/2147483647']){
+   const response=await call(path);
+   assert.equal(response.status,200,path);
+   assert.deepEqual(await response.json(),{ok:true});
+   assert.equal(seen.at(-1).path,'/api/application'+path);
+   assert.equal(seen.at(-1).method,'GET');
+   assert.equal(seen.at(-1).body,'');
+   assert.equal(seen.at(-1).headers.authorization,'Bearer host-private-token');
+   assert.equal(seen.at(-1).headers['x-metaontoos-application-ingress'],'human');
+   assert.equal(seen.at(-1).headers.cookie,cookie);
+  }
+  const before=seen.length;
+  // Version history is read-only: mutations never forward.
+  for(const method of ['POST','PUT','DELETE'])for(const path of ['/apps/'+appId+'/versions','/apps/'+appId+'/versions/1']){
+   const response=await call(path,{method,body:method==='DELETE'?undefined:'{}'});
+   assert.equal(response.status,405,method+' '+path);
+   assert.equal((await response.json()).code,'METHOD_NOT_ALLOWED',method+' '+path);
+  }
+  for(const [path,status] of [
+   ['/apps/'+appId+'/versions/',404],
+   ['/apps/'+appId+'/versions/0',404],
+   ['/apps/'+appId+'/versions/-1',404],
+   ['/apps/'+appId+'/versions/01',404],
+   ['/apps/'+appId+'/versions/1.5',404],
+   ['/apps/'+appId+'/versions/abc',404],
+   ['/apps/'+appId+'/versions/2147483648',404],
+   ['/apps/'+appId+'/versions/99999999999999999999',404],
+   ['/apps/'+appId+'/versions/1/extra',404],
+   ['/apps/'+appId+'/versions//1',404],
+   ['/apps/not-a-uuid/versions',404],
+   ['/apps/'+appId.toUpperCase()+'/versions',404],
+   ['/apps/'+appId.replaceAll('-','')+'/versions',404],
+   ['/apps/'+appId.slice(0,-1)+'g/versions',404],
+   ['/apps/'+appId+'/versions/1?actor=other',400],
+   ['/apps/'+appId+'/versions?actor=other',400],
+   ['/apps/'+appId+'/versions/%31',400],
+  ])assert.equal((await call(path)).status,status,path);
+  for(const headers of [{'x-account-id':'other'},{'x-role':'admin'},{'x-metaontoos-application-ingress':'agent'}]){
+   const response=await call('/apps/'+appId+'/versions',{headers});
+   assert.equal(response.status,422,Object.keys(headers)[0]);
+   assert.equal((await response.json()).code,'CALLER_IDENTITY_FORBIDDEN');
+  }
+  assert.equal((await call('/apps/'+appId+'/versions/1',{headers:{origin:'https://foreign.test'}})).status,403);
+  assert.equal(seen.length,before,'rejected version requests never reach upstream');
+ }finally{await host.close();await upstream.close();}
+});
