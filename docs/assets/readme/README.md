@@ -6,26 +6,28 @@
 
 | 文件 | 页面 | 采集日期 | 来源 |
 | --- | --- | --- | --- |
-| `website-home.png` | 官网首页（1440×960） | 2026-11-04 | 固定开发环境 `http://127.0.0.1:3103/` 实际浏览器采集 |
-| `website-login.png` | 登录平台（1440×960） | 2026-11-04 | 固定开发环境 `http://127.0.0.1:3103/login` 实际浏览器采集 |
-| `website-home-mobile.png` | 移动端官网（390×844） | 2026-11-04 | 同上，390×844 视口采集 |
-| `platform-home.png` | 平台首页（本体星图） | 2026-10-17 | `integrations/dsh-workbench/verification/orbit-home/desktop-initial.png` |
-| `ontology-center.png` | 本体中心对象目录与建模 | 2026-10-15 | `integrations/dsh-workbench/verification/ontology-persistence/directory-initial.png` |
-| `data-center.png` | 数据中心对象读取与来源追溯 | 2026-10-25 | `docs/verification/2026-10-25-data-mapping-governance/source-history-desktop.png` |
-| `ai-center.png` | AI 中心模型登记 | 2026-10-15 | `integrations/dsh-workbench/verification/ai-service/model-registry/model-saved-desktop.png` |
-| `shared-config.png` | 共享配置成员与身份 | 2026-10-15 | `integrations/dsh-workbench/verification/shared-service/members-initial.png` |
-| `application-center.png` | 应用中心页面设计（交互原型） | 2026-10-14 | `integrations/dsh-workbench/verification/page-design/live-light/application-designer-light.png` |
+| `website-home.png` | 官网首页（1440×960） | 2026-12-28 | 固定开发环境 `http://127.0.0.1:3103/` 实际浏览器采集 |
+| `website-login.png` | 登录平台（1440×960） | 2026-12-28 | 固定开发环境 `http://127.0.0.1:3103/login` 实际浏览器采集 |
+| `website-home-mobile.png` | 移动端官网（390×844） | 2026-12-28 | 同上，390×844 视口采集 |
+| `platform-home.png` | 工作台首页：本体图谱（1440×960） | 2026-12-28 | 固定开发环境工作台 `/workbench` 实际浏览器采集，使用本地示例工作区 |
+| `ontology-center.png` | 本体中心：领域本体总览（1440×960） | 2026-12-28 | 固定开发环境本体中心实际浏览器采集，使用本地示例工作区 |
+| `data-center.png` | 数据中心：业务对象与属性来源映射（1440×960） | 2026-12-28 | 固定开发环境数据中心「业务对象」实际浏览器采集，使用本地示例工作区 |
+| `ai-center.png` | AI 中心：内置数字员工职责与能力定义（1440×960） | 2026-12-28 | 固定开发环境 AI 中心「数字员工」实际浏览器采集 |
+| `shared-config.png` | 共享配置：角色与授权（1440×960） | 2026-12-28 | 固定开发环境共享配置「角色与授权」实际浏览器采集，截图避开登录账号与 UUID |
+| `application-center.png` | 应用中心运行台：已发布应用、待确认提案与业务动作表单（1600×1100） | 2026-12-28 | 隔离浏览器验收的运行台截图（路由 fixture，示例应用「复核订单应用」）；原始验收产物 `e2e-runtime-proposal.png` 由本地验证目录 `verification/application-studio-20261228-rerun/` 归档到本目录，未随 README 提交 |
 
-`website-*` 为面向 README 的现场采集；其余图片取自既有验收目录中已提交的实际运行截图，复制到本目录以保证 README 链接稳定。原始验收记录与完整报告仍保留在对应目录。
+`website-*`、`platform-home`、`ontology-center`、`data-center`、`ai-center`、`shared-config` 为面向 README 的现场采集：在固定开发环境以登录态打开对应页面，等待页面数据与图表渲染完成后截取。`application-center.png` 选自应用中心 v2 隔离验收的实际页面截图，复制到本目录以保证 README 链接稳定；原始验收断言与本地验证产物仍保留在本地验证目录，相关边界见[开发记录](../../development/2026-12-27-application-center-v2.md)。
 
 ## 采集边界
 
-- 截图使用开发环境的隔离或示例数据；本地预览与验收环境不建立企业账号身份，不能作为企业认证或生产部署证据。
-- 2026-10-18 起产品界面品牌名调整为 HuntianOS；部分 10 月中旬的验收截图采集时仍显示 MetaOntoOS，页面结构与功能以当前源码和对应验收记录为准。
-- 应用中心截图来自交互原型（页面明确标注“原型 · 示例数据”），不代表真实业务写执行已实现。
-- 截图不包含账号密码、API Token、数据库凭据或私有 Feishu 内容。
+- 截图使用开发环境的本地示例数据或隔离验收 fixture。固定开发环境以本地操作员工作区运行，不代表企业账号体系、真实企业数据或生产部署证据。
+- 当前截图均显示 HuntianOS 品牌（界面品牌名自 2026-10-18 起由 MetaOntoOS 调整为 HuntianOS）；部分旧验收目录仍保留早期品牌截图，README 以本目录为准。
+- 应用中心截图来自隔离浏览器验收：浏览器通过路由 fixture 驱动已发布应用运行台，页面展示示例业务记录与待人工确认提案，不代表已连接生产后端、真实业务写执行或真实企业数据；也不是早期交互原型截图。
+- 截图不包含账号密码、API Token、数据库凭据或私有 Feishu 内容；共享配置截图选取「角色与授权」视图，避开登录邮箱与账号 UUID。
 
 ## 刷新方式
 
-- 官网与登录：在固定开发环境运行后，用浏览器按 1440×960（移动端 390×844）打开对应地址重新截图。
-- 工作台页面：按各验收目录 README 中的复跑命令重新采集，将对应 PNG 复制到本目录并更新上表。
+- 官网与登录：在固定开发环境运行后，用已登录浏览器按 1440×960（移动端 390×844）打开 `/`、`/login` 与对应移动端入口重新截图，待字体、动效与粒子背景稳定后再截取。
+- 工作台首页与五中心：登录后打开 `/workbench` 与顶部「本体中心 / 数据中心 / AI 中心 / 应用中心 / 共享配置」入口；工作台按 1440×960 截取，等待图谱、卡片与表格数据加载完成后保存。数据中心建议截取「业务对象」而非空目录，AI 中心先展开内置员工「查看职责与能力定义」，共享配置使用「角色与授权」视图。
+- 应用中心：按 v2 验收目录中的隔离浏览器验收复跑命令重新采集运行台（已发布应用、待确认提案状态），将对应 PNG 复制到本目录并更新上表；不要用本地空工作区的未发布草稿代替已发布应用运行截图。
+- 更新后核对 README 中的图片引用、图片尺寸与敏感信息，并把新日期、尺寸与 fixture 边界写入上表。
