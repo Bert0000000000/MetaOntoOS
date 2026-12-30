@@ -22,7 +22,7 @@ test('builder v2 apps publish every bound action, accept any binding and stale t
  const modelReader=publishableModelReader(config.workspaceId);
  const app=await createApp(config,{applicationModelReader:modelReader});const repo=new OntologyRepository(config);
  let cookie='',state:any,stored:any,publishedApp:any,activeModelVersion='';
- const call=(method:'GET'|'POST',url:string,payload?:unknown)=>app.getHttpAdapter().getInstance().inject({method,url,payload:payload as any,headers:{authorization:'Bearer '+config.apiToken,origin:config.webOrigin,cookie,'x-metaontoos-application-ingress':'human'}});
+ const call=(method:'GET'|'POST',url:string,payload?:unknown,headers:Record<string,string>={})=>app.getHttpAdapter().getInstance().inject({method,url,payload:payload as any,headers:{authorization:'Bearer '+config.apiToken,origin:config.webOrigin,cookie,'x-metaontoos-application-ingress':'human',...headers}});
  const ok=async(response:Promise<any>)=>{const r=await response;assert.equal(r.statusCode,200,r.body);return r.json();};
  const command=async(action:string,payload:any)=>{state=(await ok(call('POST','/api/shared/commands',{revision:state.revision,action,payload}))).state;};
  const binding={provider:'platform-property-update',version:1,resourceId:'application',preconditions:[]};
@@ -94,6 +94,53 @@ test('builder v2 apps publish every bound action, accept any binding and stale t
    assert.equal((await call('POST',`/api/application/apps/${draftApp.id}/publish`,{revision:1})).statusCode,409);
   });
 
+  await t.test('assistant catalogs and generates/publishes a runnable app through the agent channel without a proposal',async()=>{
+   const agent={'x-metaontoos-application-ingress':'agent'},agentCall=(url:string,payload?:unknown)=>call('POST',url,payload,agent);
+   const countApps=async()=>Number((await admin`select count(*)::int as n from metaontoos_application.apps where workspace_id=${config.workspaceId}`)[0]!.n);
+   const countProposals=async()=>Number((await admin`select count(*)::int as n from metaontoos_application.proposals where workspace_id=${config.workspaceId}`)[0]!.n);
+   const proposalsBefore=await countProposals();
+   const catalog=await ok(agentCall('/api/application/authoring/catalog',{}));
+   assert.equal(catalog.modelId,config.workspaceId);assert.equal(catalog.modelVersion,activeModelVersion);assert.equal(catalog.truncated,false);
+   assert.deepEqual(catalog.options.map((option:any)=>[option.objectId,option.actionId,option.flowId]).sort(),[['invoices','approve-action','approve-flow'],['orders','review-action','review-flow'],['orders','unbound-action','unbound-flow']].sort());
+   const filtered=await ok(agentCall('/api/application/authoring/catalog',{objectId:'invoices'}));
+   assert.deepEqual(filtered.options.map((option:any)=>option.actionId),['approve-action']);
+   assert.equal((await agentCall('/api/application/authoring/catalog',{extra:true})).statusCode,422);
+
+   const generated=await ok(agentCall('/api/application/apps/generate',{objectId:'orders',objectVersion:'1.0',actionId:'review-action',flowId:'review-flow',name:'订单复核快速应用',description:'从对话生成',theme:'azure'}));
+   const app=generated.app;
+   assert.equal(app.status,'published');assert.equal(app.revision,1);assert.equal(app.publishedVersion,1);assert.equal(app.name,'订单复核快速应用');
+   assert.equal(app.modelId,config.workspaceId);assert.equal(app.modelVersion,activeModelVersion);
+   assert.deepEqual(app.forms,[{id:'form-1',name:'业务表单',fields:[{propertyId:'review',label:'复核',required:true}]}]);
+   assert.equal(app.builder.version,1);assert.equal(app.builder.theme,'azure');assert.equal(app.builder.bindings,undefined);
+   assert.equal(app.publishedDefinitionVersion,2);assert.match(app.publishedDefinition,/^[0-9a-f]{64}$/);assert.equal(app.provider,'platform-property-update@1');
+   assert.equal(await countProposals(),proposalsBefore,'generating an app must not create a business proposal');
+   const read=await ok(call('GET',`/api/application/apps/${app.id}`));assert.equal(read.app.status,'published');assert.deepEqual(read.app.builder,app.builder);
+   const versions=await ok(call('GET',`/api/application/apps/${app.id}/versions`));assert.deepEqual(versions.items.map((item:any)=>[item.version,item.appRevision]),[[1,1]]);
+   const run=await ok(call('POST','/api/application/runs/start',{appId:app.id}));
+   assert.equal(run.run.status,'active');assert.equal(run.run.appVersion,1);assert.equal(run.appSnapshot.name,'订单复核快速应用');
+
+   const beforeDraft=await countApps();
+   const generatedDraft=await ok(agentCall('/api/application/apps/generate',{objectId:'invoices',objectVersion:'1.0',actionId:'approve-action',flowId:'approve-flow',publish:false}));
+   assert.equal(generatedDraft.app.status,'draft');assert.equal(generatedDraft.app.revision,0);assert.equal(generatedDraft.app.publishedVersion,undefined);assert.equal(generatedDraft.app.name,'审批应用');
+   assert.deepEqual(generatedDraft.app.forms[0].fields,[{propertyId:'approval',label:'审批',required:true},{propertyId:'remark',label:'备注',required:false}]);
+   assert.equal(await countApps(),beforeDraft+1);
+   const draftVersions=await ok(call('GET',`/api/application/apps/${generatedDraft.app.id}/versions`));assert.deepEqual(draftVersions.items,[]);
+
+   const beforeInvalid=await countApps();
+   const stale=await agentCall('/api/application/apps/generate',{objectId:'orders',objectVersion:'9.9',actionId:'review-action',flowId:'review-flow'});
+   assert.equal(stale.statusCode,422,stale.body);assert.equal(stale.json().code,'APPLICATION_VERSION_STALE');
+   const malformed=await agentCall('/api/application/apps/generate',{objectId:'orders',objectVersion:'1.0',actionId:'review-action',flowId:'review-flow',publish:'yes'});
+   assert.equal(malformed.statusCode,422,malformed.body);assert.equal(malformed.json().code,'INVALID_APPLICATION_REQUEST');
+   assert.equal(await countApps(),beforeInvalid,'failed generation must not leave an app row behind');
+   assert.equal(await countProposals(),proposalsBefore);
+
+   const humanOnly=await call('POST','/api/application/apps/save',{app:draft()},{'x-metaontoos-application-ingress':'agent'});
+   assert.equal(humanOnly.statusCode,403,humanOnly.body);assert.equal(humanOnly.json().code,'APPLICATION_HUMAN_REQUIRED');
+   const publishHumanOnly=await call('POST',`/api/application/apps/${generatedDraft.app.id}/publish`,{revision:0},{'x-metaontoos-application-ingress':'agent'});
+   assert.equal(publishHumanOnly.statusCode,403,publishHumanOnly.body);assert.equal(publishHumanOnly.json().code,'APPLICATION_HUMAN_REQUIRED');
+   assert.equal(await countProposals(),proposalsBefore);
+  });
+
   await t.test('any published binding is usable while an unbound selection is refused with SELECTION_MISMATCH',async()=>{
    for(const [selection,parameters] of [[{objectId:'orders',version:'1.0',actionId:'review-action',flowId:'review-flow'},{conclusion:'待复核'}],[{objectId:'invoices',version:'1.0',actionId:'approve-action',flowId:'approve-flow'},{decision:'待审批'}]] as any[]){
     const cap=await capability(selection);
@@ -159,6 +206,8 @@ test('builder v2 apps publish every bound action, accept any binding and stale t
    await rejectSave({builder:changed},'binding without an action is refused by the public contract');
    await rejectPersisted(value=>{value.pages=value.pages.filter((page:any)=>page.bindingId==='orders-review');},'persisted binding without a page is refused again at publish');
    await rejectPersisted(value=>{value.actions=value.actions.filter((item:any)=>item.formId!=='form-invoices');},'persisted binding without an action is refused again at publish');
+   await rejectPersisted(value=>{value.bindings=[];},'tampered persisted v2 builder with empty bindings fails closed instead of crashing');
+   await rejectPersisted(value=>{delete value.bindings;},'tampered persisted v2 builder missing bindings fails closed instead of publishing as v1');
    changed=builder();changed.bindings[1].flowId='missing-flow';
    await rejectDraft({builder:changed},'APPLICATION_FLOW_UNSUPPORTED','binding resolution maps provider failures to 422');
    let forms=baseForms();forms[1]!.fields=[{propertyId:'review',label:'复核结论',required:true}];

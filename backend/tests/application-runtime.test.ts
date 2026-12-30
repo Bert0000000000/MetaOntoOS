@@ -449,10 +449,13 @@ test('application runtime sessions and event rules persist against real PostgreS
    const app1Rows=(await runsInDb()).filter((row:any)=>row.account_id===operatorAccountId&&row.app_id===app1.id);
    assert.deepEqual(app1Rows.map((row:any)=>row.status).sort(),['active','closed']);
    // Retiring the app blocks new sessions, but runs already started keep using their pinned version:
-   // events still replay startup rules, reads still return the startup snapshot, and close still succeeds.
+   // an existing active run can still be resumed, events still replay startup rules, reads still
+   // return the startup snapshot, and close still succeeds.
    const retired=(await ok(call('POST',`/api/application/apps/${app1.id}/retire`,{revision:app1.revision}))).app;
    assert.equal(retired.status,'retired');assert.equal(retired.revision,app1.revision+1);assert.equal(retired.publishedVersion,1);
-   await fail(call('POST','/api/application/runs/start',{appId:app1.id}),422,'APPLICATION_APP_RETIRED');
+   const restartedActive=await startRun(app1.id);
+   assert.equal(restartedActive.id,restarted.id,'a retired app resumes its existing active run instead of creating a new one');
+   assert.deepEqual((await readRunView(restarted.id)).appSnapshot,app1,'resuming after retirement keeps the pinned startup snapshot');
    const emittedAfterRetire=await emitEvent(restarted.id,{trigger:'app-open'});
    assert.equal(emittedAfterRetire.status,'active');assert.equal(emittedAfterRetire.revision,1);assert.equal(emittedAfterRetire.eventCount,1);assert.equal(emittedAfterRetire.appVersion,1);
    assert.deepEqual(emittedAfterRetire.events[0].rules,rulesByTrigger['app-open']);

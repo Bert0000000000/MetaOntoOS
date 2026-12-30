@@ -129,3 +129,26 @@ test('runtime opens the first page with its own formal object/action binding and
 });
 
 function publishedForRuntime(){return {...v2Draft,id:appId,status:'published',revision:1,createdAt:'2026-10-20T00:00:00Z',updatedAt:'2026-10-20T00:05:00Z',createdBy:{accountId:'account',principalId:'human'},publishedAt:'2026-10-20T00:05:00Z',publishedBy:{accountId:'account',principalId:'human'},publishedDefinition:'a'.repeat(64),provider:'platform-property-update@1',retiredAt:null,retiredBy:null};}
+
+test('runtime resolves the synthetic primary binding for a legacy v1 published app (no bindingId on pages)',()=>{
+ const result=build({stdin:{contents:"export {ApplicationRuntime} from './features/application/ApplicationRuntime.tsx';",resolveDir:fileURLToPath(new URL('../src',import.meta.url)),loader:'tsx'},bundle:true,platform:'node',format:'cjs',write:false,external:['react']});
+ const module={exports:{}};
+ compileFunction(result.outputFiles[0].text,['require','module','exports'])(require,module,module.exports);
+ const order={id:'orders',name:'订单',properties:[{id:'review',name:'订单复核状态（正式对象）',origin:'platform',type:'string'}]};
+ const model={
+  working:{objects:[{...order,properties:[{...order.properties[0],name:'订单草稿名称'}]}]},
+  releases:[
+   {objectId:'orders',objectName:'订单',version:'1.0',publication:'formal',snapshot:{objects:[order],actions:[{id:'review',name:'复核订单',objectId:'orders',parameters:[{name:'newStatus',type:'string',required:true}],execution:{provider:'platform-property-update',version:1,resourceId:'application',assignments:[{propertyId:'review',parameter:'newStatus'}],preconditions:[],amount:{kind:'nonmonetary'}}}]}},
+  ],
+ };
+ const builder={version:1,theme:'graphite',pages:[{id:'page-order',title:'订单复核',blocks:[{id:'block-table',type:'table',title:'待复核订单',columns:['review'],pageSize:10},{id:'block-form',type:'form',title:'提交复核',formId:'form-order'}]}],actions:[{id:'action-order',label:'提交复核',description:'',formId:'form-order',emphasis:'primary'}],events:[]};
+ const legacyApp={...publishedApp,builder,forms:[{id:'form-order',name:'订单复核表单',fields:[{propertyId:'review',label:'订单复核状态（表单）',required:true}]}],tasks:[{id:'task-order',name:'订单复核任务',formId:'form-order'}]};
+ const never=async()=>{throw new Error('server-side render must not call services');};
+ const html=renderToStaticMarkup(React.createElement(module.exports.ApplicationRuntime,{app:legacyApp,builder,model,service:new Proxy({},{get:()=>never}),query:{query:never}}));
+ assert.match(html,/data-testid="application-runtime-binding"[^>]*>绑定 orders v1\.0 · review · flow/);
+ assert.match(html,/data-testid="application-runtime-page-binding"[^>]*>当前页动作：复核订单 · 绑定 primary/);
+ assert.match(html,/data-testid="application-runtime-action-action-order"/);
+ assert.match(html,/订单复核状态（表单）/);
+ assert.match(html,/title="绑定动作：复核订单"/);
+ assert.equal(html.includes('当前页面没有可用的正式动作绑定'),false,'v1 published apps must not render the missing-binding banner');
+});

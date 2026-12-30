@@ -72,6 +72,20 @@ export interface ApplicationAppList {request:ApplicationAppListInput;items:Appli
 export interface ApplicationAppView {app:ApplicationApp}
 export interface ApplicationAppSaveInput {id?:string;revision?:number;app:ApplicationAppDraft}
 export interface ApplicationAppDecision {revision:number}
+/** One server-validated formal action tuple the assistant may turn into a first app draft. */
+export interface ApplicationAuthoringOption {
+ key:string;label:string;
+ objectId:string;objectVersion:string;actionId:string;flowId:string;
+ objectName:string;actionName:string;flowName:string;
+}
+export interface ApplicationAuthoringCatalog {
+ modelId:string;modelVersion:string;options:ApplicationAuthoringOption[];truncated:boolean;
+}
+export interface ApplicationAuthoringCatalogInput {objectId?:string}
+export interface ApplicationGenerateInput {
+ objectId:string;objectVersion:string;actionId:string;flowId:string;
+ name?:string;description?:string;theme?:ApplicationBuilderTheme;publish?:boolean;
+}
 /** Metadata of one immutable published version. Versions are numbered from 1 per app and never rewritten. */
 export interface ApplicationAppVersionSummary {
  appId:string;version:number;appRevision:number;appName:string;
@@ -131,6 +145,7 @@ export interface ApplicationRuntimeService {
 }
 export const APPLICATION_INGRESS_HEADER:string;
 export const APPLICATION_LIMITS:{requestBytes:number;authoringRequestBytes:number;responseBytes:number;maxTargets:number;maxRunEvents:number};
+export const APPLICATION_AUTHORING_OPTIONS:number;
 export const APPLICATION_BUILDER_TRIGGERS:ApplicationBuilderTrigger[];
 export const APPLICATION_BUILDER_EFFECTS:ApplicationBuilderEffect[];
 export function applicationAppBindings(app:{objectId:string;objectVersion:string;actionId:string;flowId:string;builder?:ApplicationBuilder}):ApplicationBuilderBinding[];
@@ -148,6 +163,8 @@ export function validateApplicationRequest(kind:'app-versions',input:unknown):{a
 export function validateApplicationRequest(kind:'app-version-read',input:unknown):ApplicationAppVersionReadInput;
 export function validateApplicationRequest(kind:'app-save',input:unknown):ApplicationAppSaveInput;
 export function validateApplicationRequest(kind:'app-publish'|'app-retire',input:unknown):ApplicationAppDecision;
+export function validateApplicationRequest(kind:'authoring-catalog',input:unknown):ApplicationAuthoringCatalogInput;
+export function validateApplicationRequest(kind:'app-generate',input:unknown):ApplicationGenerateInput;
 export function validateApplicationRequest(kind:'run-start',input:unknown):ApplicationRunStartInput;
 export function validateApplicationRequest(kind:'run-list',input:unknown):ApplicationRunListInput;
 export function validateApplicationRequest(kind:'run-close',input:unknown):Record<string,never>;

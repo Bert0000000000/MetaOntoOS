@@ -4,6 +4,9 @@ import {validateApplicationAppDraft,validateApplicationRequest,validateExecution
 import {stateFixture} from './object-state-fixture.ts';
 import {applyModelingCommand} from '../src/ontology/modeling.ts';
 import {resolveProvider,actionFormCoversParameters} from '../src/application/provider.ts';
+import {translateApplicationError} from '../src/application/controller.ts';
+import {DomainError} from '../src/ontology/domain.ts';
+import {applicationAuthoringCatalog,applicationDraftFromSelection} from '../src/application/authoring.ts';
 test('application requests cannot declare authority or target evidence',()=>{
  const valid={objectId:'orders',version:'1.0',actionId:'review',flowId:'flow',filters:[{propertyId:'amount',op:'gt',value:'100000'}],parameters:{},idempotencyKey:'create-1'};
  assert.deepEqual(validateApplicationRequest('create',valid),valid);
@@ -237,4 +240,55 @@ test('lifecycle events can only choose presentation effects and never authorize 
   assert.deepEqual(validateApplicationAppDraft(draft),draft,`${trigger} must accept only its declared presentation effects`);
   if(forbidden){const bad=structuredClone(draft);bad.builder.events=[{id:'bad',trigger,effect:forbidden,message:'提示'}];assert.throws(()=>validateApplicationAppDraft(bad),`${trigger} must reject ${forbidden}`);}
  }
+});
+test('publish completeness validation errors keep their code and receive actionable Chinese messages',()=>{
+ for(const [code,pattern] of [
+  ['APPLICATION_APP_BUILDER_INVALID',/页面定义未通过校验/],
+  ['APPLICATION_APP_FORM_INVALID',/表单未通过校验/],
+ ] as const){
+  assert.throws(()=>translateApplicationError(new DomainError(code as string,422,code as string)),(error:any)=>{
+   assert.equal(error.code,code);assert.equal(error.status,422);assert.match(error.message,pattern);return true;
+  });
+ }
+});
+test('authoring catalog offers only formally resolvable action tuples and generated drafts stay definition-only',()=>{
+ const snapshot:any=stateFixture(),working=snapshot.model.working;
+ const binding={provider:'platform-property-update',version:1,resourceId:'application',assignments:[{propertyId:'review',parameter:'newStatus'}],preconditions:[],amount:{kind:'nonmonetary'}};
+ working.actions=[{id:'review',name:'复核订单',objectId:'orders',parameters:[{name:'newStatus',type:'string',required:true,propertyId:'review'}],execution:binding}];
+ working.flows=[{id:'flow',name:'复核流程',objectId:'orders',steps:[{id:'step',name:'更新',kind:'action',actionId:'review',nextIds:[]}]}];
+ snapshot.model.releases=[{id:'release',publication:'formal',objectId:'orders',objectName:'订单',version:'1.0',snapshot:working}];
+ const modelRef={modelId:'orders-model',version:'1.0'};
+ const option={key:JSON.stringify(['orders','1.0','review','flow']),label:'订单 v1.0 · 复核订单 · 复核流程',objectId:'orders',objectVersion:'1.0',actionId:'review',flowId:'flow',objectName:'订单',actionName:'复核订单',flowName:'复核流程'};
+ assert.deepEqual(applicationAuthoringCatalog(snapshot,modelRef),{modelId:'orders-model',modelVersion:'1.0',options:[option],truncated:false});
+ const input={objectId:'orders',objectVersion:'1.0',actionId:'review',flowId:'flow',name:'订单复核应用',description:'复核订单并记录结论。',theme:'azure' as const};
+ assert.deepEqual(applicationAuthoringCatalog(snapshot,modelRef,'other').options,[]);
+ const generated=applicationDraftFromSelection(snapshot,modelRef,input);
+ assert.equal(generated.name,'订单复核应用');assert.equal(generated.modelId,'orders-model');assert.equal(generated.modelVersion,'1.0');
+ assert.equal(generated.description,'复核订单并记录结论。');
+ assert.deepEqual(generated.forms,[{id:'form-1',name:'业务表单',fields:[{propertyId:'review',label:'复核',required:true}]}]);
+ // Only the platform property binding is described; the draft never carries business values or parameters.
+ assert.equal(JSON.stringify(generated.forms).includes('newStatus'),false);
+ assert.equal('parameters' in generated,false);
+ assert.deepEqual(generated.tasks,[{id:'task-1',name:'执行任务',formId:'form-1'}]);
+ assert.equal(generated.builder?.version,1);assert.equal(generated.builder?.theme,'azure');
+ const page:any=generated.builder?.pages[0];
+ assert.deepEqual(page.blocks.find((block:any)=>block.type==='table').columns,['review']);
+ assert.equal(page.blocks.find((block:any)=>block.type==='notice').body,'复核订单并记录结论。');
+ assert.equal(generated.builder?.actions[0]?.label,'复核订单');
+ assert.equal(generated.builder?.events.length,11);
+ const fallbackInput:any={...input};delete fallbackInput.description;
+ const fallback=applicationDraftFromSelection(snapshot,modelRef,fallbackInput);
+ assert.equal(fallback.description,'');
+ assert.equal((fallback.builder?.pages[0]?.blocks.find(block=>block.type==='notice') as any)?.body,'围绕“复核订单”组织业务记录与行动入口。提交后先形成待确认提案，由确认人核对并显式执行。');
+ // Unresolvable tuples are omitted from the catalog and fail closed at generation time.
+ const broken:any=structuredClone(snapshot);broken.model.working.actions[0].precondition='amount > 100';
+ assert.deepEqual(applicationAuthoringCatalog(broken,modelRef).options,[]);
+ assert.throws(()=>applicationDraftFromSelection(broken,modelRef,{objectId:'orders',objectVersion:'1.0',actionId:'review',flowId:'flow'}),(error:any)=>error.code==='APPLICATION_PRECONDITION_UNSUPPORTED'&&error.status===422);
+ const stale:any=structuredClone(snapshot);stale.model.working.flows[0].steps.push({...stale.model.working.flows[0].steps[0],id:'step2',name:'再次更新'});
+ assert.deepEqual(applicationAuthoringCatalog(stale,modelRef).options,[]);
+ assert.throws(()=>applicationDraftFromSelection(snapshot,modelRef,{objectId:'orders',objectVersion:'2.0',actionId:'review',flowId:'flow'}),(error:any)=>error.code==='APPLICATION_VERSION_STALE'&&error.status===422);
+ const deleted:any=structuredClone(snapshot);deleted.model.releases=[{...snapshot.model.releases[0],deleted:true}];
+ assert.deepEqual(applicationAuthoringCatalog(deleted,modelRef).options,[]);
+ assert.deepEqual(validateApplicationRequest('app-generate',{objectId:'orders',objectVersion:'1.0',actionId:'review',flowId:'flow',publish:false}),{objectId:'orders',objectVersion:'1.0',actionId:'review',flowId:'flow',publish:false});
+ for(const invalid of [{actionId:'review'},{objectId:'orders',objectVersion:'1.0',actionId:'review',flowId:'flow',publish:'yes'},{objectId:'orders',objectVersion:'1.0',actionId:'review',flowId:'flow',theme:'classic'},{objectId:'orders',objectVersion:'1.0',actionId:'review',flowId:'flow',extra:'forged'}])assert.throws(()=>validateApplicationRequest('app-generate',invalid));
 });

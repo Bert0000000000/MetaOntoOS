@@ -6,13 +6,18 @@ import type {ObjectQueryService} from '../../services/http-object-query-service'
 import {formalObjectReleases} from '../../services/object-publication';
 import {ApplicationPreview} from './ApplicationPreview';
 import {ApplicationRuntime} from './ApplicationRuntime';
-import {BUILDER_THEMES,BUILDER_TRIGGERS,allowedEffects,appendBindingToBuilder,builderPropertyIds,defaultBuilder,effectLabel,formParameterWarnings,nextLocalId,parameterNameForProperty,platformProperties,triggerLabel,upgradeToMultiBuilder} from './application-builder';
+import {BUILDER_THEMES,BUILDER_TRIGGERS,allowedEffects,appendBindingToBuilder,bindingReadinessIssues,builderPropertyIds,defaultBuilder,effectLabel,formParameterWarnings,nextLocalId,parameterNameForProperty,platformProperties,triggerLabel,upgradeToMultiBuilder} from './application-builder';
 
 type AuthoringService=ApplicationService&ApplicationAuthoringService&ApplicationRuntimeService;
 type EditorTab='pages'|'actions'|'events';
-const errorText=(e:unknown)=>{
+const CONTRACT_CODES=['INVALID_APPLICATION_CONTRACT','INVALID_APPLICATION_APP_DRAFT','APPLICATION_APP_BUILDER_INVALID','APPLICATION_APP_FORM_INVALID'];
+const codeOf=(e:Error)=>{const code=(e as unknown as {code?:unknown}).code;return typeof code==='string'?code:'';};
+const friendlyContractMessage='应用定义未通过校验：请确认每个动作绑定至少有一个页面和一个动作入口，页面、说明块和按钮标题不为空，每个动作表单包含正式入参，数据表列与绑定表单一致。';
+export const authoringErrorText=(e:unknown)=>{
  if(!(e instanceof Error))return '应用编排请求未完成，请重试。';
- if(['INVALID_APPLICATION_CONTRACT','INVALID_APPLICATION_APP_DRAFT','APPLICATION_APP_BUILDER_INVALID'].includes(e.message))return '应用定义未通过契约校验：请检查页面、说明块和按钮标题是否为空，保留至少一个动作入口，并确认每个动作表单都包含正式入参。';
+ const code=codeOf(e);
+ if(code==='APPLICATION_APP_FORM_INVALID'||e.message==='APPLICATION_APP_FORM_INVALID')return '应用表单未通过校验：请检查每个动作绑定的表单字段、名称与必填映射。';
+ if(CONTRACT_CODES.includes(code)||CONTRACT_CODES.includes(e.message))return friendlyContractMessage;
  return e.message;
 };
 const statusText:Record<ApplicationApp['status'],string>={draft:'草稿',published:'已发布',retired:'已退役'};
@@ -65,7 +70,7 @@ export function ApplicationAuthoringPanel({service,model,modelMeta,query,onOpenP
  async function reload(){
   setLoading(true);setError('');
   try{const page=await service.appsList({limit:20});setApps(page.items);}
-  catch(e){setError(errorText(e));}
+  catch(e){setError(authoringErrorText(e));}
   finally{setLoading(false);}
  }
  useEffect(()=>{
@@ -95,17 +100,19 @@ export function ApplicationAuthoringPanel({service,model,modelMeta,query,onOpenP
   if(option){if(!name.trim())setName(`${option.action.name}应用`.slice(0,120));const generated=defaultBuilder(option.object,option.action,name,description);if(generated){setForms(generated.forms);setBuilder(generated.builder);setSelectedPageId(generated.builder.pages[0]?.id??'');setEditorTab('pages');return;}}
   setForms([]);setBuilder(null);setSelectedPageId('');
  }
- async function loadApp(id:string){setBusy(true);setError('');try{const result=await service.appGet(id);choose(result.app);}catch(e){setError(errorText(e));}finally{setBusy(false);}}
+ async function loadApp(id:string){setBusy(true);setError('');try{const result=await service.appGet(id);choose(result.app);}catch(e){setError(authoringErrorText(e));}finally{setBusy(false);}}
  const draft=():ApplicationAppDraft|null=>{if(!builder||!selected)return null;return {...selected.draft,name:name.trim(),description:description.trim(),forms,tasks:derivedTasks,builder:structuredClone(builder)};};
  async function run(work:()=>Promise<ApplicationApp>){
   setBusy(true);setError('');
   try{const next=await work();choose(next);await reload();}
-  catch(e){setError(errorText(e));}
+  catch(e){setError(authoringErrorText(e));}
   finally{setBusy(false);}
  }
  const save=()=>{const value=draft();if(!value)return;const input=app?{id:app.id,revision:app.revision,app:value}:{app:value};void run(async()=>{const result=await service.appSave(input);return result.app;});};
  const publish=()=>{
   if(!app||!builder||!selected)return;
+  const gap=bindingReadinessIssues(builder,forms)[0];
+  if(gap){setError(`发布前需补齐页面与动作入口：绑定「${bindingLabel(gap.bindingId==='primary'?undefined:gap.bindingId)}」至少需要${gap.missing==='pages'?'一个页面':'一个动作入口'}。`);setEditorTab(gap.missing==='pages'?'pages':'actions');return;}
   const issue=builder.actions.map(entry=>{const form=forms.find(item=>item.id===entry.formId);const bindingOption=optionForBinding(form?.bindingId);if(!bindingOption?.action)return `「${entry.label||'未命名入口'}」引用了当前正式模型不可用的动作绑定`;const warnings=formParameterWarnings(form,bindingOption.action);return warnings.length?`「${entry.label||'未命名入口'}」的${form?.name??'表单'}：${warnings.join('；')}`:'';}).find(Boolean);
   if(issue){setError(`发布前需补齐正式入参：${issue}。请到「动作与表单」检查必填映射。`);setEditorTab('actions');return;}
   void run(async()=>{const result=await service.appPublish(app.id,{revision:app.revision});return result.app;});

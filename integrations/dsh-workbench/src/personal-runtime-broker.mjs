@@ -49,7 +49,7 @@ function toolReadQuery(url){
 const runtimeEmployeePath=path=>path==='/api/ai/employees'||/^\/api\/ai\/employees\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/versions\/[1-9][0-9]*$/i.test(path);
 const runtimeRunEventPath=path=>path==='/api/ai/runs/events';
 const runtimeQueryPath=path=>path==='/api/ontology/objects/query';
-const applicationRoute=path=>path==='/api/application/proposals'?'create':path==='/api/application/capability'?'capability':/^\/api\/application\/proposals\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(path)?'read':null;
+const applicationRoute=path=>path==='/api/application/proposals'?'create':path==='/api/application/capability'?'capability':path==='/api/application/authoring/catalog'?'authoring-catalog':path==='/api/application/apps/generate'?'app-generate':/^\/api\/application\/proposals\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(path)?'read':null;
 
 /** Trusted process only. Capabilities never select an owner supplied in a request. */
 export function createRuntimeBroker({config,origin,workspaceId,verify,onEmpty=async()=>{}}){

@@ -7,6 +7,8 @@ routes.push([/^\/proposals\/list$/,'POST','list']);
 routes.push([/^\/proposals\/[a-f0-9-]{36}\/compensate$/,'POST','compensate']);
 routes.push([/^\/apps\/list$/,'POST','apps-list']);
 routes.push([/^\/apps\/save$/,'POST','app-save']);
+routes.push([/^\/authoring\/catalog$/,'POST','authoring-catalog']);
+routes.push([/^\/apps\/generate$/,'POST','app-generate']);
 routes.push([/^\/apps\/[a-f0-9-]{36}$/,'GET',null]);
 routes.push([/^\/apps\/[a-f0-9-]{36}\/publish$/,'POST','app-publish']);
 routes.push([/^\/apps\/[a-f0-9-]{36}\/retire$/,'POST','app-retire']);

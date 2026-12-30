@@ -1,4 +1,4 @@
-import {APPLICATION_LIMITS,APPLICATION_BUILDER_TRIGGERS,APPLICATION_BUILDER_EFFECTS,validateApplicationAppDraft,validateApplicationRequest} from './application.mjs';
+import {APPLICATION_LIMITS,APPLICATION_AUTHORING_OPTIONS,APPLICATION_BUILDER_TRIGGERS,APPLICATION_BUILDER_EFFECTS,validateApplicationAppDraft,validateApplicationRequest} from './application.mjs';
 const invalid=()=>{throw Object.assign(new Error('应用响应无效或与请求不一致，请重新读取。'),{code:'INVALID_APPLICATION_RESPONSE'});};
 const object=v=>Boolean(v&&typeof v==='object'&&!Array.isArray(v));
 const text=v=>typeof v==='string'&&v.length>0&&v.length<=4000;
@@ -131,8 +131,27 @@ export function validateApplicationResponse(kind,value,expected){
   return value;
  }
   if(kind==='app-publish'||kind==='app-retire'){
-  const a=app(value.app);
-  if(a.id!==expected.id||a.revision!==expected.input.revision+1||a.status!==(kind==='app-publish'?'published':'retired'))invalid();
+   const a=app(value.app);
+   if(a.id!==expected.id||a.revision!==expected.input.revision+1||a.status!==(kind==='app-publish'?'published':'retired'))invalid();
+    return value;
+  }
+  if(kind==='authoring-catalog'){
+   if(!text(value.modelId)||!text(value.modelVersion)||!Array.isArray(value.options)||value.options.length>APPLICATION_AUTHORING_OPTIONS||typeof value.truncated!=='boolean')invalid();
+   const keys=new Set();
+   for(const option of value.options){
+    if(!object(option)||!['key','label','objectId','objectVersion','actionId','flowId','objectName','actionName','flowName'].every(k=>text(option[k]))||keys.has(option.key))invalid();
+    if(expected.objectId!==undefined&&option.objectId!==expected.objectId)invalid();
+    keys.add(option.key);
+   }
+   if(value.options.length===0&&value.truncated)invalid();
+   return value;
+  }
+  if(kind==='app-generate'){
+   const a=app(value.app);
+   if(a.objectId!==expected.objectId||a.objectVersion!==expected.objectVersion||a.actionId!==expected.actionId||a.flowId!==expected.flowId)invalid();
+   const publish=expected.publish!==false;
+   if(publish?(a.status!=='published'||a.revision!==1||a.publishedVersion!==1):(a.status!=='draft'||a.revision!==0||a.id===undefined))invalid();
+   {const b=draftOf(a).builder;if(!b||b.version!==1)invalid();}
    return value;
   }
   if(kind==='run-start'||kind==='run-read'||kind==='run-close'||kind==='run-event'){

@@ -464,10 +464,10 @@ function legacyTypeFailure(error){
 }
 const chart={type:'string',enum:['bar','line','pie']};
 /** Tools borrow the current native session's existing account binding, never model-supplied identity. */
-export function registerMetaOntoOSCharts(ctx,{config,origin,bindings}){
+export function registerMetaOntoOSCharts(ctx,{config,origin,bindings,entryPath='/'}){
  if(!config||!bindings)throw fail('图表服务的账号绑定尚未就绪。','CHART_BINDING_UNAVAILABLE');
  registerMetaOntoOSObjectQuery(ctx,{config,origin,bindings});
- registerMetaOntoOSApplication(ctx,{config,origin,bindings});
+ registerMetaOntoOSApplication(ctx,{config,origin,bindings,entryPath});
  const configured=typeof config.workspaceId==='string'?config.workspaceId:undefined;
  // Platform instances carry the workspace in the private host config; the personal runtime container
  // exposes the same binding through its entrypoint environment. It is only used by the legacy path.

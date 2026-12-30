@@ -9,7 +9,7 @@ import {normalizeSharedState} from '../shared/domain.ts';
 import type {SharedState} from '../../../frontend/packages/workbench/src/contracts/shared.ts';
 import type {OntologySnapshot} from '../../../frontend/packages/workbench/src/contracts/ontology.ts';
 import type {PlatformValue} from '../../../frontend/packages/workbench/src/contracts/object-state.ts';
-import {APPLICATION_LIMITS,validateApplicationRequest,type ApplicationProposal,type ApplicationAudit,type ApplicationView,type ProposalInput,type ProposalTarget,type ProposalDecision,type ApplicationCapability,type ApplicationEligibility,type ApplicationList,type ApplicationApp,type ApplicationAppSummary,type ApplicationAppList,type ApplicationAppVersion,type ApplicationAppVersionSummary,type ApplicationAppVersionList,type ApplicationAppVersionView,type ApplicationRun,type ApplicationRunEvent,type ApplicationRunEventInput,type ApplicationRunSummary,type ApplicationRunList,type ApplicationRunView,type ApplicationBuilderTrigger,type ApplicationSelection} from '../../../frontend/packages/workbench/src/contracts/application.mjs';
+import {APPLICATION_LIMITS,validateApplicationRequest,type ApplicationProposal,type ApplicationAudit,type ApplicationView,type ProposalInput,type ProposalTarget,type ProposalDecision,type ApplicationCapability,type ApplicationEligibility,type ApplicationList,type ApplicationApp,type ApplicationAppSummary,type ApplicationAppList,type ApplicationAppVersion,type ApplicationAppVersionSummary,type ApplicationAppVersionList,type ApplicationAppVersionView,type ApplicationRun,type ApplicationRunEvent,type ApplicationRunEventInput,type ApplicationRunSummary,type ApplicationRunList,type ApplicationRunView,type ApplicationBuilderTrigger,type ApplicationSelection,type ApplicationAuthoringCatalog} from '../../../frontend/packages/workbench/src/contracts/application.mjs';
 import * as schema from '../ontology/schema.ts';
 import type {OntologyTransaction as Tx} from '../ontology/repository.ts';
 import {openBoundObjectReader} from '../ontology/bound-data.ts';
@@ -17,6 +17,7 @@ import {openObjectStateSession,type StatefulRow} from '../data/object-state.ts';
 import {readAfterSharedAssetLock} from '../data/asset-lock.ts';
 import {compilePredicates,matchesPredicates,readExactDecimal,addDecimal,decimal,formatDecimal,OBJECT_QUERY_LIMITS} from '../ontology/object-query.ts';
 import {applicationAuthority,applicationAuthoringAuthority,applicationReadAuthority} from './authority.ts';
+import {applicationAuthoringCatalog,applicationDraftFromSelection} from './authoring.ts';
 import {resolveProvider,assignments,fingerprint,reject,DEFINITION_PIN_VERSION,wholeModelDefinition,definitionScope,actionFormCoversParameters} from './provider.ts';
 import {createActiveModelReader,type ActiveModelReader} from '../ontology-kernel/model-reader.ts';
 import {DomainError} from '../ontology/domain.ts';
@@ -26,7 +27,7 @@ type PublishedBinding={id:string;selection:ApplicationSelection;definition:strin
 type PublishedApplicationApp=ApplicationApp&{publishedBindings?:PublishedBinding[]};
 /** Whole-app pin: order-independent digest over every bound selection and its executable definition. */
 const publishedBindingsDigest=(bindings:readonly{id:string;selection:ApplicationSelection;definition:string}[])=>fingerprint(bindings.map(({id,selection,definition})=>({id,selection,definition})).sort((left,right)=>left.id<right.id?-1:left.id>right.id?1:0));
-type Admission={tx:Tx;state:SharedState;snapshot:OntologySnapshot;scope:RuntimeConfig;live:()=>void;actor:ApplicationActor;active:()=>void;commitChecks:(()=>void)[]};
+type Admission={tx:Tx;state:SharedState;snapshot:OntologySnapshot;modelRef:{modelId:string;version:string};scope:RuntimeConfig;live:()=>void;actor:ApplicationActor;active:()=>void;commitChecks:(()=>void)[]};
 const rows=<T>(v:unknown)=>v as T[];
 const bounded=<T>(v:T):T=>{if(Buffer.byteLength(JSON.stringify(v))>APPLICATION_LIMITS.responseBytes)reject('APPLICATION_RESPONSE_LIMIT',422);return v;};
 const errorCode=(e:unknown)=>e instanceof DomainError?e.code:'APPLICATION_SQL_FAILED';
@@ -68,7 +69,7 @@ export class ApplicationRepository {
     const snapshot:OntologySnapshot={schemaVersion:1,revision:published.revision,source:'database',updatedAt:published.updatedAt??new Date().toISOString(),model:published.model};
    let active=true;const commitChecks:(()=>void)[]=[];
    try{
-    const result=await run({tx,state,snapshot,scope:{...this.config,principalId:actor.identity.principalId,sessionCreatedAt:actor.identity.createdAt},live,actor,commitChecks,active:()=>{if(!active)reject('BOUND_READER_CLOSED');}});
+    const result=await run({tx,state,snapshot,modelRef:{modelId:published.modelRef.modelId,version:published.modelRef.version},scope:{...this.config,principalId:actor.identity.principalId,sessionCreatedAt:actor.identity.createdAt},live,actor,commitChecks,active:()=>{if(!active)reject('BOUND_READER_CLOSED');}});
     const response=bounded(result);live();for(const check of commitChecks)check();return response;
    }finally{active=false;}
   },{isolationLevel:'read committed'});
@@ -300,9 +301,32 @@ export class ApplicationRepository {
    bounded(app);await this.writeApp(a,app);return {app};
   },false,true);
  }
+ /** Authoring-only catalog: the assistant sees exactly the formal tuples it could publish. Read authority suffices. */
+ authoringCatalog(actor:ApplicationActor,input:unknown):Promise<ApplicationAuthoringCatalog>{
+  const request=validateApplicationRequest('authoring-catalog',input);
+  return this.transaction(actor,async a=>bounded(applicationAuthoringCatalog(a.snapshot,a.modelRef,request.objectId)),true);
+ }
+ /**
+  * Generates a first app draft from one formally resolvable action tuple and, unless publish=false,
+  * publishes it through the same validation/version pin path as the workbench. This authors a
+  * definition only; it creates no business proposal and mutates no business record.
+  */
+ appGenerate(actor:ApplicationActor,input:unknown):Promise<{app:ApplicationApp}>{
+  const request=validateApplicationRequest('app-generate',input);
+  return this.transaction(actor,async a=>{
+   const now=new Date().toISOString(),who={accountId:actor.identity.id,principalId:actor.identity.principalId};
+   const draft=applicationDraftFromSelection(a.snapshot,a.modelRef,request);
+   let app:ApplicationApp={id:randomUUID(),...structuredClone(draft),status:'draft',revision:0,createdAt:now,updatedAt:now,createdBy:who,publishedAt:null,publishedBy:null,publishedDefinition:null,provider:null,retiredAt:null,retiredBy:null};
+   bounded(app);await this.writeApp(a,app);
+   if(request.publish!==false)app=(await this.publishLocked(a,actor,app.id,{revision:app.revision})).app;
+   return {app};
+  },false,true);
+ }
  appPublish(actor:ApplicationActor,id:string,input:unknown){
   this.human(actor);const request=validateApplicationRequest('app-publish',input);
-  return this.transaction(actor,async a=>{
+  return this.transaction(actor,async a=>this.publishLocked(a,actor,id,request),false,true);
+ }
+ private async publishLocked(a:Admission,actor:ApplicationActor,id:string,request:{revision:number}):Promise<{app:ApplicationApp}>{
    const app=await this.appLocked(a,id);
    if(app.status!=='draft')reject('APPLICATION_APP_NOT_EDITABLE',409);
    if(app.revision!==request.revision)reject('APPLICATION_APP_STALE',409);
@@ -311,7 +335,11 @@ export class ApplicationRepository {
    catch(e){if(e instanceof DomainError&&e.status!==401&&e.status!==403)reject('APPLICATION_APP_MODEL_REFERENCE_INVALID',422);throw e;}
    if(active.modelRef.version!==app.modelVersion)reject('APPLICATION_APP_MODEL_STALE',422);
    const snapshot:OntologySnapshot={schemaVersion:1,revision:active.revision,source:'database',updatedAt:active.updatedAt??new Date().toISOString(),model:active.model};
-    const multi=app.builder?.version===2?app.builder.bindings:null;
+    const builder=app.builder;
+    // A tampered persisted v2 builder must fail closed instead of crashing (empty bindings) or
+    // silently falling through to the v1 single-action path (missing/non-array bindings).
+    const multi=builder&&builder.version===2?(Array.isArray(builder.bindings)&&builder.bindings.length>0?builder.bindings:null):null;
+    if(builder&&builder.version===2&&!multi)reject('APPLICATION_APP_BUILDER_INVALID',422);
     // Builder v2 binds several typed selections into one app. The top-level selection stays a mirror of
     // bindings[0]; the frontend contract guards drafts, but publishing re-checks it on the server.
     if(multi){
@@ -385,7 +413,6 @@ export class ApplicationRepository {
     const version=this.versionRecord(app);bounded(version);
     await this.writeVersion(a,version);
     return {app};
-  },false,true);
  }
  private async versionMax(a:Admission,appId:string):Promise<number>{
   const [row]=rows<{version:number|null}>(await a.tx.execute(sql`select max(version)::int as version from metaontoos_application.versions where workspace_id=${this.config.workspaceId} and app_id=${appId}::uuid`));
@@ -588,13 +615,19 @@ export class ApplicationRepository {
   const request=validateApplicationRequest('run-start',input);
   return this.transaction(actor,async a=>{
    // Serialize retirement against session creation by taking the same app-row lock as appRetire.
-   const app=await this.runtimeApp(a,request.appId,true);
+   const app=await this.appLocked(a,request.appId);
+   if(app.status!=='published'&&app.status!=='retired')reject('APPLICATION_APP_NOT_PUBLISHED',422);
+   if(!app.publishedDefinition)reject('APPLICATION_APP_NOT_PUBLISHED',422);
    await a.tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${JSON.stringify(['application-run',this.config.workspaceId,actor.identity.id,app.id])},0))`);a.live();
    // Runs pin the published version, never the mutable draft/app row. Legacy published apps get their
    // first immutable snapshot here, exactly once, under the same lock, and keep running afterwards.
    const version=await this.ensurePublishedVersion(a,app);
-   const [existing]=rows<{record:ApplicationRun}>(await a.tx.execute(sql`select record from metaontoos_application.runs where workspace_id=${this.config.workspaceId} and account_id=${actor.identity.id}::uuid and app_id=${app.id}::uuid and status='active' limit 1`));
+   // Lock an existing active run so a concurrent close cannot commit between this read and the
+   // returned view (which would hand back an already closed run). A retired app may still resume
+   // its active pinned session; only a brand-new session is refused below.
+   const [existing]=rows<{record:ApplicationRun}>(await a.tx.execute(sql`select record from metaontoos_application.runs where workspace_id=${this.config.workspaceId} and account_id=${actor.identity.id}::uuid and app_id=${app.id}::uuid and status='active' limit 1 for update`));
    if(existing)return this.runView(a,existing.record);
+   if(app.status==='retired')reject('APPLICATION_APP_RETIRED',422);
    const now=new Date().toISOString();
    const run:ApplicationRun={id:randomUUID(),appId:app.id,appName:version.appName,appRevision:version.appRevision,appVersion:version.version,appDefinition:version.definition,status:'active',revision:0,startedAt:now,updatedAt:now,closedAt:null,eventCount:0,lastTrigger:null,events:[]};
    await a.tx.execute(sql`insert into metaontoos_application.runs(workspace_id,id,account_id,app_id,status,record) values(${this.config.workspaceId},${run.id}::uuid,${actor.identity.id}::uuid,${app.id}::uuid,'active',${JSON.stringify(run)}::jsonb)`);

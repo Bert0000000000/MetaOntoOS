@@ -114,6 +114,18 @@ export function appendBindingToBuilder(
   pageId,formId,actionId,bindingId,
  };
 }
+/** Publish-time completeness per binding: every binding needs at least one page and one action entry. */
+export function bindingReadinessIssues(builder:ApplicationBuilder,forms:ApplicationForm[]):{bindingId:string;missing:'pages'|'actions'}[]{
+ if(builder.version!==2)return [
+  ...(builder.pages.length<1?[{bindingId:'primary',missing:'pages' as const}]:[]),
+  ...(builder.actions.length<1||builder.actions.some(entry=>!forms.some(form=>form.id===entry.formId))?[{bindingId:'primary',missing:'actions' as const}]:[]),
+ ];
+ const formBinding=new Map(forms.map(form=>[form.id,form.bindingId]));
+ return builder.bindings.flatMap(binding=>[
+  ...(builder.pages.some(page=>page.bindingId===binding.id)?[]:[{bindingId:binding.id,missing:'pages' as const}]),
+  ...(builder.actions.some(entry=>formBinding.get(entry.formId)===binding.id)?[]:[{bindingId:binding.id,missing:'actions' as const}]),
+ ]);
+}
 
 const runtimeOpenedRunIds=new Set<string>();
 /** A browser page lifetime records at most one app-open event for an active run.

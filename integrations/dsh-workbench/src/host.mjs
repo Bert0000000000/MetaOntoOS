@@ -44,7 +44,7 @@ export async function apply(ctx) {
     await registerApplicationApiHost(ctx,{packageRoot, config: privateConfig});
     registerDshRuntimeHost(ctx,{packageRoot, config: privateConfig});
     const recognition=await registerRecognitionHost(ctx,{packageRoot,config:privateConfig});
-    registerMetaOntoOSCharts(ctx,{config:privateConfig,origin:process.env.METAONTOOS_PUBLIC_ORIGIN??`http://127.0.0.1:${ctx.webServer.port}`,bindings:recognition.bindings});
+    registerMetaOntoOSCharts(ctx,{config:privateConfig,origin:process.env.METAONTOOS_PUBLIC_ORIGIN??`http://127.0.0.1:${ctx.webServer.port}`,bindings:recognition.bindings,entryPath:process.env.METAONTOOS_PLATFORM_INSTANCE==='true'?'/workbench':'/'});
   }
   const local = resolve(packageRoot, '.local');
   const snapshot = await verifyActiveSnapshot({ localRoot: local, expectedDigest: process.env.METAONTOOS_PROTOTYPE_DIGEST });

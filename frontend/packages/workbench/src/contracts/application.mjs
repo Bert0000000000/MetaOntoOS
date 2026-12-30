@@ -1,6 +1,8 @@
 import {validateObjectQueryShape} from './object-query.mjs';
 export const APPLICATION_INGRESS_HEADER='x-metaontoos-application-ingress';
 export const APPLICATION_LIMITS={requestBytes:16384,authoringRequestBytes:131072,responseBytes:2097152,maxTargets:1000,maxRunEvents:100};
+/** Upper bound on server-generated authoring options returned to one client. */
+export const APPLICATION_AUTHORING_OPTIONS=24;
 const fail=()=>{throw new Error('INVALID_APPLICATION_CONTRACT');};
 const record=(v,keys)=>{if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).some(k=>!keys.includes(k)))fail();return v;};
 const id=v=>{if(typeof v!=='string'||!/^[A-Za-z0-9_-]{1,160}$/.test(v))fail();return v;};
@@ -167,6 +169,24 @@ export function validateApplicationRequest(kind,input){
  if(kind==='app-publish'||kind==='app-retire'){
   const v=record(input,['revision']);
   if(!Number.isSafeInteger(v.revision)||v.revision<0)fail();
+  return structuredClone(v);
+ }
+ // Application generation is definition authoring: the server picks only a formal, resolvable
+ // object/action/flow tuple and builds a fixed v1 draft from the working model. Nothing here
+ // proposes, confirms or executes a business write.
+ if(kind==='authoring-catalog'){
+  const v=record(input,['objectId']);
+  if(v.objectId!==undefined)id(v.objectId);
+  return structuredClone(v);
+ }
+ if(kind==='app-generate'){
+  const v=record(input,['objectId','objectVersion','actionId','flowId','name','description','theme','publish']);
+  for(const key of ['objectId','actionId','flowId'])id(v[key]);
+  version(v.objectVersion);
+  if(v.name!==undefined)text(v.name,1,120);
+  if(v.description!==undefined)text(v.description,0,1000);
+  if(v.theme!==undefined&&!BUILDER_THEMES.includes(v.theme))fail();
+  if(v.publish!==undefined&&typeof v.publish!=='boolean')fail();
   return structuredClone(v);
  }
  if(kind==='run-start'){

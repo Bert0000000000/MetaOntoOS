@@ -5,6 +5,7 @@ import type {OntologyModel,OntologyObject} from '../../contracts/ontology.ts';
 import type {ActionDefinition} from '../../contracts/ontology-modeling.ts';
 import type {ObjectQueryService} from '../../services/http-object-query-service';
 import {copyRuntimeDeepLink} from '../../contracts/application-link.mjs';
+import {applicationAppBindings,applicationPageBinding} from '../../contracts/application.mjs';
 import {PlatformValueInput} from '../ontology/RuntimeDefinitionEditor';
 import {planRuntimeBootRead,effectLabel,filtersForRow,initialParameterValues,missingParameters,parameterNameForProperty,parametersForForm,triggerLabel,type ParameterValues} from './application-builder';
 import {formalObjectReleases} from '../../services/object-publication';
@@ -21,7 +22,10 @@ const noticeKind=(trigger:ApplicationBuilderTrigger):'info'|'success'|'error'=>t
 const runStatusName:Record<ApplicationRun['status'],string>={active:'进行中',closed:'已结束'};
 type RuntimeBinding={id:string;key:string;objectId:string;objectVersion:string;actionId:string;flowId:string;object?:OntologyObject;action?:ActionDefinition;runtimeModel?:OntologyModel;preconditions:NonNullable<ActionDefinition['execution']>['preconditions']};
 interface RuntimeEffectScope{bindingKey:string;canQuery:boolean;hasTable:boolean}
-const runtimeBindingsOf=(app:ApplicationApp,builder:ApplicationBuilder):ApplicationBuilderBinding[]=>builder.version===2?builder.bindings:[{id:'primary',objectId:app.objectId,objectVersion:app.objectVersion,actionId:app.actionId,flowId:app.flowId}];
+const runtimeBindingsOf=(app:ApplicationApp,builder:ApplicationBuilder):ApplicationBuilderBinding[]=>applicationAppBindings({...app,builder}) as ApplicationBuilderBinding[];
+// Builder v1 pages intentionally have no bindingId: route every lookup through the shared contract so
+// a single-action app resolves its synthetic primary binding as well as a v2 page resolves its own.
+const runtimePageBinding=(app:ApplicationApp,builder:ApplicationBuilder,page:ApplicationBuilderPage|undefined):ApplicationBuilderBinding|null=>applicationPageBinding({...app,builder},page) as ApplicationBuilderBinding|null;
 function resolveRuntimeBinding(model:OntologyModel|null,raw:ApplicationBuilderBinding):RuntimeBinding{
  const release=model?formalObjectReleases(model).find(item=>!item.deleted&&item.objectId===raw.objectId&&item.version===raw.objectVersion):undefined;
  const rt=release&&model?{...model,working:release.snapshot as unknown as OntologyModel['working']}:model;
@@ -68,7 +72,7 @@ export function ApplicationRuntime({app:liveApp,builder:liveBuilder,model,servic
   // Each page is pinned to a formal object release/action/flow binding; never read from working state.
   const appBindings=runtimeBindingsOf(app,builder);
   const makeBinding=(raw:ApplicationBuilderBinding)=>resolveRuntimeBinding(model,raw);
-  const bindingRaw=appBindings.find(item=>item.id===page?.bindingId);
+  const bindingRaw=runtimePageBinding(app,builder,page);
   const binding=bindingRaw?makeBinding(bindingRaw):null;
   bindingKeyRef.current=binding?.key??'';
   currentBindingRef.current=binding;
@@ -88,7 +92,7 @@ export function ApplicationRuntime({app:liveApp,builder:liveBuilder,model,servic
   useEffect(()=>{if(selectedRow&&action)setValues(initialParameterValues(primaryForm,action,selectedRow));},[selectedRow?.canonicalRowId,action?.id,primaryForm?.id]);
   const hasTableOnPage=(targetPage:ApplicationBuilderPage|undefined)=>Boolean(targetPage?.blocks.some(block=>block.type==='table'));
   const bindingNameById=(id:string)=>{const raw=appBindings.find(item=>item.id===id);return raw?makeBinding(raw).action?.name??raw.actionId:'未绑定动作';};
-  const bindingNameForPage=(targetPage:ApplicationBuilderPage|undefined)=>bindingNameById(targetPage?.bindingId??'');
+  const bindingNameForPage=(targetPage:ApplicationBuilderPage|undefined)=>{const raw=runtimePageBinding(app,builder,targetPage);return raw?bindingNameById(raw.id):'未绑定动作';};
  function rememberRun(next:ApplicationRun){runRef.current=next;setRunState(next);setRuns(previous=>sortRuns([summaryOf(next),...previous.filter(item=>item.id!==next.id)]));}
  function setParam(name:string,value:string|boolean){setFormError('');setValues(previous=>({...previous,[name]:value}));}
  function applyEffects(event:ApplicationRunEvent,scope:RuntimeEffectScope){
@@ -154,7 +158,7 @@ export function ApplicationRuntime({app:liveApp,builder:liveBuilder,model,servic
   runRef.current=null;setRunState(null);setRuns([]);setRunLoading(true);setRunError('');setExiting(false);
   setHistoryRun(null);setHistoryBusy('');
   const liveBindings=runtimeBindingsOf(liveApp,liveBuilder);
-  const firstPage=liveBuilder.pages[0],firstRaw=liveBindings.find(item=>item.id===firstPage?.bindingId),initialBinding=firstRaw?resolveRuntimeBinding(model,firstRaw):null;
+  const firstPage=liveBuilder.pages[0],firstRaw=runtimePageBinding(liveApp,liveBuilder,firstPage),initialBinding=firstRaw?resolveRuntimeBinding(model,firstRaw):null;
   bindingKeyRef.current=initialBinding?.key??'';currentBindingRef.current=initialBinding;proposalBindingKeyRef.current='';
   setPageId(firstPage?.id??'');setProposalBindingKey('');setCapability(null);setCapError('');setResult(null);setSelectedRow(null);setValues({});setQuerying(false);setQueryError('');setQueryPage(1);setFormError('');setNotice(null);setProposal(null);setProposalError('');setProposalUnknown(false);setProposalBusy('');
   async function boot(){
@@ -165,7 +169,7 @@ export function ApplicationRuntime({app:liveApp,builder:liveBuilder,model,servic
     const pinnedApp=appSnapshot??liveApp;
     const pinnedBuilder=pinnedApp.builder??liveBuilder;
     const pinnedBindings=runtimeBindingsOf(pinnedApp,pinnedBuilder);
-    const pinnedFirstPage=pinnedBuilder.pages[0],pinnedFirstRaw=pinnedBindings.find(item=>item.id===pinnedFirstPage?.bindingId);
+    const pinnedFirstPage=pinnedBuilder.pages[0],pinnedFirstRaw=runtimePageBinding(pinnedApp,pinnedBuilder,pinnedFirstPage);
     const pinnedInitialBinding=pinnedFirstRaw?resolveRuntimeBinding(model,pinnedFirstRaw):null;
     if(appSnapshot)setPinned({appId:liveApp.id,app:appSnapshot});
     capSeq.current++;querySeq.current++;
@@ -183,7 +187,7 @@ export function ApplicationRuntime({app:liveApp,builder:liveBuilder,model,servic
        const request=view.proposal.request;
        const matchedRaw=pinnedBindings.find(item=>item.objectId===request.objectId&&item.objectVersion===request.version&&item.actionId===request.actionId&&item.flowId===request.flowId);
         if(matchedRaw){
-        const matchedBinding=resolveRuntimeBinding(model,matchedRaw),matchedPage=pinnedBuilder.pages.find(item=>item.bindingId===matchedRaw.id)??pinnedFirstPage;
+        const matchedBinding=resolveRuntimeBinding(model,matchedRaw),matchedPage=pinnedBuilder.pages.find(item=>runtimePageBinding(pinnedApp,pinnedBuilder,item)?.id===matchedRaw.id)??pinnedFirstPage;
         if(matchedPage?.id&&matchedPage.id!==pinnedFirstPage?.id){setPageId(matchedPage.id);setCapability(null);setResult(null);setSelectedRow(null);setValues({});setQuerying(false);}
         bindingKeyRef.current=matchedBinding.key;currentBindingRef.current=matchedBinding;proposalBindingKeyRef.current=matchedBinding.key;
          activeBinding=matchedBinding;activePage=matchedPage;setProposal(view);setProposalBindingKey(matchedBinding.key);
@@ -219,7 +223,7 @@ export function ApplicationRuntime({app:liveApp,builder:liveBuilder,model,servic
  function switchPage(nextId:string){
   if(nextId===page?.id||submitting||proposalBusy)return;
   const nextPage=builder.pages.find(item=>item.id===nextId);if(!nextPage)return;
-  const currentKey=bindingKeyRef.current,nextRaw=appBindings.find(item=>item.id===nextPage.bindingId),nextBinding=nextRaw?makeBinding(nextRaw):null,nextKey=nextBinding?.key??'';
+  const currentKey=bindingKeyRef.current,nextRaw=runtimePageBinding(app,builder,nextPage),nextBinding=nextRaw?makeBinding(nextRaw):null,nextKey=nextBinding?.key??'';
   setPageId(nextId);setNotice(null);setFormError('');
   if(nextKey===currentKey)return;
   // Switching to another formal action binding invalidates old reads, selection, form values and embedded proposal UI.
