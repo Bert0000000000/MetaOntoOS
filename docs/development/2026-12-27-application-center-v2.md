@@ -65,7 +65,7 @@
 | 宿主类型检查与构建 | `npm run typecheck --prefix integrations/dsh-workbench`；`npm run build --prefix integrations/dsh-workbench`；`npm run build:platform --prefix integrations/dsh-workbench` | 均退出码 0 |
 | 前端工作台全量测试 | `npm test --prefix frontend/packages/workbench` | 退出码 0；988 项，988 通过，0 失败，0 跳过 |
 | 真实 PostgreSQL 应用定向测试 | 在 `backend/` 下设置 `METAONTOOS_ACCEPTANCE_MUTATIONS=true` 后执行 `tsx --test --test-concurrency=1 tests/application-domain.test.ts tests/application-multi-action.test.ts tests/application-runtime.test.ts` | 退出码 0；27 项，27 通过，0 失败，0 跳过 |
-| 真实 PostgreSQL 应用域测试集 | `npm run test:db --prefix backend`（带上述 opt-in） | 退出码 0；242 项，238 通过，4 跳过，0 失败；跳过项不计通过。既有 `test:db` 脚本清单未包含新增的 `application-runtime.test.ts`，该文件由上行定向命令覆盖 |
+| 真实 PostgreSQL 应用域测试集 | `npm run test:db --prefix backend`（带上述 opt-in） | 退出码 0；242 项，238 通过，4 跳过，0 失败；跳过项不计通过。**勘误（2026-12-28 审核修复）**：交付时 `test:db` 脚本清单实际既未包含 `application-runtime.test.ts` 也未包含 `application-multi-action.test.ts`；两套件已于 2026-12-28 加入 `test:db` 并通过完整执行，详见 `2026-12-28-application-audit-fixes.md` |
 | 浏览器 E2E | `node verification/application-studio-20261227/e2e.mjs`（固定实例已构建并重启） | 退出码 0；22 个 STEP 全部 PASS，`e2e-result.json` 为 `ok: true`；页面异常 0、相关 console error 0；25 条持久化触发规则快照、20 次查询请求 |
 | 合并质量门禁 | `node scripts/quality-gate.mjs` | 退出码 0；29/29 |
 
@@ -88,7 +88,7 @@
 
 - 直达链接此前依赖会话存储的运行恢复标记，复制给新浏览器会话时无法可靠落到目标应用。本轮补齐共享链接契约、宿主入口解析和中心直达控制；回归测试首次运行即通过（属于新能力补齐，没有可如实声称的“实现前红”证据）。
 - 新增 JS 契约 `application-link.mjs` 时漏加 TS 声明，工作台类型检查报 TS7016；补充 `application-link.d.mts` 后类型检查通过。后续新增可导入 `.mjs` 契约必须同轮补 `.d.mts` 并跑类型检查。
-- `backend/tests/application.test.ts` 的 RLS 对象表断言仍只列 4 张表，而既有迁移 0047 已新增 `runs`；验证真实数据库前同步预期清单为 5 张（`apps/audit/proposals/receipts/runs`）。这是迁移后既有基线的维护，不是用改断言掩盖实现失败；多动作发布与运行隔离另有独立测试覆盖。
+- `backend/tests/application.test.ts` 的 RLS 对象表断言仍只列 4 张表，而既有迁移 0047 已新增 `runs`；验证真实数据库前同步预期清单为 5 张（`apps/audit/proposals/receipts/runs`）。**勘误（2026-12-28）**：迁移 0048 新增 `versions` 后测试已断言 6 张表（`apps/audit/proposals/receipts/runs/versions`），此前台账仍写 5 张已修正。这是迁移后既有基线的维护，不是用改断言掩盖实现失败；多动作发布与运行隔离另有独立测试覆盖。
 - 运行台修复“同运行重挂载不重复打开、但固定版本后仍要读当前表格”的组合边界：重挂载抑制 `app-open` 与按固定版本重新读取表格是两个独立条件；新增固定版本和重新发布场景后，回归仍须同时验证事件只记一次、数据仍读一次、且页面/规则来自启动版本。旧运行的兼容显示不伪装成固定版本。
 - 版本 E2E 夹具最初在字段定位/版本标题断言上与实际表单和发布后缀不一致，导致测试失败；核对真实契约后修夹具，不改产品断言或后端实现。版本固定由真实 PostgreSQL 定向测试与浏览器界面状态共同证明，两者边界在文档中分列。
 - 新增可导入的版本响应契约/服务与 `ApplicationRunView` 类型时同步补齐 `.d.mts`，本轮工作台 typecheck 通过；与上一轮 `APP-LINK-CONTRACT-DTS-MISSING` 同类风险保持防线。
